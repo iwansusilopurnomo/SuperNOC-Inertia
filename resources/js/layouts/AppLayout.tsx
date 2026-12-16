@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, router, useForm, usePage } from '@inertiajs/react';
+import { Toaster, toast as sonnerToast } from 'sonner';
 import { confirmAction } from '@/components/ConfirmDialog';
 import {
     Activity,
@@ -203,7 +204,6 @@ export default function AppLayout({
     const [searchQuery, setSearchQuery] = useState('');
     const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
     const [searching, setSearching] = useState(false);
-    const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
     // Profile menu, theme, and modals
     const [profileOpen, setProfileOpen] = useState(false);
@@ -237,17 +237,11 @@ export default function AppLayout({
 
     useEffect(() => {
         if (flash?.success) {
-            setToast({ type: 'success', message: flash.success });
+            sonnerToast.success(flash.success);
         } else if (flash?.error) {
-            setToast({ type: 'error', message: flash.error });
+            sonnerToast.error(flash.error);
         }
     }, [flash?.success, flash?.error]);
-
-    useEffect(() => {
-        if (!toast) return;
-        const timer = setTimeout(() => setToast(null), 4000);
-        return () => clearTimeout(timer);
-    }, [toast]);
 
     // Close profile menu on outside click
     useEffect(() => {
@@ -628,30 +622,16 @@ export default function AppLayout({
                     </div>
                 </header>
 
-                {/* Toast notification */}
-                {toast && (
-                    <div className="fixed bottom-5 right-5 z-50">
-                        <div className="arcade-floating flex items-center gap-2.5 px-4 py-3 text-sm font-medium text-[#111827]">
-                            {toast.type === 'success' ? (
-                                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
-                                    <CheckCircle2 className="h-3.5 w-3.5" />
-                                </span>
-                            ) : (
-                                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-rose-50 text-rose-600">
-                                    <AlertCircle className="h-3.5 w-3.5" />
-                                </span>
-                            )}
-                            <span>{toast.message}</span>
-                            <button
-                                type="button"
-                                onClick={() => setToast(null)}
-                                className="ml-2 text-[#70747d] hover:text-[#111827]"
-                            >
-                                <X className="h-3.5 w-3.5" />
-                            </button>
-                        </div>
-                    </div>
-                )}
+                {/* Global Sonner Toast Notifications */}
+                <Toaster
+                    position="bottom-right"
+                    theme={theme}
+                    richColors
+                    closeButton
+                    toastOptions={{
+                        className: 'font-sans text-[13px] rounded-[12px]',
+                    }}
+                />
 
                 <main className="flex-1 p-5 lg:p-8 max-w-[1400px] w-full mx-auto">
                     {children}
