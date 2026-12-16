@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Check, ChevronDown, Search, X } from '@/components/icons';
 
 export interface SelectOption {
@@ -21,6 +22,15 @@ interface SelectProps {
     className?: string;
 }
 
+interface MenuPos {
+    top?: number;
+    bottom?: number;
+    left: number;
+    minWidth: number;
+    maxWidth: number;
+    maxHeight: number;
+}
+
 export default function Select({
     value,
     onChange,
@@ -37,7 +47,9 @@ export default function Select({
 }: SelectProps) {
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState('');
+    const [menuPos, setMenuPos] = useState<MenuPos | null>(null);
     const rootRef = useRef<HTMLDivElement>(null);
+    const menuRef = useRef<HTMLDivElement>(null);
 
     const normalized = useMemo<SelectOption[]>(
         () =>
@@ -61,25 +73,94 @@ export default function Select({
         );
     }, [normalized, query]);
 
+    const updatePosition = useCallback(() => {
+        const el = rootRef.current;
+        if (!el) return;
+        const rect = el.getBoundingClientRect();
+        const gap = 6;
+        const margin = 12;
+        const viewportW = window.innerWidth;
+        const viewportH = window.innerHeight;
+
+        const spaceBelow = viewportH - rect.bottom - margin;
+        const spaceAbove = rect.top - margin;
+        const estimatedHeight = showSearch ? 280 : 240;
+
+        const openAbove =
+            placement === 'top' ||
+            (spaceBelow < Math.min(estimatedHeight, 220) && spaceAbove > spaceBelow);
+
+        const minWidth = Math.max(rect.width, 160);
+        const maxWidth = Math.min(Math.max(rect.width, 280), viewportW - margin * 2);
+
+        let left = align === 'right' ? rect.right - minWidth : rect.left;
+        if (left + minWidth > viewportW - margin) {
+            left = Math.max(margin, viewportW - margin - minWidth);
+        }
+        if (left < margin) {
+            left = margin;
+        }
+
+        const availableH = Math.max(120, Math.min(260, (openAbove ? spaceAbove : spaceBelow) - gap - (showSearch ? 44 : 0)));
+
+        setMenuPos(
+            openAbove
+                ? {
+                      bottom: viewportH - rect.top + gap,
+                      left,
+                      minWidth,
+                      maxWidth,
+                      maxHeight: availableH,
+                  }
+                : {
+                      top: rect.bottom + gap,
+                      left,
+                      minWidth,
+                      maxWidth,
+                      maxHeight: availableH,
+                  }
+        );
+    }, [align, placement, showSearch]);
+
+    useLayoutEffect(() => {
+        if (!open) {
+            setMenuPos(null);
+            return;
+        }
+        updatePosition();
+        window.addEventListener('resize', updatePosition);
+        window.addEventListener('scroll', updatePosition, true);
+        return () => {
+            window.removeEventListener('resize', updatePosition);
+            window.removeEventListener('scroll', updatePosition, true);
+        };
+    }, [open, updatePosition]);
+
     useEffect(() => {
         if (!open) return;
         const onDown = (e: MouseEvent) => {
-            if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
+            const target = e.target as Node;
+            if (
+                rootRef.current &&
+                !rootRef.current.contains(target) &&
+                (!menuRef.current || !menuRef.current.contains(target))
+            ) {
                 setOpen(false);
                 setQuery('');
             }
         };
         const onKey = (e: KeyboardEvent) => {
             if (e.key === 'Escape') {
+                e.stopPropagation();
                 setOpen(false);
                 setQuery('');
             }
         };
         document.addEventListener('mousedown', onDown);
-        window.addEventListener('keydown', onKey);
+        window.addEventListener('keydown', onKey, true);
         return () => {
             document.removeEventListener('mousedown', onDown);
-            window.removeEventListener('keydown', onKey);
+            window.removeEventListener('keydown', onKey, true);
         };
     }, [open]);
 
@@ -87,6 +168,75 @@ export default function Select({
         size === 'sm'
             ? 'h-9 px-3 text-xs rounded-[10px]'
             : 'h-10 px-3 text-xs rounded-[12px]';
+
+    const dropdownMenu =
+        open && menuPos && typeof document !== 'undefined'
+            ? createPortal(
+                  <div
+                      ref={menuRef}
+                      style={{
+                          position: 'fixed',
+                          top: menuPos.top,
+                          bottom: menuPos.bottom,
+                          left: menuPos.left,
+                          minWidth: menuPos.minWidth,
+                          maxWidth: menuPos.maxWidth,
+                          zIndex: 70,
+                      }}
+                      className="arcade-floating overflow-hidden"
+                  >
+                      {showSearch && (
+                          <div className="p-2 border-b border-[#e5e7eb] flex items-center gap-2">
+                              <Search className="h-3.5 w-3.5 text-[#70747d] shrink-0" />
+                              <input
+                                  autoFocus
+                                  type="text"
+                                  value={query}
+                                  onChange={(e) => setQuery(e.target.value)}
+                                  placeholder="Cari..."
+                                  className="w-full bg-transparent text-xs text-[#111827] placeholder:text-[#70747d] outline-none"
+                              />
+                          </div>
+                      )}
+                      <div
+                          style={{ maxHeight: menuPos.maxHeight }}
+                          className="overflow-y-auto p-1"
+                      >
+                          {filtered.length === 0 ? (
+                              <div className="py-4 text-center text-xs text-[#70747d]">
+                                  Tidak ada hasil
+                              </div>
+                          ) : (
+                              filtered.map((opt) => {
+                                  const isSelected = opt.value === strValue;
+                                  return (
+                                      <button
+                                          key={opt.value}
+                                          type="button"
+                                          onClick={() => {
+                                              onChange(opt.value);
+                                              setOpen(false);
+                                              setQuery('');
+                                          }}
+                                          className={`w-full flex items-center justify-between gap-2 rounded-[8px] px-2.5 py-2 text-left text-xs transition-colors ${
+                                              isSelected
+                                                  ? 'bg-[#2142e7]/[0.08] text-[#2142e7] font-semibold'
+                                                  : 'text-[#374151] hover:bg-[#f3f4f6] hover:text-[#111827]'
+                                          }`}
+                                      >
+                                          <span className="truncate">{opt.label}</span>
+                                          {isSelected && (
+                                              <Check className="h-3.5 w-3.5 shrink-0 text-[#2142e7]" />
+                                          )}
+                                      </button>
+                                  );
+                              })
+                          )}
+                      </div>
+                  </div>,
+                  document.body
+              )
+            : null;
 
     return (
         <div ref={rootRef} className={`relative ${className}`}>
@@ -145,59 +295,7 @@ export default function Select({
                 </span>
             </button>
 
-            {open && (
-                <div
-                    className={`absolute z-50 min-w-full w-max max-w-[260px] arcade-floating overflow-hidden ${
-                        align === 'right' ? 'right-0' : 'left-0'
-                    } ${placement === 'top' ? 'bottom-full mb-1.5' : 'top-full mt-1.5'}`}
-                >
-                    {showSearch && (
-                        <div className="p-2 border-b border-[#e5e7eb] flex items-center gap-2">
-                            <Search className="h-3.5 w-3.5 text-[#70747d] shrink-0" />
-                            <input
-                                autoFocus
-                                type="text"
-                                value={query}
-                                onChange={(e) => setQuery(e.target.value)}
-                                placeholder="Cari..."
-                                className="w-full bg-transparent text-xs text-[#111827] placeholder:text-[#70747d] outline-none"
-                            />
-                        </div>
-                    )}
-                    <div className="max-h-56 overflow-y-auto no-scrollbar p-1">
-                        {filtered.length === 0 ? (
-                            <div className="py-4 text-center text-xs text-[#70747d]">
-                                Tidak ada hasil
-                            </div>
-                        ) : (
-                            filtered.map((opt) => {
-                                const isSelected = opt.value === strValue;
-                                return (
-                                    <button
-                                        key={opt.value}
-                                        type="button"
-                                        onClick={() => {
-                                            onChange(opt.value);
-                                            setOpen(false);
-                                            setQuery('');
-                                        }}
-                                        className={`w-full flex items-center justify-between gap-2 rounded-[8px] px-2.5 py-2 text-left text-xs transition-colors ${
-                                            isSelected
-                                                ? 'bg-[#2142e7]/[0.08] text-[#2142e7] font-semibold'
-                                                : 'text-[#374151] hover:bg-[#f3f4f6] hover:text-[#111827]'
-                                        }`}
-                                    >
-                                        <span className="truncate">{opt.label}</span>
-                                        {isSelected && (
-                                            <Check className="h-3.5 w-3.5 shrink-0 text-[#2142e7]" />
-                                        )}
-                                    </button>
-                                );
-                            })
-                        )}
-                    </div>
-                </div>
-            )}
+            {dropdownMenu}
         </div>
     );
 }
