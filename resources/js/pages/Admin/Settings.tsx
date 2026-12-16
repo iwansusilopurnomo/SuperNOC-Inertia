@@ -1,20 +1,39 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { Head, useForm } from '@inertiajs/react';
 import AppLayout from '@/layouts/AppLayout';
+import Select from '@/components/Select';
 import {
     CheckCircle2,
     Global,
+    MessageSquare,
     Settings as SettingsIcon,
     Trash2,
     Upload,
 } from '@/components/icons';
 import type { BrandingSettings } from '@/types';
 
-interface Props {
-    settings: BrandingSettings;
+interface WaRecipients {
+    dc_visit_approval: string;
+    metro_reminder: string;
+    order_teknisi_tangerang: string;
+    order_teknisi_kebumen: string;
+    order_teknisi_karanganyar: string;
+    order_noc: string;
+    order_admin: string;
 }
 
-export default function Settings({ settings }: Props) {
+interface DirectoryOption {
+    value: string;
+    label: string;
+}
+
+interface Props {
+    settings: BrandingSettings;
+    waRecipients: WaRecipients;
+    waDirectoryOptions: DirectoryOption[];
+}
+
+export default function Settings({ settings, waRecipients, waDirectoryOptions }: Props) {
     const logoInputRef = useRef<HTMLInputElement>(null);
     const faviconInputRef = useRef<HTMLInputElement>(null);
 
@@ -28,6 +47,13 @@ export default function Settings({ settings }: Props) {
         favicon: File | null;
         remove_logo: boolean;
         remove_favicon: boolean;
+        wa_dc_visit_approval_to: string;
+        wa_metro_reminder_to: string;
+        wa_order_teknisi_tangerang: string;
+        wa_order_teknisi_kebumen: string;
+        wa_order_teknisi_karanganyar: string;
+        wa_order_noc: string;
+        wa_order_admin: string;
     }>({
         brand_name: settings.brand_name || 'SuperNOC',
         brand_subtitle: settings.brand_subtitle || 'GMDP Operations',
@@ -35,7 +61,35 @@ export default function Settings({ settings }: Props) {
         favicon: null,
         remove_logo: false,
         remove_favicon: false,
+        wa_dc_visit_approval_to: waRecipients?.dc_visit_approval || '',
+        wa_metro_reminder_to: waRecipients?.metro_reminder || '',
+        wa_order_teknisi_tangerang: waRecipients?.order_teknisi_tangerang || '',
+        wa_order_teknisi_kebumen: waRecipients?.order_teknisi_kebumen || '',
+        wa_order_teknisi_karanganyar: waRecipients?.order_teknisi_karanganyar || '',
+        wa_order_noc: waRecipients?.order_noc || '',
+        wa_order_admin: waRecipients?.order_admin || '',
     });
+
+    type WaFieldKey =
+        | 'wa_dc_visit_approval_to'
+        | 'wa_metro_reminder_to'
+        | 'wa_order_teknisi_tangerang'
+        | 'wa_order_teknisi_kebumen'
+        | 'wa_order_teknisi_karanganyar'
+        | 'wa_order_noc'
+        | 'wa_order_admin';
+
+    const appendRecipient = (field: WaFieldKey, picked: string) => {
+        if (!picked) return;
+        const current = form.data[field]
+            .split(',')
+            .map((v) => v.trim())
+            .filter(Boolean);
+        if (!current.includes(picked)) {
+            current.push(picked);
+        }
+        form.setData(field, current.join(', '));
+    };
 
     const handleLogoChange = (file: File | null) => {
         if (!file) return;
@@ -279,8 +333,99 @@ export default function Settings({ settings }: Props) {
                                     )}
                                 </div>
                             </div>
+                        </div>
 
-                            <div className="flex justify-end pt-2 border-t border-[#e5e7eb] dark:border-white/10">
+                        {/* Nomor Tujuan Notifikasi & Approval WhatsApp */}
+                        <div className="rounded-[16px] bg-white border border-[#e5e7eb] p-6 space-y-5 dark:bg-[#111113] dark:border-white/10">
+                            <div className="flex items-center gap-2.5">
+                                <div className="w-9 h-9 rounded-[10px] bg-emerald-50 text-emerald-600 flex items-center justify-center dark:bg-emerald-500/15 dark:text-emerald-400">
+                                    <MessageSquare className="w-4 h-4" />
+                                </div>
+                                <div>
+                                    <h2 className="text-[16px] font-bold text-[#111827] dark:text-white">
+                                        Nomor Tujuan Approval & Notifikasi WhatsApp
+                                    </h2>
+                                    <p className="text-[12px] text-[#70747d] dark:text-[#a1a1aa]">
+                                        Pilih kontak/grup dari WA Gateway atau ketik nomor (pisahkan dengan koma untuk lebih dari 1 tujuan).
+                                    </p>
+                                </div>
+                            </div>
+
+                            {(
+                                [
+                                    {
+                                        key: 'wa_dc_visit_approval_to',
+                                        label: 'Approval Kunjungan Data Center',
+                                        hint: 'Tujuan pengiriman link Approve/Reject saat klik tombol Kirim Approval WA di Kunjungan Data Center.',
+                                        placeholder: '+62 812-xxxx-xxxx atau ID grup @g.us',
+                                    },
+                                    {
+                                        key: 'wa_metro_reminder_to',
+                                        label: 'Reminder Follow-Up Metro',
+                                        hint: 'Daftar nomor/grup default untuk pengingat tiket gangguan Metro.',
+                                        placeholder: '+62 812-xxxx-xxxx, +62 838-xxxx-xxxx',
+                                    },
+                                    {
+                                        key: 'wa_order_teknisi_tangerang',
+                                        label: 'Approval Permintaan Barang — Teknisi Tangerang',
+                                        hint: 'PIC approval untuk pengajuan dari Teknisi Tangerang.',
+                                        placeholder: '+62 821-xxxx-xxxx',
+                                    },
+                                    {
+                                        key: 'wa_order_teknisi_kebumen',
+                                        label: 'Approval Permintaan Barang — Teknisi Kebumen',
+                                        hint: 'Bisa lebih dari 1 PIC (pisahkan dengan koma, seluruh PIC wajib approve).',
+                                        placeholder: '+62 821-xxxx-xxxx, +62 857-xxxx-xxxx',
+                                    },
+                                    {
+                                        key: 'wa_order_teknisi_karanganyar',
+                                        label: 'Approval Permintaan Barang — Teknisi Karanganyar/Palur',
+                                        hint: 'PIC approval untuk pengajuan dari Teknisi Karanganyar/Palur.',
+                                        placeholder: '+62 819-xxxx-xxxx',
+                                    },
+                                    {
+                                        key: 'wa_order_noc',
+                                        label: 'Approval Permintaan Barang — NOC',
+                                        hint: 'PIC approval untuk pengajuan dari departemen NOC.',
+                                        placeholder: '+62 838-xxxx-xxxx',
+                                    },
+                                    {
+                                        key: 'wa_order_admin',
+                                        label: 'Approval Permintaan Barang — Admin',
+                                        hint: 'PIC approval untuk pengajuan dari departemen Admin.',
+                                        placeholder: '+62 896-xxxx-xxxx',
+                                    },
+                                ] as const
+                            ).map((item) => (
+                                <div key={item.key} className="space-y-1.5">
+                                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
+                                        <label className="block text-[13px] font-semibold text-[#111827] dark:text-white">
+                                            {item.label}
+                                        </label>
+                                        {waDirectoryOptions.length > 0 && (
+                                            <div className="w-full sm:w-[230px]">
+                                                <Select
+                                                    size="sm"
+                                                    value=""
+                                                    onChange={(val) => appendRecipient(item.key, val)}
+                                                    options={waDirectoryOptions}
+                                                    placeholder="+ Pilih Kontak / Grup WA"
+                                                />
+                                            </div>
+                                        )}
+                                    </div>
+                                    <input
+                                        type="text"
+                                        value={form.data[item.key]}
+                                        onChange={(e) => form.setData(item.key, e.target.value)}
+                                        placeholder={item.placeholder}
+                                        className="w-full h-10 px-3.5 rounded-[12px] text-[13px] font-mono bg-white text-[#111827] border border-[#e5e7eb] focus:border-[#2142e7] focus:outline-none dark:bg-[#18181b] dark:text-white dark:border-white/10"
+                                    />
+                                    <p className="text-[11px] text-[#70747d] dark:text-[#a1a1aa]">{item.hint}</p>
+                                </div>
+                            ))}
+
+                            <div className="flex justify-end pt-3 border-t border-[#e5e7eb] dark:border-white/10">
                                 <button
                                     type="submit"
                                     disabled={form.processing}

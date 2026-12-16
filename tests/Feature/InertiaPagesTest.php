@@ -1,11 +1,14 @@
 <?php
 
+use App\Models\AppSetting;
+use App\Models\OrderBarang;
 use App\Models\User;
 use App\Models\WhatsappMessage;
 use Illuminate\Support\Facades\Http;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
+use function Pest\Laravel\post;
 
 test('guest diarahkan ke login pada halaman terproteksi', function () {
     get('/')->assertRedirect('/login');
@@ -60,4 +63,28 @@ test('whatsapp messages hanya menampilkan pesan keluar yang berisi sapaan pagi, 
         ->assertSee('Grup NOC')
         ->assertDontSee('Kontak Biasa')
         ->assertDontSee('Pengirim Masuk');
+});
+
+test('nomor tujuan approval dan notifikasi whatsapp dapat dikonfigurasi dari halaman settings', function () {
+    $this->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class);
+    $user = User::factory()->create(['is_active' => true]);
+
+    actingAs($user)
+        ->post('/settings', [
+            'brand_name' => 'SuperNOC',
+            'brand_subtitle' => 'GMDP Operations',
+            'wa_dc_visit_approval_to' => '+6281122334455',
+            'wa_metro_reminder_to' => '120363024829104812@g.us',
+            'wa_order_noc' => '+6289988776655',
+        ])
+        ->assertRedirect();
+
+    $recipients = AppSetting::whatsappRecipients();
+    expect($recipients['dc_visit_approval'])->toBe('+6281122334455')
+        ->and($recipients['metro_reminder'])->toBe('120363024829104812@g.us')
+        ->and($recipients['order_noc'])->toBe('+6289988776655');
+
+    $nocApprovers = OrderBarang::getApproversFor('NOC');
+    expect($nocApprovers)->toHaveCount(1)
+        ->and($nocApprovers[0]['nomor'])->toBe('+6289988776655');
 });

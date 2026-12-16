@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AppSetting;
 use App\Models\WhatsappDevice;
 use App\Models\WhatsappMessage;
 use App\Services\WhatsappGatewayService;
@@ -44,8 +45,8 @@ class WhatsappGatewayController extends Controller
             ],
             'devices' => $devices,
             'presets' => [
-                'default_to' => (string) config('services.wa_gateway.default_to', ''),
-                'metro_recipients' => (string) config('services.wa_gateway.metro_reminder_recipients', ''),
+                'default_to' => AppSetting::whatsappRecipients()['dc_visit_approval'],
+                'metro_recipients' => AppSetting::whatsappRecipients()['metro_reminder'],
             ],
             'stats' => $stats,
         ]);

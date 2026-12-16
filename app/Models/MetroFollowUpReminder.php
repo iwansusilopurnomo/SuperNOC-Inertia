@@ -62,8 +62,7 @@ class MetroFollowUpReminder extends Model
             }
 
             if (empty($reminder->wa_recipients)) {
-                $reminder->wa_recipients = config('services.gowa.metro_reminder_recipients')
-                    ?: '+62 812-7272-7953, +62 838-0634-7718, +62 895-0944-1945, +62 856-4311-1309';
+                $reminder->wa_recipients = AppSetting::whatsappRecipients()['metro_reminder'];
             }
 
             if (empty($reminder->interval_minutes)) {
@@ -203,7 +202,7 @@ class MetroFollowUpReminder extends Model
      */
     public function sendWhatsAppNotification(): bool
     {
-        $recipients = $this->wa_recipients ?: config('services.gowa.metro_reminder_recipients');
+        $recipients = $this->wa_recipients ?: AppSetting::whatsappRecipients()['metro_reminder'];
         if (empty($recipients)) {
             return false;
         }

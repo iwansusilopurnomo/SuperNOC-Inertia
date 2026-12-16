@@ -54,43 +54,44 @@ class OrderBarang extends Model
     {
         $dep = trim((string) $departemen);
         $lok = trim((string) $lokasi);
+        $cfg = AppSetting::whatsappRecipients();
+
+        $parseList = static function (string $raw, array $roles): array {
+            $nums = array_values(array_filter(array_map('trim', explode(',', $raw))));
+            $out = [];
+            foreach ($nums as $i => $num) {
+                $out[] = [
+                    'nomor' => $num,
+                    'role' => $roles[$i] ?? ('PIC ' . ($i + 1)),
+                ];
+            }
+
+            return $out;
+        };
 
         if (strcasecmp($dep, 'Teknisi') === 0) {
             if (strcasecmp($lok, 'Kebumen') === 0) {
-                return [
-                    ['nomor' => '+62 821-1242-8434', 'role' => 'PIC 1 Kebumen'],
-                    ['nomor' => '+62 857-2620-1381', 'role' => 'PIC 2 Kebumen'],
-                ];
+                return $parseList($cfg['order_teknisi_kebumen'], ['PIC 1 Kebumen', 'PIC 2 Kebumen']);
             }
 
             if (strcasecmp($lok, 'Karanganyar/Palur') === 0 || str_contains(strtolower($lok), 'karanganyar') || str_contains(strtolower($lok), 'palur')) {
-                return [
-                    ['nomor' => '+62 819-0603-6230', 'role' => 'PIC Teknisi Karanganyar/Palur'],
-                ];
+                return $parseList($cfg['order_teknisi_karanganyar'], ['PIC Teknisi Karanganyar/Palur']);
             }
 
             // Tangerang (default untuk Teknisi)
-            return [
-                ['nomor' => '+62 821-1242-8434', 'role' => 'PIC Teknisi Tangerang'],
-            ];
+            return $parseList($cfg['order_teknisi_tangerang'], ['PIC Teknisi Tangerang']);
         }
 
         if (strcasecmp($dep, 'NOC') === 0) {
-            return [
-                ['nomor' => '+62 838-0634-7718', 'role' => 'PIC NOC'],
-            ];
+            return $parseList($cfg['order_noc'], ['PIC NOC']);
         }
 
         if (strcasecmp($dep, 'Admin') === 0) {
-            return [
-                ['nomor' => '+62 896-0156-6813', 'role' => 'PIC Admin'],
-            ];
+            return $parseList($cfg['order_admin'], ['PIC Admin']);
         }
 
         // Fallback default
-        return [
-            ['nomor' => '+62 821-1242-8434', 'role' => 'PIC Approval'],
-        ];
+        return $parseList($cfg['order_teknisi_tangerang'], ['PIC Approval']);
     }
 
     /**

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\ClientManagement;
 
 use App\Http\Controllers\Controller;
+use App\Models\AppSetting;
 use App\Models\DaftarMetro;
 use App\Models\MetroFollowUpReminder;
 use Illuminate\Http\RedirectResponse;
@@ -70,8 +71,7 @@ class MetroReminderController extends Controller
             ->limit(200)
             ->get();
 
-        $defaultRecipients = config('services.gowa.metro_reminder_recipients')
-            ?: '+62 812-7272-7953, +62 838-0634-7718, +62 895-0944-1945, +62 856-4311-1309';
+        $defaultRecipients = AppSetting::whatsappRecipients()['metro_reminder'];
 
         return Inertia::render('ClientManagement/MetroReminders', [
             'records' => $records,

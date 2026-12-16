@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\DataCenter;
 
 use App\Http\Controllers\Controller;
+use App\Models\AppSetting;
 use App\Models\DataCenterVisit;
 use App\Services\GoWAClient;
 use Illuminate\Http\RedirectResponse;
@@ -149,9 +150,9 @@ class DataCenterVisitController extends Controller
 
     public function sendWhatsappApproval(DataCenterVisit $dataCenterVisit): RedirectResponse
     {
-        $to = config('services.gowa.to');
+        $to = AppSetting::whatsappRecipients()['dc_visit_approval'] ?? '';
         if (empty($to)) {
-            return back()->with('error', 'Nomor tujuan WhatsApp (GOWA_TO_NUMBER) belum dikonfigurasi.');
+            return back()->with('error', 'Nomor tujuan WhatsApp untuk approval Kunjungan Data Center belum diatur di menu Settings.');
         }
 
         $approveUrl = URL::temporarySignedRoute(
