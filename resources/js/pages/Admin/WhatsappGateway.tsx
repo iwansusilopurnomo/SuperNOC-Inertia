@@ -44,17 +44,6 @@ interface EngineInfo {
     default_device_status: string | null;
 }
 
-interface OutgoingLog {
-    id: number;
-    to: string;
-    body: string;
-    status: string;
-    device_name: string | null;
-    device_phone: string | null;
-    sent_by: string;
-    time: string;
-}
-
 interface Props {
     engine: EngineInfo;
     devices: DeviceItem[];
@@ -67,7 +56,6 @@ interface Props {
         today_messages: number;
         outgoing_count: number;
     };
-    recentOutgoing: OutgoingLog[];
 }
 
 function getCsrfToken(): string {
@@ -89,7 +77,6 @@ export default function WhatsappGateway({
     devices,
     presets,
     stats,
-    recentOutgoing,
 }: Props) {
     const [refreshing, setRefreshing] = useState(false);
 
@@ -161,7 +148,7 @@ export default function WhatsappGateway({
     const handleRefresh = () => {
         setRefreshing(true);
         router.reload({
-            only: ['engine', 'devices', 'stats', 'recentOutgoing'],
+            only: ['engine', 'devices', 'stats'],
             onFinish: () => setRefreshing(false),
         });
     };
@@ -583,10 +570,8 @@ export default function WhatsappGateway({
                 )}
             </div>
 
-            {/* Main Workspace: Send Message + Recent Activity */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                {/* Send WhatsApp Message */}
-                <div className="lg:col-span-5 rounded-[16px] bg-white border border-[#e5e7eb] p-6 dark:bg-[#111113] dark:border-white/10">
+            {/* Send WhatsApp Message */}
+            <div className="rounded-[16px] bg-white border border-[#e5e7eb] p-6 dark:bg-[#111113] dark:border-white/10">
                     <div className="flex items-center gap-2.5 mb-5">
                         <div className="w-9 h-9 rounded-[10px] bg-[#2142e7]/10 text-[#2142e7] flex items-center justify-center">
                             <Send className="w-4 h-4" />
@@ -711,62 +696,6 @@ export default function WhatsappGateway({
                         </div>
                     </form>
                 </div>
-
-                {/* Recent Activity */}
-                <div className="lg:col-span-7 rounded-[16px] bg-white border border-[#e5e7eb] p-6 dark:bg-[#111113] dark:border-white/10">
-                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
-                        <div>
-                            <h2 className="text-[16px] font-bold text-[#111827] dark:text-white">
-                                Riwayat Pesan Keluar Terbaru
-                            </h2>
-                            <p className="text-[12px] text-[#70747d] dark:text-[#a1a1aa]">
-                                Log pesan keluar terbaru (manual & otomatis sistem) dari device terhubung
-                            </p>
-                        </div>
-                        <span className="inline-flex items-center px-3 py-1 rounded-[8px] bg-[#f3f4f6] dark:bg-white/5 text-[12px] font-semibold text-[#111827] dark:text-white self-start">
-                            Pesan Keluar ({recentOutgoing.length})
-                        </span>
-                    </div>
-
-                    {recentOutgoing.length === 0 ? (
-                        <div className="py-12 text-center text-[13px] text-[#70747d] dark:text-[#a1a1aa]">
-                            Belum ada pesan keluar yang tercatat.
-                        </div>
-                    ) : (
-                        <div className="divide-y divide-[#e5e7eb] dark:divide-white/10">
-                            {recentOutgoing.map((item) => (
-                                <div key={item.id} className="py-3.5 flex items-start justify-between gap-4">
-                                    <div className="min-w-0">
-                                        <div className="flex items-center gap-2 flex-wrap">
-                                            <span className="text-[13px] font-semibold font-mono text-[#111827] dark:text-white">
-                                                {item.to}
-                                            </span>
-                                            <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-400 dark:border-emerald-500/30">
-                                                Terkirim
-                                            </span>
-                                            {item.device_name && (
-                                                <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#f3f4f6] text-[#4b5563] dark:bg-white/10 dark:text-[#d4d4d8]">
-                                                    via {item.device_name}
-                                                </span>
-                                            )}
-                                            <span className="text-[11px] text-[#70747d] dark:text-[#a1a1aa]">
-                                                oleh {item.sent_by}
-                                            </span>
-                                        </div>
-                                        <p className="text-[13px] text-[#4b5563] dark:text-[#d4d4d8] mt-1 whitespace-pre-line line-clamp-3">
-                                            {item.body}
-                                        </p>
-                                    </div>
-                                    <span className="text-[11px] text-[#70747d] dark:text-[#a1a1aa] shrink-0 flex items-center gap-1">
-                                        <Clock className="w-3.5 h-3.5" />
-                                        {item.time}
-                                    </span>
-                                </div>
-                            ))}
-                        </div>
-                    )}
-                </div>
-            </div>
 
             {/* Modal: Tambah Device */}
             <Modal

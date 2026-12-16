@@ -31,29 +31,6 @@ class WhatsappGatewayController extends Controller
             'outgoing_count' => WhatsappMessage::where('payload->direction', 'outgoing')->count(),
         ];
 
-        $directory = WhatsappGatewayService::buildDirectoryContext();
-
-        $recentOutgoing = WhatsappMessage::query()
-            ->where('payload->direction', 'outgoing')
-            ->latest('id')
-            ->limit(10)
-            ->get()
-            ->map(function (WhatsappMessage $m) use ($directory) {
-                $target = WhatsappGatewayService::resolveMessageTarget($m, $directory);
-
-                return [
-                    'id' => $m->id,
-                    'to' => $target['display_name'],
-                    'is_group' => $target['is_group'],
-                    'body' => $m->body,
-                    'status' => $m->payload['status'] ?? 'sent',
-                    'device_name' => $m->payload['device_name'] ?? null,
-                    'device_phone' => $m->payload['device_phone'] ?? null,
-                    'sent_by' => $m->payload['sent_by'] ?? 'Sistem',
-                    'time' => optional($m->received_at ?? $m->created_at)->format('d M Y, H:i'),
-                ];
-            });
-
         return Inertia::render('Admin/WhatsappGateway', [
             'engine' => [
                 'online' => $synced['online'],
@@ -71,7 +48,6 @@ class WhatsappGatewayController extends Controller
                 'metro_recipients' => (string) config('services.wa_gateway.metro_reminder_recipients', ''),
             ],
             'stats' => $stats,
-            'recentOutgoing' => $recentOutgoing,
         ]);
     }
 
