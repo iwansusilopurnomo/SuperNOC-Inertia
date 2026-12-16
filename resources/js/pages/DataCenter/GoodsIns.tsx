@@ -141,7 +141,7 @@ const statusBadgeClass = (status: string) => {
         case 'Disetujui':
             return 'bg-emerald-50 text-emerald-700 border border-emerald-200';
         case 'Selesai':
-            return 'bg-rose-50 text-rose-700 border border-rose-200';
+            return 'bg-sky-50 text-sky-700 border border-sky-200';
         case 'Pending':
             return 'bg-amber-50 text-amber-700 border border-amber-200';
         default:
@@ -154,7 +154,7 @@ const statusDotClass = (status: string) => {
         case 'Disetujui':
             return 'bg-emerald-500';
         case 'Selesai':
-            return 'bg-rose-500';
+            return 'bg-sky-500';
         case 'Pending':
             return 'bg-amber-500';
         default:

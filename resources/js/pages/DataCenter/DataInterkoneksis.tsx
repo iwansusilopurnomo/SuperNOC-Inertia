@@ -85,7 +85,7 @@ const statusBadgeClass = (status: string) => {
         case 'Dismantle':
             return 'bg-rose-50 text-rose-700 border border-rose-200';
         case 'Progress':
-            return 'bg-amber-50 text-amber-700 border border-amber-200';
+            return 'bg-sky-50 text-sky-700 border border-sky-200';
         default:
             return 'bg-[#f3f4f6] text-[#4b5563] border border-[#e5e7eb]';
     }
@@ -97,6 +97,8 @@ const statusDotClass = (status: string) => {
             return 'bg-emerald-500';
         case 'Dismantle':
             return 'bg-rose-500';
+        case 'Progress':
+            return 'bg-sky-500';
         default:
             return 'bg-amber-500';
     }

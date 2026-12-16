@@ -28,6 +28,40 @@ interface Props {
     filters: { search: string; metro: string; status: string; per_page: number };
 }
 
+const metroStatusBadgeClass = (status: string | null) => {
+    switch (String(status ?? '').toLowerCase()) {
+        case 'aktif':
+            return 'bg-emerald-50 text-emerald-700 border border-emerald-200';
+        case 'progress':
+            return 'bg-sky-50 text-sky-700 border border-sky-200';
+        case 'pending':
+            return 'bg-amber-50 text-amber-700 border border-amber-200';
+        case 'dismantle':
+        case 'nonaktif':
+        case 'terminated':
+            return 'bg-rose-50 text-rose-700 border border-rose-200';
+        default:
+            return 'bg-[#f3f4f6] text-[#374151] border border-[#e5e7eb]';
+    }
+};
+
+const metroStatusDotClass = (status: string | null) => {
+    switch (String(status ?? '').toLowerCase()) {
+        case 'aktif':
+            return 'bg-emerald-500';
+        case 'progress':
+            return 'bg-sky-500';
+        case 'pending':
+            return 'bg-amber-500';
+        case 'dismantle':
+        case 'nonaktif':
+        case 'terminated':
+            return 'bg-rose-500';
+        default:
+            return 'bg-[#70747d]';
+    }
+};
+
 export default function DaftarMetros({ records, knownMetros, filters }: Props) {
     const [search, setSearch] = useState(filters.search);
     const [modalOpen, setModalOpen] = useState(false);
@@ -217,7 +251,8 @@ export default function DaftarMetros({ records, knownMetros, filters }: Props) {
                                         <td className="px-4 py-3 text-[#4b5563]">{row.kapasitas_metro || '-'}</td>
                                         <td className="px-4 py-3 text-[#4b5563]">{row.nama_sales || '-'}</td>
                                         <td className="px-4 py-3">
-                                            <span className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-medium ${String(row.status_metro).toLowerCase() === 'aktif' ? 'bg-[#2142e7]/10 text-[#2142e7]' : 'bg-[#f3f4f6] text-[#374151]'}`}>
+                                            <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold capitalize ${metroStatusBadgeClass(row.status_metro)}`}>
+                                                <span className={`h-1.5 w-1.5 rounded-full ${metroStatusDotClass(row.status_metro)}`} />
                                                 {row.status_metro || '-'}
                                             </span>
                                         </td>
