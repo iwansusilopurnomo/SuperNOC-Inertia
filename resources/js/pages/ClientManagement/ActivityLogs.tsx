@@ -134,12 +134,6 @@ function toInputDateTime(val: string | null): string {
     return val.replace(' ', 'T').slice(0, 16);
 }
 
-function nowLocalInputDateTime(): string {
-    const d = new Date();
-    const pad = (n: number) => String(n).padStart(2, '0');
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
 function computeDurationMinutes(start: string, end: string): string {
     if (!start || !end) return '';
     const s = new Date(start).getTime();
@@ -314,7 +308,7 @@ export default function ActivityLogs({
             nama_pelanggan: '',
             issue_category: 'Metro-E',
             issue_description: '',
-            time_start: nowLocalInputDateTime(),
+            time_start: '',
             time_resolved: '',
             rfo_sent_at: '',
             has_change: false,
@@ -366,7 +360,7 @@ export default function ActivityLogs({
             nama_pelanggan: '',
             issue_category: 'Metro-E',
             issue_description: '',
-            time_start: nowLocalInputDateTime(),
+            time_start: '',
             time_resolved: '',
             rfo_sent_at: '',
             has_change: false,
