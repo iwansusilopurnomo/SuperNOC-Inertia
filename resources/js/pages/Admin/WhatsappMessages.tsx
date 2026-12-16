@@ -150,7 +150,7 @@ export default function WhatsappMessages({ records, devices, greetingStats, filt
                         WhatsApp Messages & Rekap Sapaan
                     </h1>
                     <p className="text-[13px] text-[#4b5563] dark:text-[#a1a1aa] mt-0.5">
-                        Mencatat otomatis seluruh pesan keluar (baik dari HP/WA device yang terhubung maupun dari web), lengkap dengan filter sapaan Selamat Pagi, Siang, Sore, dan Malam.
+                        Hanya menampilkan pesan keluar berisi sapaan Selamat Pagi, Selamat Siang, Selamat Sore, dan Selamat Malam (baik dari HP/WA device yang terhubung maupun dari web).
                     </p>
                 </div>
 
@@ -251,8 +251,7 @@ export default function WhatsappMessages({ records, devices, greetingStats, filt
                                     value={filters.greeting}
                                     onChange={(v) => applyFilters({ greeting: v })}
                                     options={[
-                                        { value: 'all', label: 'Semua Pesan' },
-                                        { value: 'any', label: 'Semua Sapaan' },
+                                        { value: 'all', label: 'Semua Sapaan' },
                                         { value: 'pagi', label: 'Selamat Pagi' },
                                         { value: 'siang', label: 'Selamat Siang' },
                                         { value: 'sore', label: 'Selamat Sore' },
@@ -336,7 +335,7 @@ export default function WhatsappMessages({ records, devices, greetingStats, filt
                                     <tr>
                                         <td colSpan={7} className="px-4 py-12 text-center text-[#70747d]">
                                             <MessageSquare className="h-6 w-6 mx-auto mb-2 opacity-50" />
-                                            Belum ada pesan keluar yang cocok dengan filter ini.
+                                            Belum ada pesan sapaan keluar yang cocok dengan filter ini.
                                         </td>
                                     </tr>
                                 ) : (

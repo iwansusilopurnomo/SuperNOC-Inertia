@@ -25,7 +25,10 @@ class WhatsappMessageController extends Controller
         if (! in_array($perPage, [10, 25, 50, 100], true)) {
             $perPage = 10;
         }
-        if (! in_array($greeting, ['all', 'any', 'pagi', 'siang', 'sore', 'malam'], true)) {
+        if ($greeting === 'any') {
+            $greeting = 'all';
+        }
+        if (! in_array($greeting, ['all', 'pagi', 'siang', 'sore', 'malam'], true)) {
             $greeting = 'all';
         }
 
@@ -34,6 +37,12 @@ class WhatsappMessageController extends Controller
             ->where(function (Builder $q) {
                 $q->whereNull('from')
                     ->orWhere('from', 'not like', '%status@broadcast%');
+            })
+            ->where(function (Builder $q) {
+                $q->whereRaw('LOWER(body) LIKE ?', ['%selamat pagi%'])
+                    ->orWhereRaw('LOWER(body) LIKE ?', ['%selamat siang%'])
+                    ->orWhereRaw('LOWER(body) LIKE ?', ['%selamat sore%'])
+                    ->orWhereRaw('LOWER(body) LIKE ?', ['%selamat malam%']);
             });
 
         if ($range === 'today') {
@@ -61,14 +70,7 @@ class WhatsappMessageController extends Controller
 
         $query = clone $baseQuery;
 
-        if ($greeting === 'any') {
-            $query->where(function (Builder $q) {
-                $q->whereRaw('LOWER(body) LIKE ?', ['%selamat pagi%'])
-                    ->orWhereRaw('LOWER(body) LIKE ?', ['%selamat siang%'])
-                    ->orWhereRaw('LOWER(body) LIKE ?', ['%selamat sore%'])
-                    ->orWhereRaw('LOWER(body) LIKE ?', ['%selamat malam%']);
-            });
-        } elseif (in_array($greeting, ['pagi', 'siang', 'sore', 'malam'], true)) {
+        if (in_array($greeting, ['pagi', 'siang', 'sore', 'malam'], true)) {
             $query->whereRaw('LOWER(body) LIKE ?', ['%selamat ' . $greeting . '%']);
         }
 
