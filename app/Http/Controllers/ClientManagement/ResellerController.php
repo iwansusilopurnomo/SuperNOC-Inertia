@@ -37,7 +37,10 @@ class ResellerController extends Controller
         $category = (string) $request->input('category', '');
         $sort = (string) $request->input('sort', 'code');
         $dir = strtolower((string) $request->input('dir', 'asc')) === 'desc' ? 'desc' : 'asc';
-        $perPage = min(100, max(10, (int) $request->input('per_page', 15)));
+        $perPage = (int) $request->input('per_page', 10);
+        if (! in_array($perPage, [10, 25, 50, 100], true)) {
+            $perPage = 10;
+        }
 
         // Fast DB counts
         $totalAll = Reseller::count();

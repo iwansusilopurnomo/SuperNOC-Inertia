@@ -278,7 +278,12 @@ export default function Resellers({ resellers, filters, stats, lastSyncedAt, api
                         </table>
                     </div>
 
-                    <Pagination data={resellers} />
+                    <Pagination
+                        data={resellers}
+                        perPage={filters.per_page}
+                        perPageOptions={[10, 25, 50, 100]}
+                        onPerPageChange={(n) => applyFilters({ per_page: n })}
+                    />
                 </div>
             </div>
         </AppLayout>
