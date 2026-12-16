@@ -1,4 +1,5 @@
 import { Head, router, useForm } from '@inertiajs/react';
+import { confirmAction } from '@/components/ConfirmDialog';
 import {
     ChevronDown,
     Eye,
@@ -252,14 +253,14 @@ export default function GoodsIns({ records, filters, filterOptions }: Props) {
         }
     };
 
-    const handleDelete = (row: GoodsInRow) => {
-        if (!confirm(`Hapus Goods In "${row.nama_pelanggan} (${row.sn_perangkat})"?`)) return;
+    const handleDelete = async (row: GoodsInRow) => {
+        if (!(await confirmAction(`Hapus Goods In "${row.nama_pelanggan} (${row.sn_perangkat})"?`))) return;
         router.delete(`/goods-in/${row.id}`, { preserveScroll: true });
     };
 
-    const handleBulkDelete = () => {
+    const handleBulkDelete = async () => {
         if (selectedIds.length === 0) return;
-        if (!confirm(`Hapus ${selectedIds.length} data Goods In yang dipilih?`)) return;
+        if (!(await confirmAction(`Hapus ${selectedIds.length} data Goods In yang dipilih?`))) return;
         router.post(
             '/goods-in/bulk-delete',
             { ids: selectedIds },

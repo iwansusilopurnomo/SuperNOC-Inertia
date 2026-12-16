@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, router, useForm, usePage } from '@inertiajs/react';
+import { confirmAction } from '@/components/ConfirmDialog';
 import {
     Activity,
     AlertCircle,
@@ -770,8 +771,8 @@ export default function AppLayout({
                             {user?.avatar_url && (
                                 <button
                                     type="button"
-                                    onClick={() => {
-                                        if (!confirm('Hapus foto profil?')) return;
+                                    onClick={async () => {
+                                        if (!(await confirmAction('Hapus foto profil?'))) return;
                                         router.delete('/profile/avatar', {
                                             onSuccess: () => setAvatarModalOpen(false),
                                         });

@@ -1,4 +1,5 @@
 import { Head, router, useForm } from '@inertiajs/react';
+import { confirmAction } from '@/components/ConfirmDialog';
 import {
     Building2,
     ChevronDown,
@@ -158,14 +159,14 @@ export default function KunjunganPerusahaans({ records, filters }: Props) {
         }
     };
 
-    const handleDelete = (row: KunjunganRow) => {
-        if (!confirm(`Hapus kunjungan ke "${row.nama_perusahaan}"?`)) return;
+    const handleDelete = async (row: KunjunganRow) => {
+        if (!(await confirmAction(`Hapus kunjungan ke "${row.nama_perusahaan}"?`))) return;
         router.delete(`/kunjungan-perusahaan/${row.id}`, { preserveScroll: true });
     };
 
-    const handleBulkDelete = () => {
+    const handleBulkDelete = async () => {
         if (selectedIds.length === 0) return;
-        if (!confirm(`Hapus ${selectedIds.length} data kunjungan yang dipilih?`)) return;
+        if (!(await confirmAction(`Hapus ${selectedIds.length} data kunjungan yang dipilih?`))) return;
         router.post(
             '/kunjungan-perusahaan/bulk-delete',
             { ids: selectedIds },

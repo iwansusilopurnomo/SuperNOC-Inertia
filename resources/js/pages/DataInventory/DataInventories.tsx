@@ -1,4 +1,5 @@
 import { Head, router, useForm } from '@inertiajs/react';
+import { confirmAction } from '@/components/ConfirmDialog';
 import {
     Eye,
     HardDrive,
@@ -186,14 +187,14 @@ export default function DataInventories({ records, filters }: Props) {
         }
     };
 
-    const handleDelete = (row: InventoryRow) => {
-        if (!confirm(`Hapus barang masuk "${row.nama_perangkat}"?`)) return;
+    const handleDelete = async (row: InventoryRow) => {
+        if (!(await confirmAction(`Hapus barang masuk "${row.nama_perangkat}"?`))) return;
         router.delete(`/data-inventory/${row.id}`, { preserveScroll: true });
     };
 
-    const handleBulkDelete = () => {
+    const handleBulkDelete = async () => {
         if (selectedIds.length === 0) return;
-        if (!confirm(`Hapus ${selectedIds.length} data barang masuk yang dipilih?`)) return;
+        if (!(await confirmAction(`Hapus ${selectedIds.length} data barang masuk yang dipilih?`))) return;
         router.post(
             '/data-inventory/bulk-delete',
             { ids: selectedIds },

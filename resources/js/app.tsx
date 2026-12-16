@@ -1,6 +1,7 @@
 import { createInertiaApp } from '@inertiajs/react';
 import { createRoot } from 'react-dom/client';
 import type { ComponentType } from 'react';
+import { ConfirmProvider } from '@/components/ConfirmDialog';
 
 const pages = import.meta.glob<{ default: ComponentType<any> }>('./pages/**/*.tsx', {
     eager: true,
@@ -20,7 +21,11 @@ createInertiaApp({
         return page;
     },
     setup({ el, App, props }) {
-        createRoot(el).render(<App {...props} />);
+        createRoot(el).render(
+            <ConfirmProvider>
+                <App {...props} />
+            </ConfirmProvider>
+        );
     },
     progress: {
         color: '#2142e7',

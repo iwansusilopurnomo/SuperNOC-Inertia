@@ -1,4 +1,5 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { confirmAction } from '@/components/ConfirmDialog';
 import {
     Building2,
     CheckCircle2,
@@ -122,14 +123,14 @@ export default function Users({ records, availableRoles, filters }: Props) {
         router.post(`/users/${row.id}/toggle-active`, {}, { preserveScroll: true });
     };
 
-    const handleDelete = (row: UserRow) => {
-        if (!confirm(`Hapus pengguna "${row.name}"?`)) return;
+    const handleDelete = async (row: UserRow) => {
+        if (!(await confirmAction(`Hapus pengguna "${row.name}"?`))) return;
         router.delete(`/users/${row.id}`, { preserveScroll: true });
     };
 
-    const handleBulkDelete = () => {
+    const handleBulkDelete = async () => {
         if (selectedIds.length === 0) return;
-        if (!confirm(`Hapus ${selectedIds.length} pengguna yang dipilih?`)) return;
+        if (!(await confirmAction(`Hapus ${selectedIds.length} pengguna yang dipilih?`))) return;
         router.post(
             '/users/bulk-delete',
             { ids: selectedIds },

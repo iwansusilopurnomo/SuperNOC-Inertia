@@ -1,4 +1,5 @@
 import { Head, router, useForm } from '@inertiajs/react';
+import { confirmAction } from '@/components/ConfirmDialog';
 import {
     ArrowSwapHorizontal,
     CableLink,
@@ -256,14 +257,14 @@ export default function DataInterkoneksis({ records, otbs, filters }: Props) {
         }
     };
 
-    const handleDelete = (row: InterkoneksiRow) => {
-        if (!confirm(`Hapus Data Interkoneksi "${row.label_interkoneksi}"?`)) return;
+    const handleDelete = async (row: InterkoneksiRow) => {
+        if (!(await confirmAction(`Hapus Data Interkoneksi "${row.label_interkoneksi}"?`))) return;
         router.delete(`/data-interkoneksi/${row.id}`, { preserveScroll: true });
     };
 
-    const handleBulkDelete = () => {
+    const handleBulkDelete = async () => {
         if (selectedIds.length === 0) return;
-        if (!confirm(`Hapus ${selectedIds.length} data Interkoneksi yang dipilih?`)) return;
+        if (!(await confirmAction(`Hapus ${selectedIds.length} data Interkoneksi yang dipilih?`))) return;
         router.post(
             '/data-interkoneksi/bulk-delete',
             { ids: selectedIds },

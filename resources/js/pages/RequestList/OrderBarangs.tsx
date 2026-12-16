@@ -1,4 +1,5 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { confirmAction } from '@/components/ConfirmDialog';
 import {
     ArrowUpRight,
     CheckCircle2,
@@ -191,24 +192,24 @@ export default function OrderBarangs({ records, nextNomorSurat, filters }: Props
         }
     };
 
-    const handleResendWa = (row: OrderBarangRow) => {
-        if (!confirm('Kirim ulang notifikasi approval WhatsApp ke PIC terkait?')) return;
+    const handleResendWa = async (row: OrderBarangRow) => {
+        if (!(await confirmAction('Kirim ulang notifikasi approval WhatsApp ke PIC terkait?'))) return;
         router.post(`/order-barang/${row.id}/send-wa`, {}, { preserveScroll: true });
     };
 
-    const handleApproveManual = (row: OrderBarangRow) => {
-        if (!confirm('Setujui manual pengajuan ini? Seluruh PIC akan ditandai Approved sehingga PDF resmi aktif.')) return;
+    const handleApproveManual = async (row: OrderBarangRow) => {
+        if (!(await confirmAction('Setujui manual pengajuan ini? Seluruh PIC akan ditandai Approved sehingga PDF resmi aktif.'))) return;
         router.post(`/order-barang/${row.id}/approve-manual`, {}, { preserveScroll: true });
     };
 
-    const handleDelete = (row: OrderBarangRow) => {
-        if (!confirm(`Hapus Order Barang "${row.nomor_surat || row.nama_pembuat}"?`)) return;
+    const handleDelete = async (row: OrderBarangRow) => {
+        if (!(await confirmAction(`Hapus Order Barang "${row.nomor_surat || row.nama_pembuat}"?`))) return;
         router.delete(`/order-barang/${row.id}`, { preserveScroll: true });
     };
 
-    const handleBulkDelete = () => {
+    const handleBulkDelete = async () => {
         if (selectedIds.length === 0) return;
-        if (!confirm(`Hapus ${selectedIds.length} permintaan barang yang dipilih?`)) return;
+        if (!(await confirmAction(`Hapus ${selectedIds.length} permintaan barang yang dipilih?`))) return;
         router.post(
             '/order-barang/bulk-delete',
             { ids: selectedIds },

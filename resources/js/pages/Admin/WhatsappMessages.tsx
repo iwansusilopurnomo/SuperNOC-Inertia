@@ -3,6 +3,7 @@ import { Eye, MessageSquare, Moon, Search, Send, Sun, Trash2, User, Users, X } f
 import { useState } from 'react';
 import AppLayout from '@/layouts/AppLayout';
 import Modal from '@/components/Modal';
+import { confirmAction } from '@/components/ConfirmDialog';
 import Pagination from '@/components/Pagination';
 import Select from '@/components/Select';
 import type { Paginated } from '@/types';
@@ -116,14 +117,14 @@ export default function WhatsappMessages({ records, devices, greetingStats, filt
         }
     };
 
-    const handleDelete = (row: WaRow) => {
-        if (!confirm(`Hapus pesan "${row.sender_name}"?`)) return;
+    const handleDelete = async (row: WaRow) => {
+        if (!(await confirmAction(`Hapus pesan "${row.sender_name}"?`))) return;
         router.delete(`/whatsapp-messages/${row.id}`, { preserveScroll: true });
     };
 
-    const handleBulkDelete = () => {
+    const handleBulkDelete = async () => {
         if (selectedIds.length === 0) return;
-        if (!confirm(`Hapus ${selectedIds.length} pesan WhatsApp yang dipilih?`)) return;
+        if (!(await confirmAction(`Hapus ${selectedIds.length} pesan WhatsApp yang dipilih?`))) return;
         router.post(
             '/whatsapp-messages/bulk-delete',
             { ids: selectedIds },

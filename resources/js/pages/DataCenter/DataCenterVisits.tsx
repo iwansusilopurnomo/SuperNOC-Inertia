@@ -1,4 +1,5 @@
 import { Head, router, useForm } from '@inertiajs/react';
+import { confirmAction } from '@/components/ConfirmDialog';
 import {
     Building2,
     Eye,
@@ -190,8 +191,8 @@ export default function DataCenterVisits({ records, filters }: Props) {
         }
     };
 
-    const handleSendWa = (row: VisitRow) => {
-        if (!confirm('Kirim pesan WhatsApp berisi link Approve dan Reject kepada nomor yang dikonfigurasi?')) return;
+    const handleSendWa = async (row: VisitRow) => {
+        if (!(await confirmAction('Kirim pesan WhatsApp berisi link Approve dan Reject kepada nomor yang dikonfigurasi?'))) return;
         setSendingWaId(row.id);
         router.post(
             `/data-center-visits/${row.id}/send-wa`,
@@ -203,14 +204,14 @@ export default function DataCenterVisits({ records, filters }: Props) {
         );
     };
 
-    const handleDelete = (row: VisitRow) => {
-        if (!confirm(`Hapus kunjungan "${row.nama_perusahaan || row.type}"?`)) return;
+    const handleDelete = async (row: VisitRow) => {
+        if (!(await confirmAction(`Hapus kunjungan "${row.nama_perusahaan || row.type}"?`))) return;
         router.delete(`/data-center-visits/${row.id}`, { preserveScroll: true });
     };
 
-    const handleBulkDelete = () => {
+    const handleBulkDelete = async () => {
         if (selectedIds.length === 0) return;
-        if (!confirm(`Hapus ${selectedIds.length} data kunjungan yang dipilih?`)) return;
+        if (!(await confirmAction(`Hapus ${selectedIds.length} data kunjungan yang dipilih?`))) return;
         router.post(
             '/data-center-visits/bulk-delete',
             { ids: selectedIds },

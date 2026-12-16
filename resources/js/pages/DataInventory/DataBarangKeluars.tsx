@@ -1,4 +1,5 @@
 import { Head, router, useForm } from '@inertiajs/react';
+import { confirmAction } from '@/components/ConfirmDialog';
 import {
     AlertCircle,
     Eye,
@@ -164,14 +165,14 @@ export default function DataBarangKeluars({ records, inventories, filters }: Pro
         }
     };
 
-    const handleDelete = (row: BarangKeluarRow) => {
-        if (!confirm(`Hapus catatan barang keluar "${row.inventory?.nama_perangkat ?? 'Item'}"? Stok akan otomatis dikembalikan.`)) return;
+    const handleDelete = async (row: BarangKeluarRow) => {
+        if (!(await confirmAction(`Hapus catatan barang keluar "${row.inventory?.nama_perangkat ?? 'Item'}"? Stok akan otomatis dikembalikan.`))) return;
         router.delete(`/data-barang-keluar/${row.id}`, { preserveScroll: true });
     };
 
-    const handleBulkDelete = () => {
+    const handleBulkDelete = async () => {
         if (selectedIds.length === 0) return;
-        if (!confirm(`Hapus ${selectedIds.length} data barang keluar? Stok akan otomatis dikembalikan.`)) return;
+        if (!(await confirmAction(`Hapus ${selectedIds.length} data barang keluar? Stok akan otomatis dikembalikan.`))) return;
         router.post(
             '/data-barang-keluar/bulk-delete',
             { ids: selectedIds },

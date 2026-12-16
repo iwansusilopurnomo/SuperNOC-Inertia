@@ -1,4 +1,5 @@
 import { Head, router, useForm } from '@inertiajs/react';
+import { confirmAction } from '@/components/ConfirmDialog';
 import {
     ChevronDown,
     Clock,
@@ -202,8 +203,8 @@ export default function EndUserLogs({ logs, popOptions, kendalaOptions, mediaOpt
                         {selectedIds.length > 0 && (
                             <button
                                 type="button"
-                                onClick={() => {
-                                    if (!confirm(`Hapus ${selectedIds.length} end user log?`)) return;
+                                onClick={async () => {
+                                    if (!(await confirmAction(`Hapus ${selectedIds.length} end user log?`))) return;
                                     router.post('/end-user-logs/bulk-delete', { ids: selectedIds }, { onSuccess: () => setSelectedIds([]) });
                                 }}
                                 className="arcade-btn-dark h-9 px-3.5 text-xs inline-flex items-center gap-1.5"
@@ -381,7 +382,7 @@ export default function EndUserLogs({ logs, popOptions, kendalaOptions, mediaOpt
                                         <td className="px-4 py-3 text-center whitespace-nowrap">
                                             <button type="button" onClick={() => setViewing(row)} className="rounded-md p-1.5 text-[#70747d] hover:bg-[#f3f4f6] hover:text-[#111827]"><Eye className="h-3.5 w-3.5" /></button>
                                             <button type="button" onClick={() => openEdit(row)} className="rounded-md p-1.5 text-[#70747d] hover:bg-[#f3f4f6] hover:text-[#111827]"><Pencil className="h-3.5 w-3.5" /></button>
-                                            <button type="button" onClick={() => { if (confirm(`Hapus log "${row.nama_enduser}"?`)) router.delete(`/end-user-logs/${row.id}`, { preserveScroll: true }); }} className="rounded-md p-1.5 text-[#70747d] hover:bg-[#f3f4f6] hover:text-[#111827]"><Trash2 className="h-3.5 w-3.5" /></button>
+                                            <button type="button" onClick={async () => { if ((await confirmAction(`Hapus log "${row.nama_enduser}"?`))) router.delete(`/end-user-logs/${row.id}`, { preserveScroll: true }); }} className="rounded-md p-1.5 text-[#70747d] hover:bg-[#f3f4f6] hover:text-[#111827]"><Trash2 className="h-3.5 w-3.5" /></button>
                                         </td>
                                     </tr>
                                 ))

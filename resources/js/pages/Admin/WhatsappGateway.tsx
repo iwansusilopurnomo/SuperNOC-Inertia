@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Head, router, useForm } from '@inertiajs/react';
 import AppLayout from '@/layouts/AppLayout';
 import Modal from '@/components/Modal';
+import { confirmAction } from '@/components/ConfirmDialog';
 import Select from '@/components/Select';
 import {
     AlertCircle,
@@ -270,15 +271,15 @@ export default function WhatsappGateway({
         router.post(`/whatsapp-gateway/devices/${device.id}/default`, {}, { preserveScroll: true });
     };
 
-    const handleLogoutDevice = (device: DeviceItem) => {
-        if (!confirm(`Putus sesi WhatsApp untuk device "${device.name}"? Anda harus scan QR ulang untuk menghubungkan kembali.`)) {
+    const handleLogoutDevice = async (device: DeviceItem) => {
+        if (!(await confirmAction(`Putus sesi WhatsApp untuk device "${device.name}"? Anda harus scan QR ulang untuk menghubungkan kembali.`))) {
             return;
         }
         router.post(`/whatsapp-gateway/devices/${device.id}/logout`, {}, { preserveScroll: true });
     };
 
-    const handleDeleteDevice = (device: DeviceItem) => {
-        if (!confirm(`Hapus device "${device.name}" secara permanen beserta sesi login-nya?`)) {
+    const handleDeleteDevice = async (device: DeviceItem) => {
+        if (!(await confirmAction(`Hapus device "${device.name}" secara permanen beserta sesi login-nya?`))) {
             return;
         }
         router.delete(`/whatsapp-gateway/devices/${device.id}`, { preserveScroll: true });

@@ -1,4 +1,5 @@
 import { Head, router, useForm } from '@inertiajs/react';
+import { confirmAction } from '@/components/ConfirmDialog';
 import {
     CheckCircle2,
     Key,
@@ -184,14 +185,14 @@ export default function Roles({ records, allPermissions, filters }: Props) {
         }
     };
 
-    const handleDelete = (row: RoleRow) => {
-        if (!confirm(`Hapus role "${row.name}"?`)) return;
+    const handleDelete = async (row: RoleRow) => {
+        if (!(await confirmAction(`Hapus role "${row.name}"?`))) return;
         router.delete(`/roles/${row.id}`, { preserveScroll: true });
     };
 
-    const handleBulkDelete = () => {
+    const handleBulkDelete = async () => {
         if (selectedIds.length === 0) return;
-        if (!confirm(`Hapus ${selectedIds.length} role yang dipilih?`)) return;
+        if (!(await confirmAction(`Hapus ${selectedIds.length} role yang dipilih?`))) return;
         router.post(
             '/roles/bulk-delete',
             { ids: selectedIds },

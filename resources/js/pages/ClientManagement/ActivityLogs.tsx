@@ -1,4 +1,5 @@
 import { Head, router, useForm } from '@inertiajs/react';
+import { confirmAction } from '@/components/ConfirmDialog';
 import {
     ChevronDown,
     Clock,
@@ -280,9 +281,9 @@ export default function ActivityLogs({
         );
     };
 
-    const handleBulkDelete = () => {
+    const handleBulkDelete = async () => {
         if (selectedIds.length === 0) return;
-        if (!confirm(`Hapus ${selectedIds.length} activity log yang dipilih?`)) return;
+        if (!(await confirmAction(`Hapus ${selectedIds.length} activity log yang dipilih?`))) return;
         router.post(
             '/activity-logs/bulk-delete',
             { ids: selectedIds },
@@ -404,8 +405,8 @@ export default function ActivityLogs({
         }
     };
 
-    const handleDelete = (row: ActivityLogRow) => {
-        if (!confirm(`Hapus log untuk "${row.nama_pelanggan}"?`)) return;
+    const handleDelete = async (row: ActivityLogRow) => {
+        if (!(await confirmAction(`Hapus log untuk "${row.nama_pelanggan}"?`))) return;
         router.delete(`/activity-logs/${row.id}`, { preserveScroll: true });
     };
 

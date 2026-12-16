@@ -1,4 +1,5 @@
 import { Head, router, useForm } from '@inertiajs/react';
+import { confirmAction } from '@/components/ConfirmDialog';
 import {
     Building2,
     Eye,
@@ -215,14 +216,14 @@ export default function PurchaseOrders({ records, vendors, filters, filterOption
         }
     };
 
-    const handleDelete = (row: PurchaseOrderRow) => {
-        if (!confirm(`Hapus Purchase Order "${row.nama_pelanggan} - ${row.nama_vendor}"?`)) return;
+    const handleDelete = async (row: PurchaseOrderRow) => {
+        if (!(await confirmAction(`Hapus Purchase Order "${row.nama_pelanggan} - ${row.nama_vendor}"?`))) return;
         router.delete(`/purchase-orders/${row.id}`, { preserveScroll: true });
     };
 
-    const handleBulkDelete = () => {
+    const handleBulkDelete = async () => {
         if (selectedIds.length === 0) return;
-        if (!confirm(`Hapus ${selectedIds.length} Purchase Order yang dipilih?`)) return;
+        if (!(await confirmAction(`Hapus ${selectedIds.length} Purchase Order yang dipilih?`))) return;
         router.post(
             '/purchase-orders/bulk-delete',
             { ids: selectedIds },

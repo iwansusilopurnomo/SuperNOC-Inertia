@@ -1,4 +1,5 @@
 import { Head } from '@inertiajs/react';
+import { confirmAction } from '@/components/ConfirmDialog';
 import {
     AlertCircle,
     ArrowUpRight,
@@ -337,8 +338,8 @@ export default function KonfirmasiCrossConnect({ pdfLibUrl }: Props) {
         if (pdfInputRef.current) pdfInputRef.current.value = '';
     };
 
-    const resetAllFields = () => {
-        if (!confirm('Reset semua isian form? File PDF lampiran tetap terpasang.')) return;
+    const resetAllFields = async () => {
+        if (!(await confirmAction('Reset semua isian form? File PDF lampiran tetap terpasang.'))) return;
         setForm(defaultFormState());
         setManualTtd({
             ttd_pelanggan_nama: false,

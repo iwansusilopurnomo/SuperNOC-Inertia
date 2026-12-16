@@ -1,4 +1,5 @@
 import { Head, router, useForm } from '@inertiajs/react';
+import { confirmAction } from '@/components/ConfirmDialog';
 import {
     Cpu,
     Eye,
@@ -169,14 +170,14 @@ export default function DataOtbs({ records, filters, filterOptions }: Props) {
         }
     };
 
-    const handleDelete = (row: OtbRow) => {
-        if (!confirm(`Hapus Data OTB "${row.nama_otb}"?`)) return;
+    const handleDelete = async (row: OtbRow) => {
+        if (!(await confirmAction(`Hapus Data OTB "${row.nama_otb}"?`))) return;
         router.delete(`/data-otb/${row.id}`, { preserveScroll: true });
     };
 
-    const handleBulkDelete = () => {
+    const handleBulkDelete = async () => {
         if (selectedIds.length === 0) return;
-        if (!confirm(`Hapus ${selectedIds.length} data OTB yang dipilih?`)) return;
+        if (!(await confirmAction(`Hapus ${selectedIds.length} data OTB yang dipilih?`))) return;
         router.post(
             '/data-otb/bulk-delete',
             { ids: selectedIds },

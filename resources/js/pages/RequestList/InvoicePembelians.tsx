@@ -1,4 +1,5 @@
 import { Head, router, useForm } from '@inertiajs/react';
+import { confirmAction } from '@/components/ConfirmDialog';
 import {
     Eye,
     FileSpreadsheet,
@@ -191,14 +192,14 @@ export default function InvoicePembelians({ records, filters }: Props) {
         }
     };
 
-    const handleDelete = (row: InvoiceRow) => {
-        if (!confirm(`Hapus Invoice "${row.nama_pelanggan}"?`)) return;
+    const handleDelete = async (row: InvoiceRow) => {
+        if (!(await confirmAction(`Hapus Invoice "${row.nama_pelanggan}"?`))) return;
         router.delete(`/invoice-pembelian/${row.id}`, { preserveScroll: true });
     };
 
-    const handleBulkDelete = () => {
+    const handleBulkDelete = async () => {
         if (selectedIds.length === 0) return;
-        if (!confirm(`Hapus ${selectedIds.length} invoice yang dipilih?`)) return;
+        if (!(await confirmAction(`Hapus ${selectedIds.length} invoice yang dipilih?`))) return;
         router.post(
             '/invoice-pembelian/bulk-delete',
             { ids: selectedIds },

@@ -1,4 +1,5 @@
 import { Head, router, useForm } from '@inertiajs/react';
+import { confirmAction } from '@/components/ConfirmDialog';
 import { Copy, Eye, MapPin, Pencil, Plus, Search, Trash2, User, Zap } from '@/components/icons';
 import { useState, type FormEvent } from 'react';
 import AppLayout from '@/layouts/AppLayout';
@@ -111,8 +112,8 @@ export default function DaftarMetros({ records, knownMetros, filters }: Props) {
                         {selectedIds.length > 0 && (
                             <button
                                 type="button"
-                                onClick={() => {
-                                    if (!confirm(`Hapus ${selectedIds.length} data metro?`)) return;
+                                onClick={async () => {
+                                    if (!(await confirmAction(`Hapus ${selectedIds.length} data metro?`))) return;
                                     router.post('/daftar-metro/bulk-delete', { ids: selectedIds }, { onSuccess: () => setSelectedIds([]) });
                                 }}
                                 className="arcade-btn-dark h-9 px-3.5 text-xs inline-flex items-center gap-1.5"
@@ -223,7 +224,7 @@ export default function DaftarMetros({ records, knownMetros, filters }: Props) {
                                         <td className="px-4 py-3 text-center whitespace-nowrap">
                                             <button type="button" onClick={() => setViewing(row)} className="rounded-md p-1.5 text-[#70747d] hover:bg-[#f3f4f6] hover:text-[#111827]"><Eye className="h-3.5 w-3.5" /></button>
                                             <button type="button" onClick={() => openEdit(row)} className="rounded-md p-1.5 text-[#70747d] hover:bg-[#f3f4f6] hover:text-[#111827]"><Pencil className="h-3.5 w-3.5" /></button>
-                                            <button type="button" onClick={() => { if (confirm(`Hapus metro "${row.nama_pelanggan}"?`)) router.delete(`/daftar-metro/${row.id}`, { preserveScroll: true }); }} className="rounded-md p-1.5 text-[#70747d] hover:bg-[#f3f4f6] hover:text-[#111827]"><Trash2 className="h-3.5 w-3.5" /></button>
+                                            <button type="button" onClick={async () => { if ((await confirmAction(`Hapus metro "${row.nama_pelanggan}"?`))) router.delete(`/daftar-metro/${row.id}`, { preserveScroll: true }); }} className="rounded-md p-1.5 text-[#70747d] hover:bg-[#f3f4f6] hover:text-[#111827]"><Trash2 className="h-3.5 w-3.5" /></button>
                                         </td>
                                     </tr>
                                 ))

@@ -1,4 +1,5 @@
 import { Head, router, useForm } from '@inertiajs/react';
+import { confirmAction } from '@/components/ConfirmDialog';
 import {
     Eye,
     FileText,
@@ -145,14 +146,14 @@ export default function Kwitansis({ records, nextNomor, filters }: Props) {
         }
     };
 
-    const handleDelete = (row: KwitansiRow) => {
-        if (!confirm(`Hapus Kwitansi "${row.telah_terima_dari}"?`)) return;
+    const handleDelete = async (row: KwitansiRow) => {
+        if (!(await confirmAction(`Hapus Kwitansi "${row.telah_terima_dari}"?`))) return;
         router.delete(`/kwitansi/${row.id}`, { preserveScroll: true });
     };
 
-    const handleBulkDelete = () => {
+    const handleBulkDelete = async () => {
         if (selectedIds.length === 0) return;
-        if (!confirm(`Hapus ${selectedIds.length} kwitansi yang dipilih?`)) return;
+        if (!(await confirmAction(`Hapus ${selectedIds.length} kwitansi yang dipilih?`))) return;
         router.post(
             '/kwitansi/bulk-delete',
             { ids: selectedIds },

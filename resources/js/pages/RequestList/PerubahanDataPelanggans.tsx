@@ -1,4 +1,5 @@
 import { Head, router, useForm } from '@inertiajs/react';
+import { confirmAction } from '@/components/ConfirmDialog';
 import {
     Eye,
     FileSpreadsheet,
@@ -337,14 +338,14 @@ export default function PerubahanDataPelanggans({ records, filters, filterOption
         });
     };
 
-    const handleDelete = (row: FpdpRow) => {
-        if (!confirm(`Hapus FPDP "${row.nama_pelanggan_lama}"?`)) return;
+    const handleDelete = async (row: FpdpRow) => {
+        if (!(await confirmAction(`Hapus FPDP "${row.nama_pelanggan_lama}"?`))) return;
         router.delete(`/perubahan-data-pelanggan/${row.id}`, { preserveScroll: true });
     };
 
-    const handleBulkDelete = () => {
+    const handleBulkDelete = async () => {
         if (selectedIds.length === 0) return;
-        if (!confirm(`Hapus ${selectedIds.length} data FPDP yang dipilih?`)) return;
+        if (!(await confirmAction(`Hapus ${selectedIds.length} data FPDP yang dipilih?`))) return;
         router.post(
             '/perubahan-data-pelanggan/bulk-delete',
             { ids: selectedIds },

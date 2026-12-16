@@ -1,4 +1,5 @@
 import { Head, router, useForm } from '@inertiajs/react';
+import { confirmAction } from '@/components/ConfirmDialog';
 import {
     Building2,
     Eye,
@@ -171,8 +172,8 @@ export default function AktivasiClients({ records, filters }: Props) {
         setSelectedIds(selectedIds.length === records.data.length ? [] : records.data.map((r) => r.id));
     };
 
-    const handleBulkDelete = () => {
-        if (!selectedIds.length || !confirm(`Hapus ${selectedIds.length} data aktivasi client?`)) return;
+    const handleBulkDelete = async () => {
+        if (!selectedIds.length || !(await confirmAction(`Hapus ${selectedIds.length} data aktivasi client?`))) return;
         router.post('/aktivasi-client/bulk-delete', { ids: selectedIds }, { onSuccess: () => setSelectedIds([]) });
     };
 
@@ -345,8 +346,8 @@ export default function AktivasiClients({ records, filters }: Props) {
                                                 </button>
                                                 <button
                                                     type="button"
-                                                    onClick={() => {
-                                                        if (confirm(`Hapus aktivasi "${row.nama_pelanggan}"?`)) {
+                                                    onClick={async () => {
+                                                        if ((await confirmAction(`Hapus aktivasi "${row.nama_pelanggan}"?`))) {
                                                             router.delete(`/aktivasi-client/${row.slug}`, {
                                                                 preserveScroll: true,
                                                             });

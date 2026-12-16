@@ -1,4 +1,5 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { confirmAction } from '@/components/ConfirmDialog';
 import { Eye, Pencil, Plus, Search, Send, Sparkles, Trash2 } from '@/components/icons';
 import { useState, type FormEvent } from 'react';
 import AppLayout from '@/layouts/AppLayout';
@@ -136,8 +137,8 @@ export default function Emails({
         }
     };
 
-    const handleSend = (row: EmailRow) => {
-        if (!confirm(`Kirim email ke ${row.email_penerima} dengan subjek "${row.judul_email}"?`)) return;
+    const handleSend = async (row: EmailRow) => {
+        if (!(await confirmAction(`Kirim email ke ${row.email_penerima} dengan subjek "${row.judul_email}"?`))) return;
         router.post(`/emails/${row.id}/send`, {}, { preserveScroll: true });
     };
 
@@ -166,8 +167,8 @@ export default function Emails({
                         {selectedIds.length > 0 && (
                             <button
                                 type="button"
-                                onClick={() => {
-                                    if (!confirm(`Hapus ${selectedIds.length} email?`)) return;
+                                onClick={async () => {
+                                    if (!(await confirmAction(`Hapus ${selectedIds.length} email?`))) return;
                                     router.post('/emails/bulk-delete', { ids: selectedIds }, { onSuccess: () => setSelectedIds([]) });
                                 }}
                                 className="arcade-btn-dark h-9 px-3.5 text-xs inline-flex items-center gap-1.5"
@@ -278,7 +279,7 @@ export default function Emails({
                                             <button type="button" onClick={() => handleSend(row)} title="Kirim Email Sekarang" className="rounded-md p-1.5 text-[#2142e7] hover:bg-[#2142e7]/10"><Send className="h-3.5 w-3.5" /></button>
                                             <button type="button" onClick={() => setViewing(row)} title="Lihat Detail" className="rounded-md p-1.5 text-[#70747d] hover:bg-[#f3f4f6] hover:text-[#111827]"><Eye className="h-3.5 w-3.5" /></button>
                                             <button type="button" onClick={() => openEdit(row)} title="Edit" className="rounded-md p-1.5 text-[#70747d] hover:bg-[#f3f4f6] hover:text-[#111827]"><Pencil className="h-3.5 w-3.5" /></button>
-                                            <button type="button" onClick={() => { if (confirm(`Hapus email "${row.judul_email}"?`)) router.delete(`/emails/${row.id}`, { preserveScroll: true }); }} title="Hapus" className="rounded-md p-1.5 text-[#70747d] hover:bg-[#f3f4f6] hover:text-[#111827]"><Trash2 className="h-3.5 w-3.5" /></button>
+                                            <button type="button" onClick={async () => { if ((await confirmAction(`Hapus email "${row.judul_email}"?`))) router.delete(`/emails/${row.id}`, { preserveScroll: true }); }} title="Hapus" className="rounded-md p-1.5 text-[#70747d] hover:bg-[#f3f4f6] hover:text-[#111827]"><Trash2 className="h-3.5 w-3.5" /></button>
                                         </td>
                                     </tr>
                                 ))

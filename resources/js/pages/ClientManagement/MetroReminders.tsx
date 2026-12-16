@@ -1,4 +1,5 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { confirmAction } from '@/components/ConfirmDialog';
 import {
     CheckCircle2,
     Eye,
@@ -219,8 +220,8 @@ export default function MetroReminders({
                     <div className="flex flex-wrap items-center gap-2">
                         <button
                             type="button"
-                            onClick={() => {
-                                if (!confirm('Periksa semua tiket gangguan aktif dan kirim WA jika interval tercapai?')) return;
+                            onClick={async () => {
+                                if (!(await confirmAction('Periksa semua tiket gangguan aktif dan kirim WA jika interval tercapai?'))) return;
                                 router.post('/metro-reminders/check-schedule', {}, { preserveScroll: true });
                             }}
                             className="arcade-btn-ghost h-9 px-3.5 text-xs inline-flex items-center gap-1.5"
@@ -350,8 +351,8 @@ export default function MetroReminders({
                                                             <button type="button" onClick={() => setCloseTarget(row)} title="Close Gangguan" className="rounded-md p-1.5 text-[#111827] hover:bg-[#f3f4f6]"><CheckCircle2 className="h-3.5 w-3.5" /></button>
                                                             <button
                                                                 type="button"
-                                                                onClick={() => {
-                                                                    if (confirm(`Kirim notifikasi WhatsApp sekarang untuk "${row.nama_pelanggan}"?`)) {
+                                                                onClick={async () => {
+                                                                    if ((await confirmAction(`Kirim notifikasi WhatsApp sekarang untuk "${row.nama_pelanggan}"?`))) {
                                                                         router.post(`/metro-reminders/${row.id}/send-wa`, {}, { preserveScroll: true });
                                                                     }
                                                                 }}
@@ -363,7 +364,7 @@ export default function MetroReminders({
                                                         </>
                                                     )}
                                                     <button type="button" onClick={() => openEdit(row)} title="Edit" className="rounded-md p-1.5 text-[#70747d] hover:bg-[#f3f4f6] hover:text-[#111827]"><Pencil className="h-3.5 w-3.5" /></button>
-                                                    <button type="button" onClick={() => { if (confirm(`Hapus reminder "${row.nama_pelanggan}"?`)) router.delete(`/metro-reminders/${row.id}`, { preserveScroll: true }); }} title="Hapus" className="rounded-md p-1.5 text-[#70747d] hover:bg-[#f3f4f6] hover:text-[#111827]"><Trash2 className="h-3.5 w-3.5" /></button>
+                                                    <button type="button" onClick={async () => { if ((await confirmAction(`Hapus reminder "${row.nama_pelanggan}"?`))) router.delete(`/metro-reminders/${row.id}`, { preserveScroll: true }); }} title="Hapus" className="rounded-md p-1.5 text-[#70747d] hover:bg-[#f3f4f6] hover:text-[#111827]"><Trash2 className="h-3.5 w-3.5" /></button>
                                                 </div>
                                             </td>
                                         </tr>

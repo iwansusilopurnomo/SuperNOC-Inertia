@@ -1,4 +1,5 @@
 import { Head, router, useForm } from '@inertiajs/react';
+import { confirmAction } from '@/components/ConfirmDialog';
 import {
     ChevronDown,
     Eye,
@@ -279,14 +280,14 @@ export default function GoodsOuts({ records, goodsInItems, filters, filterOption
         }
     };
 
-    const handleDelete = (row: GoodsOutRow) => {
-        if (!confirm(`Hapus Goods Out "${row.nama_pelanggan} (${row.sn_perangkat})"?`)) return;
+    const handleDelete = async (row: GoodsOutRow) => {
+        if (!(await confirmAction(`Hapus Goods Out "${row.nama_pelanggan} (${row.sn_perangkat})"?`))) return;
         router.delete(`/goods-out/${row.id}`, { preserveScroll: true });
     };
 
-    const handleBulkDelete = () => {
+    const handleBulkDelete = async () => {
         if (selectedIds.length === 0) return;
-        if (!confirm(`Hapus ${selectedIds.length} data Goods Out yang dipilih?`)) return;
+        if (!(await confirmAction(`Hapus ${selectedIds.length} data Goods Out yang dipilih?`))) return;
         router.post(
             '/goods-out/bulk-delete',
             { ids: selectedIds },

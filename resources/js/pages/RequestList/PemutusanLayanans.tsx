@@ -1,4 +1,5 @@
 import { Head, router, useForm } from '@inertiajs/react';
+import { confirmAction } from '@/components/ConfirmDialog';
 import {
     Building2,
     ChevronDown,
@@ -149,14 +150,14 @@ export default function PemutusanLayanans({ records, vendors, filters }: Props) 
         }
     };
 
-    const handleDelete = (row: PemutusanRow) => {
-        if (!confirm(`Hapus surat pemutusan layanan "${row.nama_pelanggan}"?`)) return;
+    const handleDelete = async (row: PemutusanRow) => {
+        if (!(await confirmAction(`Hapus surat pemutusan layanan "${row.nama_pelanggan}"?`))) return;
         router.delete(`/pemutusan-layanan/${row.id}`, { preserveScroll: true });
     };
 
-    const handleBulkDelete = () => {
+    const handleBulkDelete = async () => {
         if (selectedIds.length === 0) return;
-        if (!confirm(`Hapus ${selectedIds.length} surat pemutusan layanan yang dipilih?`)) return;
+        if (!(await confirmAction(`Hapus ${selectedIds.length} surat pemutusan layanan yang dipilih?`))) return;
         router.post(
             '/pemutusan-layanan/bulk-delete',
             { ids: selectedIds },

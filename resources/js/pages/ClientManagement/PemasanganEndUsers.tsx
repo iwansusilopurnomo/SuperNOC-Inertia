@@ -1,4 +1,5 @@
 import { Head, router, useForm } from '@inertiajs/react';
+import { confirmAction } from '@/components/ConfirmDialog';
 import { Pencil, Plus, Search, Trash2 } from '@/components/icons';
 import { useState, type FormEvent } from 'react';
 import AppLayout from '@/layouts/AppLayout';
@@ -96,8 +97,8 @@ export default function PemasanganEndUsers({ records, paketOptions, filters }: P
                         {selectedIds.length > 0 && (
                             <button
                                 type="button"
-                                onClick={() => {
-                                    if (!confirm(`Hapus ${selectedIds.length} data pemasangan?`)) return;
+                                onClick={async () => {
+                                    if (!(await confirmAction(`Hapus ${selectedIds.length} data pemasangan?`))) return;
                                     router.post('/pemasangan-end-user/bulk-delete', { ids: selectedIds }, { onSuccess: () => setSelectedIds([]) });
                                 }}
                                 className="arcade-btn-dark h-9 px-3.5 text-xs inline-flex items-center gap-1.5"
@@ -186,7 +187,7 @@ export default function PemasanganEndUsers({ records, paketOptions, filters }: P
                                         <td className="px-4 py-3 text-[#4b5563] whitespace-nowrap">{row.active_enduser ? row.active_enduser.slice(0, 10) : '-'}</td>
                                         <td className="px-4 py-3 text-center whitespace-nowrap">
                                             <button type="button" onClick={() => openEdit(row)} className="rounded-md p-1.5 text-[#70747d] hover:bg-[#f3f4f6] hover:text-[#111827]"><Pencil className="h-3.5 w-3.5" /></button>
-                                            <button type="button" onClick={() => { if (confirm(`Hapus pemasangan "${row.nama_enduser}"?`)) router.delete(`/pemasangan-end-user/${row.id}`, { preserveScroll: true }); }} className="rounded-md p-1.5 text-[#70747d] hover:bg-[#f3f4f6] hover:text-[#111827]"><Trash2 className="h-3.5 w-3.5" /></button>
+                                            <button type="button" onClick={async () => { if ((await confirmAction(`Hapus pemasangan "${row.nama_enduser}"?`))) router.delete(`/pemasangan-end-user/${row.id}`, { preserveScroll: true }); }} className="rounded-md p-1.5 text-[#70747d] hover:bg-[#f3f4f6] hover:text-[#111827]"><Trash2 className="h-3.5 w-3.5" /></button>
                                         </td>
                                     </tr>
                                 ))
