@@ -16,9 +16,11 @@ createInertiaApp({
         if (!loader) {
             throw new Error(`Inertia page not found: ./pages/${name}.tsx`);
         }
-        return await loader();
+        const mod = await loader();
+        return mod.default;
     },
     setup({ el, App, props }) {
+        if (!el) return;
         createRoot(el).render(
             <ConfirmProvider>
                 <App {...props} />

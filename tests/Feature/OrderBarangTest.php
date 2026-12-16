@@ -259,28 +259,25 @@ test('quick approve via signed whatsapp link berhasil menyetujui pengajuan', fun
     expect($order->isFullyApproved())->toBeTrue();
 });
 
-test('super_admin dapat melihat semua menu sidebar di filament', function () {
-    \Filament\Facades\Filament::setCurrentPanel(\Filament\Facades\Filament::getPanel('admin'));
-
+test('super_admin dapat mengakses halaman permintaan barang dan modul terkait di Inertia', function () {
     $user = User::factory()->create([
         'is_active' => true,
     ]);
     $role = \Spatie\Permission\Models\Role::findOrCreate('super_admin', 'web');
     $user->assignRole($role);
 
-    actingAs($user);
+    actingAs($user)
+        ->get('/order-barang')
+        ->assertOk()
+        ->assertSee('OrderBarangs');
 
-    $nav = \Filament\Facades\Filament::getNavigation();
-    $labels = [];
-    foreach ($nav as $group) {
-        foreach ($group->getItems() as $item) {
-            $labels[] = $item->getLabel();
-        }
-    }
+    actingAs($user)
+        ->get('/purchase-orders')
+        ->assertOk()
+        ->assertSee('PurchaseOrders');
 
-    expect($labels)->toContain('Permintaan Barang');
-    expect($labels)->toContain('Purchase Order');
-    expect($labels)->toContain('Invoice Penjualan');
-    expect($labels)->toContain('Surat Masuk Barang');
-    expect($labels)->toContain('Surat Keluar Barang');
+    actingAs($user)
+        ->get('/invoice-pembelian')
+        ->assertOk()
+        ->assertSee('InvoicePembelians');
 });
