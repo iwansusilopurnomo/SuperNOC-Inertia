@@ -269,8 +269,18 @@ export default function DaftarMetros({ records, knownMetros, filters }: Props) {
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
                                 <label className="block font-medium text-[#374151] mb-1">Nama Vendor Metro *</label>
-                                <input type="text" required list="daftar-metro-vendors" value={form.data.nama_metro} onChange={(e) => form.setData('nama_metro', e.target.value)} placeholder="Contoh: LintasArta, iForte, FiberStar" className="w-full rounded-[12px] border border-[#e5e7eb] bg-white px-3 py-2 outline-none focus:border-[#2142e7]" />
-                                <datalist id="daftar-metro-vendors">{knownMetros.map((m) => <option key={m} value={m} />)}</datalist>
+                                <Select
+                                    searchable
+                                    required
+                                    value={form.data.nama_metro}
+                                    onChange={(val) => form.setData('nama_metro', val)}
+                                    placeholder="Pilih Vendor Metro..."
+                                    options={
+                                        form.data.nama_metro && !knownMetros.includes(form.data.nama_metro)
+                                            ? [form.data.nama_metro, ...knownMetros]
+                                            : knownMetros
+                                    }
+                                />
                             </div>
                             <div>
                                 <label className="block font-medium text-[#374151] mb-1">Site Metro *</label>

@@ -384,17 +384,40 @@ export default function MetroReminders({
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div>
                             <label className="block font-medium text-[#374151] mb-1">Vendor Metro *</label>
-                            <input type="text" required list="reminder-metros" value={form.data.nama_metro} onChange={(e) => form.setData('nama_metro', e.target.value)} className="w-full rounded-[12px] border border-[#e5e7eb] px-3 py-2 outline-none focus:border-[#2142e7]" />
-                            <datalist id="reminder-metros">{metroOptions.map((m) => <option key={m} value={m} />)}</datalist>
+                            <Select
+                                searchable
+                                required
+                                value={form.data.nama_metro}
+                                onChange={(val) => form.setData('nama_metro', val)}
+                                placeholder="Pilih Vendor Metro..."
+                                options={
+                                    form.data.nama_metro && !metroOptions.includes(form.data.nama_metro)
+                                        ? [form.data.nama_metro, ...metroOptions]
+                                        : metroOptions
+                                }
+                            />
                         </div>
                         <div>
                             <label className="block font-medium text-[#374151] mb-1">ID Metro / Circuit ID</label>
-                            <input type="text" list="reminder-circuits" value={form.data.id_metro} onChange={(e) => handleSelectCircuit(e.target.value)} className="w-full rounded-[12px] border border-[#e5e7eb] px-3 py-2 outline-none focus:border-[#2142e7]" />
-                            <datalist id="reminder-circuits">
-                                {metroCircuits.filter((c) => c.id_metro).map((c) => (
-                                    <option key={c.id} value={c.id_metro!}>{`${c.id_metro} — ${c.nama_pelanggan}`}</option>
-                                ))}
-                            </datalist>
+                            <Select
+                                searchable
+                                clearable
+                                value={form.data.id_metro}
+                                onChange={(val) => handleSelectCircuit(val)}
+                                placeholder="Pilih ID Metro..."
+                                options={[
+                                    ...(form.data.id_metro &&
+                                    !metroCircuits.some((c) => c.id_metro === form.data.id_metro)
+                                        ? [{ value: form.data.id_metro, label: form.data.id_metro }]
+                                        : []),
+                                    ...metroCircuits
+                                        .filter((c) => c.id_metro)
+                                        .map((c) => ({
+                                            value: c.id_metro!,
+                                            label: `${c.id_metro} — ${c.nama_pelanggan}`,
+                                        })),
+                                ]}
+                            />
                         </div>
                         <div>
                             <label className="block font-medium text-[#374151] mb-1">Nama Pelanggan *</label>

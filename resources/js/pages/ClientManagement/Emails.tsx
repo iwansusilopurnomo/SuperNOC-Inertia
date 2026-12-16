@@ -296,18 +296,38 @@ export default function Emails({
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div>
                             <label className="block font-medium text-[#374151] mb-1">Nama Metro *</label>
-                            <input type="text" required list="email-metros" value={form.data.nama_metro} onChange={(e) => form.setData('nama_metro', e.target.value)} placeholder="FiberStar, ICON+..." className="w-full rounded-[12px] border border-[#e5e7eb] px-3 py-2 outline-none focus:border-[#2142e7]" />
-                            <datalist id="email-metros">{metroOptions.map((m) => <option key={m} value={m} />)}</datalist>
+                            <Select
+                                searchable
+                                required
+                                value={form.data.nama_metro}
+                                onChange={(val) => form.setData('nama_metro', val)}
+                                placeholder="Pilih Vendor Metro..."
+                                options={
+                                    form.data.nama_metro && !metroOptions.includes(form.data.nama_metro)
+                                        ? [form.data.nama_metro, ...metroOptions]
+                                        : metroOptions
+                                }
+                            />
                         </div>
                         <div>
                             <label className="block font-medium text-[#374151] mb-1">ID Metro *</label>
-                            <input type="text" required list="email-circuits" value={form.data.id_metro} onChange={(e) => handleSelectCircuit(e.target.value)} placeholder="Pilih / ketik ID Metro..." className="w-full rounded-[12px] border border-[#e5e7eb] px-3 py-2 outline-none focus:border-[#2142e7]" />
-                            <datalist id="email-circuits">
-                                {filteredCircuits.map((c) => {
-                                    const key = c.id_metro || `METRO-${c.id}`;
-                                    return <option key={c.id} value={key}>{`${key} — ${c.nama_pelanggan}`}</option>;
-                                })}
-                            </datalist>
+                            <Select
+                                searchable
+                                required
+                                value={form.data.id_metro}
+                                onChange={(val) => handleSelectCircuit(val)}
+                                placeholder="Pilih ID Metro..."
+                                options={[
+                                    ...(form.data.id_metro &&
+                                    !filteredCircuits.some((c) => (c.id_metro || `METRO-${c.id}`) === form.data.id_metro)
+                                        ? [{ value: form.data.id_metro, label: form.data.id_metro }]
+                                        : []),
+                                    ...filteredCircuits.map((c) => {
+                                        const key = c.id_metro || `METRO-${c.id}`;
+                                        return { value: key, label: `${key} — ${c.nama_pelanggan}` };
+                                    }),
+                                ]}
+                            />
                         </div>
                         <div>
                             <label className="block font-medium text-[#374151] mb-1">Nama Pelanggan</label>
@@ -317,9 +337,21 @@ export default function Emails({
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                            <label className="block font-medium text-[#374151] mb-1">Email Penerima *</label>
-                            <input type="email" required list="email-recipients" value={form.data.email_penerima} onChange={(e) => form.setData('email_penerima', e.target.value)} placeholder="noc@fiberstar.co.id" className="w-full rounded-[12px] border border-[#e5e7eb] px-3 py-2 outline-none focus:border-[#2142e7]" />
-                            <datalist id="email-recipients">{recipientHistory.map((r) => <option key={r} value={r} />)}</datalist>
+                            <div className="flex items-center justify-between gap-2 mb-1">
+                                <label className="block font-medium text-[#374151]">Email Penerima *</label>
+                                {recipientHistory.length > 0 && (
+                                    <div className="w-[165px]">
+                                        <Select
+                                            size="sm"
+                                            value=""
+                                            onChange={(val) => form.setData('email_penerima', val)}
+                                            options={recipientHistory}
+                                            placeholder="Pilih riwayat..."
+                                        />
+                                    </div>
+                                )}
+                            </div>
+                            <input type="email" required value={form.data.email_penerima} onChange={(e) => form.setData('email_penerima', e.target.value)} placeholder="noc@fiberstar.co.id" className="w-full rounded-[12px] border border-[#e5e7eb] px-3 py-2 outline-none focus:border-[#2142e7]" />
                         </div>
                         <div>
                             <label className="block font-medium text-[#374151] mb-1">CC Email (pisahkan koma)</label>
