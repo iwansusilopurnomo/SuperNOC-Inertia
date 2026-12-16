@@ -4,12 +4,13 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 
 class AppSetting extends Model
 {
     public const CACHE_KEY = 'app_branding_settings_v1';
+
+    private static ?array $memo = null;
 
     protected $table = 'app_settings';
 
@@ -18,6 +19,7 @@ class AppSetting extends Model
     public static function setValue(string $key, ?string $value): void
     {
         static::updateOrCreate(['key' => $key], ['value' => $value]);
+        self::$memo = null;
         Cache::forget(self::CACHE_KEY);
     }
 
@@ -35,12 +37,12 @@ class AppSetting extends Model
      */
     public static function branding(): array
     {
-        try {
-            if (! Schema::hasTable('app_settings')) {
-                return self::defaults();
-            }
+        if (self::$memo !== null) {
+            return self::$memo;
+        }
 
-            return Cache::remember(self::CACHE_KEY, 3600, function () {
+        try {
+            return self::$memo = Cache::remember(self::CACHE_KEY, 3600, function () {
                 $rows = static::whereIn('key', [
                     'brand_name',
                     'brand_subtitle',

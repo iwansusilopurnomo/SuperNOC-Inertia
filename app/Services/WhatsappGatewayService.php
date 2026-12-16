@@ -321,102 +321,98 @@ class WhatsappGatewayService
      */
     public static function buildDirectoryContext(): array
     {
-        $gateway = Cache::remember('wa_gateway_directory_v1', 30, function (): array {
+        return Cache::remember('wa_gateway_directory_ctx_v1', 30, function (): array {
+            $contacts = [];
+            $groups = [];
+            $lidToPhone = [];
+
             try {
                 $res = self::client(2)->get(self::baseUrl() . '/directory');
                 if ($res->successful() && $res->json('ok')) {
-                    return [
-                        'contacts' => (array) $res->json('contacts', []),
-                        'groups' => (array) $res->json('groups', []),
-                        'lid_to_phone' => (array) $res->json('lid_to_phone', []),
-                    ];
+                    $contacts = (array) $res->json('contacts', []);
+                    $groups = (array) $res->json('groups', []);
+                    $lidToPhone = (array) $res->json('lid_to_phone', []);
                 }
             } catch (\Throwable) {
                 // Gateway offline — gracefully fall back to DB-only directory
             }
 
-            return ['contacts' => [], 'groups' => [], 'lid_to_phone' => []];
-        });
+            // Enrich from TroubleContact records (phone -> contact name / company)
+            try {
+                $troubleContacts = TroubleContact::query()
+                    ->select(['name', 'company', 'group_name', 'phone'])
+                    ->get();
 
-        $contacts = $gateway['contacts'];
-        $groups = $gateway['groups'];
-        $lidToPhone = $gateway['lid_to_phone'];
-
-        // Enrich from TroubleContact records (phone -> contact name / company)
-        try {
-            $troubleContacts = TroubleContact::query()
-                ->select(['name', 'company', 'group_name', 'phone'])
-                ->get();
-
-            foreach ($troubleContacts as $tc) {
-                $label = trim((string) ($tc->name ?: $tc->company ?: $tc->group_name ?: ''));
-                if ($label === '') {
-                    continue;
-                }
-                if (filled($tc->company) && filled($tc->name) && strcasecmp($tc->name, $tc->company) !== 0) {
-                    $label = $tc->name . ' (' . $tc->company . ')';
-                }
-                foreach ((array) $tc->phone as $rawPhone) {
-                    $digits = self::normalizePhoneDigits(is_array($rawPhone) ? ($rawPhone['value'] ?? '') : (string) $rawPhone);
-                    if ($digits && ! isset($contacts[$digits])) {
-                        $contacts[$digits] = $label;
-                        $contacts[$digits . '@s.whatsapp.net'] = $label;
+                foreach ($troubleContacts as $tc) {
+                    $label = trim((string) ($tc->name ?: $tc->company ?: $tc->group_name ?: ''));
+                    if ($label === '') {
+                        continue;
                     }
-                }
-            }
-        } catch (\Throwable) {
-            // Ignore if table unavailable in partial test environments
-        }
-
-        // Enrich from recent WhatsappMessage records that already have push_name / chat_name / group_name
-        try {
-            $recent = WhatsappMessage::query()
-                ->latest('id')
-                ->limit(300)
-                ->get(['from', 'payload']);
-
-            foreach ($recent as $row) {
-                $p = is_array($row->payload) ? $row->payload : [];
-                $chatJid = $p['chat_jid'] ?? $p['chat_id'] ?? null;
-                $fromJid = $p['from_jid'] ?? null;
-                $isGroup = (bool) ($p['is_group'] ?? str_contains((string) ($chatJid ?: $row->from), '@g.us'));
-
-                if ($isGroup && filled($chatJid)) {
-                    $gName = $p['group_name'] ?? $p['chat_name'] ?? null;
-                    if (filled($gName) && ! isset($groups[$chatJid])) {
-                        $groups[$chatJid] = (string) $gName;
+                    if (filled($tc->company) && filled($tc->name) && strcasecmp($tc->name, $tc->company) !== 0) {
+                        $label = $tc->name . ' (' . $tc->company . ')';
                     }
-                }
-
-                $cName = $p['contact_name']
-                    ?? $p['push_name']
-                    ?? $p['sender_real_name']
-                    ?? $p['sender_name']
-                    ?? ($isGroup ? null : ($p['chat_name'] ?? null));
-
-                if (filled($cName)) {
-                    $keys = array_filter([
-                        $fromJid,
-                        ! $isGroup ? $chatJid : null,
-                        ! $isGroup ? $row->from : null,
-                        self::normalizePhoneDigits($fromJid ?: (! $isGroup ? $row->from : null)),
-                    ]);
-                    foreach ($keys as $k) {
-                        if (! isset($contacts[$k])) {
-                            $contacts[$k] = (string) $cName;
+                    foreach ((array) $tc->phone as $rawPhone) {
+                        $digits = self::normalizePhoneDigits(is_array($rawPhone) ? ($rawPhone['value'] ?? '') : (string) $rawPhone);
+                        if ($digits && ! isset($contacts[$digits])) {
+                            $contacts[$digits] = $label;
+                            $contacts[$digits . '@s.whatsapp.net'] = $label;
                         }
                     }
                 }
+            } catch (\Throwable) {
+                // Ignore if table unavailable in partial test environments
             }
-        } catch (\Throwable) {
-            // Ignore
-        }
 
-        return [
-            'contacts' => $contacts,
-            'groups' => $groups,
-            'lid_to_phone' => $lidToPhone,
-        ];
+            // Enrich from recent WhatsappMessage records that already have push_name / chat_name / group_name
+            try {
+                $recent = WhatsappMessage::query()
+                    ->latest('id')
+                    ->limit(300)
+                    ->get(['from', 'payload']);
+
+                foreach ($recent as $row) {
+                    $p = is_array($row->payload) ? $row->payload : [];
+                    $chatJid = $p['chat_jid'] ?? $p['chat_id'] ?? null;
+                    $fromJid = $p['from_jid'] ?? null;
+                    $isGroup = (bool) ($p['is_group'] ?? str_contains((string) ($chatJid ?: $row->from), '@g.us'));
+
+                    if ($isGroup && filled($chatJid)) {
+                        $gName = $p['group_name'] ?? $p['chat_name'] ?? null;
+                        if (filled($gName) && ! isset($groups[$chatJid])) {
+                            $groups[$chatJid] = (string) $gName;
+                        }
+                    }
+
+                    $cName = $p['contact_name']
+                        ?? $p['push_name']
+                        ?? $p['sender_real_name']
+                        ?? $p['sender_name']
+                        ?? ($isGroup ? null : ($p['chat_name'] ?? null));
+
+                    if (filled($cName)) {
+                        $keys = array_filter([
+                            $fromJid,
+                            ! $isGroup ? $chatJid : null,
+                            ! $isGroup ? $row->from : null,
+                            self::normalizePhoneDigits($fromJid ?: (! $isGroup ? $row->from : null)),
+                        ]);
+                        foreach ($keys as $k) {
+                            if (! isset($contacts[$k])) {
+                                $contacts[$k] = (string) $cName;
+                            }
+                        }
+                    }
+                }
+            } catch (\Throwable) {
+                // Ignore
+            }
+
+            return [
+                'contacts' => $contacts,
+                'groups' => $groups,
+                'lid_to_phone' => $lidToPhone,
+            ];
+        });
     }
 
     /**
