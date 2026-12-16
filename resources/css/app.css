@@ -1,0 +1,691 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+@source '../**/*.ts';
+@source '../**/*.tsx';
+
+@theme {
+    /* Arcade Colors */
+    --color-voltage-blue: #2142e7;
+    --color-deep-voltage: #182fa5;
+    --color-midnight-ink: #111827;
+    --color-slate-600: #4b5563;
+    --color-slate-700: #374151;
+    --color-slate-500: #70747d;
+    --color-graphite: #414652;
+    --color-paper-white: #ffffff;
+    --color-fog-50: #f9fafb;
+    --color-fog-100: #f3f4f6;
+    --color-mist-200: #e5e7eb;
+    --color-smoke-300: #d9dadc;
+
+    /* Typography */
+    --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-jakarta: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+    /* Named Radii */
+    --radius-tabs: 12px;
+    --radius-cards: 16px;
+    --radius-pills: 9999px;
+    --radius-inputs: 12px;
+    --radius-buttons: 12px;
+    --radius-hero-frame: 24px;
+}
+
+:root {
+    --color-voltage-blue: #2142e7;
+    --color-deep-voltage: #182fa5;
+    --color-midnight-ink: #111827;
+    --color-slate-600: #4b5563;
+    --color-slate-700: #374151;
+    --color-slate-500: #70747d;
+    --color-graphite: #414652;
+    --color-paper-white: #ffffff;
+    --color-fog-50: #f9fafb;
+    --color-fog-100: #f3f4f6;
+    --color-mist-200: #e5e7eb;
+    --color-smoke-300: #d9dadc;
+
+    --shadow-arcade-cta:
+        rgba(17, 24, 39, 0.04) 0px 2px 2px -1px,
+        rgba(17, 24, 39, 0.04) 0px 4px 4px -2px,
+        rgba(17, 24, 39, 0.04) 0px 8px 8px 0px,
+        rgba(17, 24, 39, 0.04) 0px 16px 16px 0px,
+        rgb(24, 47, 165) 0px 0px 0px 1px;
+
+    --shadow-arcade-ghost:
+        rgba(17, 24, 39, 0.04) 0px 2px 2px -1px,
+        rgba(17, 24, 39, 0.04) 0px 4px 4px -2px,
+        rgba(17, 24, 39, 0.04) 0px 8px 8px 0px,
+        rgba(17, 24, 39, 0.14) 0px 0px 0px 1px;
+
+    --shadow-arcade-card:
+        rgba(17, 24, 39, 0.09) 0px 0px 0px 1px,
+        rgba(17, 24, 39, 0.03) 0px 2px 2px -2px,
+        rgba(17, 24, 39, 0.03) 0px 4px 4px 0px,
+        rgba(17, 24, 39, 0.03) 0px 8px 8px 0px,
+        rgba(17, 24, 39, 0.03) 0px 16px 16px 0px;
+
+    --shadow-arcade-floating:
+        rgba(17, 24, 39, 0.14) 0px 12px 24px -4px,
+        rgba(17, 24, 39, 0.08) 0px 4px 8px 0px,
+        rgba(17, 24, 39, 0.1) 0px 0px 0px 1px;
+
+    --shadow-arcade-tab:
+        rgba(17, 24, 39, 0.1) 0px 0px 0px 1px,
+        rgba(17, 24, 39, 0.05) 0px 2px 4px 0px;
+}
+
+@layer base {
+    html,
+    body {
+        font-family: var(--font-jakarta);
+        background-color: var(--color-fog-50);
+        color: var(--color-slate-600);
+    }
+
+    h1,
+    h2,
+    h3,
+    h4 {
+        color: var(--color-midnight-ink);
+        letter-spacing: -0.015em;
+    }
+
+    button:not(:disabled),
+    [role="button"]:not([aria-disabled="true"]) {
+        cursor: pointer;
+    }
+
+    input[type="file"] {
+        display: block;
+        width: 100%;
+        min-height: 42px;
+        padding: 6px 10px;
+        border-radius: 12px;
+        border: 1px solid #e5e7eb;
+        background-color: #ffffff;
+        font-size: 12px;
+        color: #4b5563;
+        cursor: pointer;
+        transition: border-color 150ms ease;
+    }
+
+    input[type="file"]:hover {
+        border-color: #d9dadc;
+    }
+
+    input[type="file"]::file-selector-button {
+        margin-right: 12px;
+        padding: 5px 12px;
+        border-radius: 8px;
+        border: 1px solid #e5e7eb;
+        background-color: #f3f4f6;
+        color: #111827;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 150ms ease;
+    }
+
+    input[type="file"]::file-selector-button:hover {
+        background-color: #e5e7eb;
+    }
+}
+
+/* Arcade Component Utilities */
+.arcade-card {
+    background-color: #ffffff;
+    border-radius: 16px;
+    box-shadow: var(--shadow-arcade-card);
+}
+
+.arcade-floating {
+    background-color: #ffffff;
+    border-radius: 16px;
+    box-shadow: var(--shadow-arcade-floating);
+}
+
+.arcade-btn-primary {
+    background-color: #2142e7;
+    color: #ffffff;
+    border-radius: 12px;
+    font-weight: 600;
+    box-shadow: var(--shadow-arcade-cta);
+    transition: background-color 150ms ease, transform 120ms ease;
+}
+
+.arcade-btn-primary:hover:not(:disabled) {
+    background-color: #182fa5;
+}
+
+.arcade-btn-ghost {
+    background-color: #ffffff;
+    color: #111827;
+    border-radius: 12px;
+    font-weight: 600;
+    box-shadow: var(--shadow-arcade-ghost);
+    transition: background-color 150ms ease;
+}
+
+.arcade-btn-ghost:hover:not(:disabled) {
+    background-color: #f9fafb;
+}
+
+.arcade-btn-dark {
+    background: linear-gradient(96deg, #111827 0%, rgba(30, 43, 72, 0.94) 100%);
+    color: #ffffff;
+    border-radius: 12px;
+    font-weight: 600;
+    box-shadow: var(--shadow-arcade-ghost);
+    transition: opacity 150ms ease;
+}
+
+.arcade-btn-dark:hover:not(:disabled) {
+    opacity: 0.92;
+}
+
+.arcade-hero-gradient {
+    background:
+        radial-gradient(ellipse 75% 85% at 45% 40%, rgba(255, 255, 255, 0.94) 0%, rgba(255, 255, 255, 0.65) 45%, rgba(33, 66, 231, 0.14) 80%, rgba(33, 66, 231, 0.32) 100%),
+        linear-gradient(125deg, #ffffff 0%, #eef2ff 45%, #dbe4ff 78%, rgba(33, 66, 231, 0.42) 100%);
+    border: 1px solid #e5e7eb;
+    border-radius: 24px;
+}
+
+.arcade-login-canvas {
+    background:
+        radial-gradient(ellipse 65% 60% at 50% 42%, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.55) 55%, rgba(33, 66, 231, 0.25) 100%),
+        linear-gradient(135deg, #f9fafb 0%, #e0e7ff 50%, #2142e7 100%);
+}
+
+.arcade-tab-track {
+    background-color: #f3f4f6;
+    border-radius: 12px;
+    padding: 4px;
+}
+
+.arcade-tab-active {
+    background-color: #ffffff;
+    color: #111827;
+    font-weight: 600;
+    border-radius: 10px;
+    box-shadow: var(--shadow-arcade-tab);
+}
+
+.arcade-tab-inactive {
+    background-color: transparent;
+    color: #4b5563;
+    font-weight: 500;
+    border-radius: 10px;
+}
+
+.arcade-tab-inactive:hover {
+    color: #111827;
+}
+
+/* =========================================================================
+   Filament-Style True Black Dark Mode (Zinc 950 / 900 / 800 — zero blue tint)
+   ========================================================================= */
+html.dark,
+html.dark body {
+    background-color: #09090b !important;
+    color: #a1a1aa !important;
+    color-scheme: dark;
+}
+
+html.dark ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+html.dark ::-webkit-scrollbar-track {
+    background: #09090b;
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+    background: #27272a;
+    border-radius: 9999px;
+}
+
+html.dark ::-webkit-scrollbar-thumb:hover {
+    background: #3f3f46;
+}
+
+html.dark h1,
+html.dark h2,
+html.dark h3,
+html.dark h4 {
+    color: #fafafa !important;
+}
+
+html.dark aside,
+html.dark header {
+    background-color: #09090b !important;
+    border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+html.dark .arcade-card,
+html.dark .arcade-floating {
+    background-color: #18181b !important;
+    border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+html.dark .arcade-card {
+    box-shadow: rgba(255, 255, 255, 0.08) 0px 0px 0px 1px, rgba(0, 0, 0, 0.45) 0px 8px 20px 0px !important;
+}
+
+html.dark .arcade-floating {
+    box-shadow: rgba(255, 255, 255, 0.12) 0px 0px 0px 1px, rgba(0, 0, 0, 0.78) 0px 20px 40px -4px !important;
+}
+
+html.dark .arcade-hero-gradient {
+    background:
+        radial-gradient(ellipse 65% 80% at 92% 85%, rgba(56, 189, 248, 0.16) 0%, transparent 70%),
+        linear-gradient(135deg, #18181b 0%, #111113 60%, #09090b 100%) !important;
+    border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+html.dark .arcade-login-canvas {
+    background:
+        radial-gradient(ellipse 60% 55% at 50% 25%, rgba(33, 66, 231, 0.22) 0%, transparent 70%),
+        #09090b !important;
+}
+
+html.dark .arcade-btn-primary {
+    background-color: #2563eb !important;
+    box-shadow: rgba(59, 130, 246, 0.4) 0px 0px 0px 1px, rgba(0, 0, 0, 0.4) 0px 6px 14px 0px !important;
+}
+
+html.dark .arcade-btn-primary:hover:not(:disabled) {
+    background-color: #3b82f6 !important;
+}
+
+html.dark .arcade-btn-ghost {
+    background-color: #27272a !important;
+    color: #fafafa !important;
+    box-shadow: rgba(255, 255, 255, 0.1) 0px 0px 0px 1px !important;
+}
+
+html.dark .arcade-btn-ghost:hover:not(:disabled) {
+    background-color: #3f3f46 !important;
+}
+
+html.dark .arcade-btn-dark {
+    background: #27272a !important;
+    color: #fafafa !important;
+    box-shadow: rgba(255, 255, 255, 0.12) 0px 0px 0px 1px !important;
+}
+
+html.dark .arcade-btn-dark:hover:not(:disabled) {
+    background: #3f3f46 !important;
+}
+
+html.dark .arcade-tab-track {
+    background-color: #18181b !important;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+html.dark .arcade-tab-active {
+    background-color: #27272a !important;
+    color: #fafafa !important;
+    box-shadow: rgba(255, 255, 255, 0.08) 0px 0px 0px 1px !important;
+}
+
+html.dark .arcade-tab-inactive {
+    color: #a1a1aa !important;
+}
+
+html.dark .arcade-tab-inactive:hover {
+    color: #fafafa !important;
+}
+
+/* Surface & Border Harmonization (True Zinc Black) */
+html.dark .bg-\[\#f9fafb\],
+html.dark .bg-\[\#f9fafb\]\/60,
+html.dark .bg-\[\#f9fafb\]\/50 {
+    background-color: #121215 !important;
+}
+
+html.dark .bg-white,
+html.dark .bg-white\/80 {
+    background-color: #18181b !important;
+}
+
+html.dark .bg-\[\#f3f4f6\] {
+    background-color: #27272a !important;
+}
+
+html.dark .border-\[\#e5e7eb\],
+html.dark .border-\[\#d9dadc\],
+html.dark tbody > tr,
+html.dark dl > div {
+    border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+/* Crisp Readable Typography & Accent in Dark Mode */
+html.dark .text-\[\#111827\] {
+    color: #fafafa !important;
+}
+
+html.dark .text-\[\#374151\] {
+    color: #e4e4e7 !important;
+}
+
+html.dark .text-\[\#4b5563\] {
+    color: #a1a1aa !important;
+}
+
+html.dark .text-\[\#70747d\] {
+    color: #71717a !important;
+}
+
+html.dark .text-\[\#2142e7\] {
+    color: #38bdf8 !important;
+}
+
+html.dark .bg-\[\#2142e7\]\/10,
+html.dark .bg-\[\#2142e7\]\/\[0\.08\],
+html.dark .bg-\[\#2142e7\]\/\[0\.06\] {
+    background-color: rgba(56, 189, 248, 0.14) !important;
+}
+
+html.dark .border-\[\#2142e7\] {
+    border-color: #38bdf8 !important;
+}
+
+/* Fix Hover States so nothing flashes white or bright pink in dark mode */
+html.dark .hover\:bg-\[\#f3f4f6\]:hover,
+html.dark .hover\:bg-\[\#f9fafb\]:hover,
+html.dark .hover\:bg-white:hover {
+    background-color: rgba(255, 255, 255, 0.07) !important;
+}
+
+html.dark .hover\:bg-rose-50:hover {
+    background-color: rgba(244, 63, 94, 0.16) !important;
+}
+
+html.dark .hover\:text-\[\#111827\]:hover,
+html.dark .hover\:text-\[\#374151\]:hover {
+    color: #fafafa !important;
+}
+
+html.dark .hover\:text-\[\#182fa5\]:hover,
+html.dark .hover\:text-\[\#2142e7\]:hover {
+    color: #7dd3fc !important;
+}
+
+html.dark .hover\:border-\[\#d9dadc\]:hover {
+    border-color: rgba(255, 255, 255, 0.2) !important;
+}
+
+/* Inputs, Textareas, Checkboxes & kbd */
+html.dark input:not([type="checkbox"]):not([type="radio"]):not(.bg-transparent),
+html.dark textarea {
+    background-color: #09090b !important;
+    color: #fafafa !important;
+    border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+html.dark input.bg-transparent {
+    background-color: transparent !important;
+    color: #fafafa !important;
+    border-color: transparent !important;
+}
+
+html.dark input:disabled,
+html.dark input[readonly] {
+    background-color: #141417 !important;
+    color: #71717a !important;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+    color: #71717a !important;
+}
+
+html.dark input:not([type="checkbox"]):focus,
+html.dark textarea:focus {
+    border-color: #38bdf8 !important;
+}
+
+html.dark input[type="checkbox"] {
+    accent-color: #38bdf8;
+    background-color: #09090b;
+    border-color: rgba(255, 255, 255, 0.2);
+}
+
+html.dark input[type="file"] {
+    background-color: #09090b !important;
+    border-color: rgba(255, 255, 255, 0.12) !important;
+    color: #a1a1aa !important;
+}
+
+html.dark input[type="file"]::file-selector-button {
+    background-color: #27272a !important;
+    border-color: rgba(255, 255, 255, 0.12) !important;
+    color: #fafafa !important;
+}
+
+html.dark input[type="file"]::file-selector-button:hover {
+    background-color: #3f3f46 !important;
+}
+
+html.dark kbd {
+    background-color: #27272a !important;
+    border-color: rgba(255, 255, 255, 0.1) !important;
+    color: #a1a1aa !important;
+}
+
+/* Tables */
+html.dark thead {
+    background-color: #121215 !important;
+}
+
+html.dark tbody tr:hover {
+    background-color: rgba(255, 255, 255, 0.03) !important;
+}
+
+/* Modal Backdrop */
+html.dark .bg-\[\#111827\]\/40,
+html.dark .bg-\[\#111827\]\/35 {
+    background-color: rgba(0, 0, 0, 0.72) !important;
+}
+
+/* Recharts Dark Mode Polish (grid, tooltip, cursor, legend) */
+html.dark .recharts-cartesian-grid line {
+    stroke: rgba(255, 255, 255, 0.08) !important;
+}
+
+html.dark .recharts-tooltip-cursor {
+    fill: rgba(255, 255, 255, 0.04) !important;
+}
+
+html.dark .recharts-default-tooltip {
+    background-color: #18181b !important;
+    border-color: rgba(255, 255, 255, 0.12) !important;
+    color: #fafafa !important;
+    box-shadow: rgba(0, 0, 0, 0.6) 0px 10px 24px !important;
+}
+
+html.dark .recharts-tooltip-label {
+    color: #fafafa !important;
+    font-weight: 600;
+}
+
+html.dark .recharts-tooltip-item,
+html.dark .recharts-tooltip-item-name,
+html.dark .recharts-tooltip-item-separator {
+    color: #d4d4d8 !important;
+}
+
+html.dark .recharts-tooltip-item-value {
+    color: #38bdf8 !important;
+    font-weight: 600;
+}
+
+html.dark .recharts-legend-item-text {
+    color: #a1a1aa !important;
+}
+
+/* Status Badges on True Black */
+html.dark .bg-emerald-50 {
+    background-color: rgba(16, 185, 129, 0.14) !important;
+}
+html.dark .text-emerald-700 {
+    color: #34d399 !important;
+}
+html.dark .border-emerald-200 {
+    border-color: rgba(16, 185, 129, 0.28) !important;
+}
+html.dark .bg-rose-50 {
+    background-color: rgba(244, 63, 94, 0.14) !important;
+}
+html.dark .text-rose-700,
+html.dark .text-rose-600 {
+    color: #fb7185 !important;
+}
+html.dark .border-rose-200 {
+    border-color: rgba(244, 63, 94, 0.28) !important;
+}
+
+/* Filament-Style Dark Sidebar Navigation */
+html.dark .sidebar-nav-active {
+    background-color: rgba(255, 255, 255, 0.06) !important;
+    color: #38bdf8 !important;
+}
+
+html.dark .sidebar-nav-icon-active {
+    color: #38bdf8 !important;
+}
+
+html.dark .sidebar-nav-item {
+    color: #e4e4e7 !important;
+}
+
+html.dark .sidebar-nav-item:hover {
+    background-color: rgba(255, 255, 255, 0.05) !important;
+    color: #ffffff !important;
+}
+
+html.dark .sidebar-nav-icon {
+    color: #71717a !important;
+}
+
+html.dark .sidebar-nav-item:hover .sidebar-nav-icon {
+    color: #a1a1aa !important;
+}
+
+/* =========================================================================
+   Modern Login Page Animations
+   ========================================================================= */
+@keyframes fadeUp {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes floatSlow {
+    0%, 100% {
+        transform: translateY(0px) translateX(0px);
+    }
+    50% {
+        transform: translateY(-12px) translateX(6px);
+    }
+}
+
+@keyframes floatSlowAlt {
+    0%, 100% {
+        transform: translateY(0px) translateX(0px);
+    }
+    50% {
+        transform: translateY(10px) translateX(-8px);
+    }
+}
+
+@keyframes orbDrift {
+    0%, 100% {
+        transform: translate(0, 0) scale(1);
+    }
+    33% {
+        transform: translate(24px, -18px) scale(1.06);
+    }
+    66% {
+        transform: translate(-18px, 14px) scale(0.96);
+    }
+}
+
+.animate-fade-up {
+    animation: fadeUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-float-slow {
+    animation: floatSlow 7s ease-in-out infinite;
+}
+
+.animate-float-slow-alt {
+    animation: floatSlowAlt 8.5s ease-in-out infinite;
+}
+
+.animate-orb-drift {
+    animation: orbDrift 14s ease-in-out infinite;
+}
+
+.login-grid-bg {
+    background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+    background-size: 40px 40px;
+}
+
+.login-dot-paper {
+    background-image: radial-gradient(rgba(17, 24, 39, 0.14) 1px, transparent 1px);
+    background-size: 22px 22px;
+}
+
+html.dark .login-dot-paper {
+    background-image: radial-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1px);
+    background-size: 22px 22px;
+}
+
+.login-glass-card {
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid #e5e7eb;
+    border-radius: 22px;
+    box-shadow: 0 12px 32px -12px rgba(17, 24, 39, 0.08);
+}
+
+html.dark .login-glass-card {
+    background: rgba(24, 24, 27, 0.92) !important;
+    border: 1px solid #27272a !important;
+    box-shadow: 0 16px 36px -12px rgba(0, 0, 0, 0.65) !important;
+}
+
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .animate-fade-up,
+    .animate-float-slow,
+    .animate-float-slow-alt,
+    .animate-orb-drift {
+        animation: none !important;
+    }
+}
