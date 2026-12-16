@@ -704,6 +704,7 @@ export default function ActivityLogs({
                                     <th className="px-4 py-3 font-semibold">Kategori</th>
                                     <th className="px-4 py-3 font-semibold">Metro / Site</th>
                                     <th className="px-4 py-3 font-semibold">Deskripsi</th>
+                                    <th className="px-4 py-3 font-semibold">Nama NOC</th>
                                     <th className="px-4 py-3 font-semibold">Waktu Mulai</th>
                                     <th className="px-4 py-3 font-semibold">Durasi</th>
                                     <th className="px-4 py-3 font-semibold">Status</th>
@@ -713,7 +714,7 @@ export default function ActivityLogs({
                             <tbody className="divide-y divide-[#e5e7eb]/70">
                                 {logs.data.length === 0 ? (
                                     <tr>
-                                        <td colSpan={9} className="px-4 py-10 text-center text-[#70747d]">
+                                        <td colSpan={10} className="px-4 py-10 text-center text-[#70747d]">
                                             Tidak ada data reseller log.
                                         </td>
                                     </tr>
@@ -756,6 +757,11 @@ export default function ActivityLogs({
                                                 title={row.issue_description}
                                             >
                                                 {row.issue_description}
+                                            </td>
+                                            <td className="px-4 py-3 whitespace-nowrap text-[#111827] font-medium">
+                                                {Array.isArray(row.nama_noc)
+                                                    ? row.nama_noc.join(', ') || '-'
+                                                    : row.nama_noc || '-'}
                                             </td>
                                             <td className="px-4 py-3 whitespace-nowrap text-[#4b5563]">
                                                 {formatDate(row.time_start)}
