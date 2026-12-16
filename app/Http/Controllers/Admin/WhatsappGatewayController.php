@@ -33,21 +33,28 @@ class WhatsappGatewayController extends Controller
             })->count(),
         ];
 
+        $directory = WhatsappGatewayService::buildDirectoryContext();
+
         $recentOutgoing = WhatsappMessage::query()
             ->where('payload->direction', 'outgoing')
             ->latest('id')
             ->limit(10)
             ->get()
-            ->map(fn (WhatsappMessage $m) => [
-                'id' => $m->id,
-                'to' => $m->from,
-                'body' => $m->body,
-                'status' => $m->payload['status'] ?? 'sent',
-                'device_name' => $m->payload['device_name'] ?? null,
-                'device_phone' => $m->payload['device_phone'] ?? null,
-                'sent_by' => $m->payload['sent_by'] ?? 'Sistem',
-                'time' => optional($m->received_at ?? $m->created_at)->format('d M Y, H:i'),
-            ]);
+            ->map(function (WhatsappMessage $m) use ($directory) {
+                $target = WhatsappGatewayService::resolveMessageTarget($m, $directory);
+
+                return [
+                    'id' => $m->id,
+                    'to' => $target['display_name'],
+                    'is_group' => $target['is_group'],
+                    'body' => $m->body,
+                    'status' => $m->payload['status'] ?? 'sent',
+                    'device_name' => $m->payload['device_name'] ?? null,
+                    'device_phone' => $m->payload['device_phone'] ?? null,
+                    'sent_by' => $m->payload['sent_by'] ?? 'Sistem',
+                    'time' => optional($m->received_at ?? $m->created_at)->format('d M Y, H:i'),
+                ];
+            });
 
         $recentIncoming = WhatsappMessage::query()
             ->where(function ($q) {
@@ -57,14 +64,21 @@ class WhatsappGatewayController extends Controller
             ->latest('id')
             ->limit(10)
             ->get()
-            ->map(fn (WhatsappMessage $m) => [
-                'id' => $m->id,
-                'from' => $m->from,
-                'push_name' => $m->payload['push_name'] ?? null,
-                'device_name' => $m->payload['device_name'] ?? null,
-                'body' => $m->body,
-                'time' => optional($m->received_at ?? $m->created_at)->format('d M Y, H:i'),
-            ]);
+            ->map(function (WhatsappMessage $m) use ($directory) {
+                $target = WhatsappGatewayService::resolveMessageTarget($m, $directory);
+
+                return [
+                    'id' => $m->id,
+                    'from' => $target['is_group'] && $target['group_name']
+                        ? $target['group_name']
+                        : ($target['identifier'] ?? $m->from),
+                    'push_name' => $target['contact_name'] ?? ($m->payload['push_name'] ?? null),
+                    'is_group' => $target['is_group'],
+                    'device_name' => $m->payload['device_name'] ?? null,
+                    'body' => $m->body,
+                    'time' => optional($m->received_at ?? $m->created_at)->format('d M Y, H:i'),
+                ];
+            });
 
         return Inertia::render('Admin/WhatsappGateway', [
             'engine' => [

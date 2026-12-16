@@ -92,6 +92,12 @@ class WhatsappMessageController extends Controller
                     ->orWhere('from', 'like', "%{$search}%")
                     ->orWhere('body', 'like', "%{$search}%")
                     ->orWhere('payload->chat_name', 'like', "%{$search}%")
+                    ->orWhere('payload->group_name', 'like', "%{$search}%")
+                    ->orWhere('payload->contact_name', 'like', "%{$search}%")
+                    ->orWhere('payload->sender_name', 'like', "%{$search}%")
+                    ->orWhere('payload->sender_real_name', 'like', "%{$search}%")
+                    ->orWhere('payload->chat_jid', 'like', "%{$search}%")
+                    ->orWhere('payload->chat_id', 'like', "%{$search}%")
                     ->orWhere('payload->device_name', 'like', "%{$search}%")
                     ->orWhere('payload->push_name', 'like', "%{$search}%");
             });
@@ -103,22 +109,13 @@ class WhatsappMessageController extends Controller
             ->paginate($perPage)
             ->withQueryString();
 
-        $records->getCollection()->transform(function (WhatsappMessage $msg) {
+        $directory = WhatsappGatewayService::buildDirectoryContext();
+
+        $records->getCollection()->transform(function (WhatsappMessage $msg) use ($directory) {
             $payload = is_array($msg->payload) ? $msg->payload : [];
             $dir = ($payload['direction'] ?? 'incoming') === 'outgoing' ? 'outgoing' : 'incoming';
             $greetingType = $payload['greeting_type'] ?? WhatsappGatewayService::detectGreeting((string) $msg->body);
-
-            $contactLabel = $dir === 'outgoing'
-                ? (filled($payload['chat_name'] ?? null)
-                    ? $payload['chat_name']
-                    : ($msg->from ?? 'unknown'))
-                : (filled($payload['push_name'] ?? null)
-                    ? $payload['push_name']
-                    : (filled($payload['profile']['name'] ?? null)
-                        ? $payload['profile']['name']
-                        : (filled($payload['contact']['name'] ?? null)
-                            ? $payload['contact']['name']
-                            : ($msg->from ?? 'unknown'))));
+            $target = WhatsappGatewayService::resolveMessageTarget($msg, $directory);
 
             return [
                 'id' => $msg->id,
@@ -129,9 +126,12 @@ class WhatsappMessageController extends Controller
                 'greeting_type' => $greetingType,
                 'device_id' => $msg->device_id,
                 'device_name' => $payload['device_name'] ?? $msg->device_id ?? '-',
-                'is_group' => (bool) ($payload['is_group'] ?? str_contains((string) $msg->from, '@g.us')),
+                'is_group' => $target['is_group'],
+                'group_name' => $target['group_name'],
+                'contact_name' => $target['contact_name'],
+                'target_identifier' => $target['identifier'],
                 'from' => $msg->from,
-                'sender_name' => $contactLabel,
+                'sender_name' => $target['display_name'],
                 'body' => $msg->body,
                 'payload' => $payload,
             ];

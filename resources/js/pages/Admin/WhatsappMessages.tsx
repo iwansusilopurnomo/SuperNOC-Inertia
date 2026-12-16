@@ -1,5 +1,5 @@
 import { Head, router } from '@inertiajs/react';
-import { Eye, MessageSquare, Moon, Search, Send, Sun, Trash2, X } from '@/components/icons';
+import { Eye, MessageSquare, Moon, Search, Send, Sun, Trash2, User, Users, X } from '@/components/icons';
 import { useState } from 'react';
 import AppLayout from '@/layouts/AppLayout';
 import Modal from '@/components/Modal';
@@ -17,6 +17,9 @@ interface WaRow {
     device_id: string | null;
     device_name: string;
     is_group: boolean;
+    group_name: string | null;
+    contact_name: string | null;
+    target_identifier: string | null;
     from: string | null;
     sender_name: string;
     body: string | null;
@@ -339,7 +342,7 @@ export default function WhatsappMessages({ records, devices, greetingStats, filt
                                     <th className="px-3 py-3 text-center font-semibold">Waktu</th>
                                     <th className="px-3 py-3 text-center font-semibold">Arah & Sapaan</th>
                                     <th className="px-3 py-3 text-center font-semibold">Device</th>
-                                    <th className="px-3 py-3 text-center font-semibold">Tujuan / Pengirim</th>
+                                    <th className="px-3 py-3 text-center font-semibold">Tujuan (Kontak / Grup)</th>
                                     <th className="px-3 py-3 text-center font-semibold">Pesan</th>
                                     <th className="px-4 py-3 text-center font-semibold">Aksi</th>
                                 </tr>
@@ -398,10 +401,49 @@ export default function WhatsappMessages({ records, devices, greetingStats, filt
                                                     {row.device_name || '-'}
                                                 </span>
                                             </td>
-                                            <td className="px-3 py-3 text-center font-medium text-[#111827] max-w-[180px]">
-                                                <div className="truncate">{row.sender_name}</div>
-                                                {row.is_group && (
-                                                    <span className="text-[10px] text-[#70747d]">Grup WhatsApp</span>
+                                            <td className="px-3 py-3 text-left font-medium text-[#111827] max-w-[230px]">
+                                                {row.is_group ? (
+                                                    <div className="space-y-0.5">
+                                                        <div className="flex items-center gap-1.5 min-w-0">
+                                                            <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-violet-50 text-violet-700 border border-violet-200 px-1.5 py-0.5 text-[10px] font-semibold dark:bg-violet-500/15 dark:text-violet-300 dark:border-violet-500/30">
+                                                                <Users className="h-2.5 w-2.5" />
+                                                                Grup
+                                                            </span>
+                                                            <span
+                                                                className="truncate font-semibold text-[#111827] dark:text-white"
+                                                                title={row.group_name || row.sender_name}
+                                                            >
+                                                                {row.group_name || row.sender_name}
+                                                            </span>
+                                                        </div>
+                                                        {row.contact_name && row.contact_name !== (row.group_name || row.sender_name) && (
+                                                            <div className="flex items-center gap-1 text-[11px] font-normal text-[#6b7280] dark:text-[#a1a1aa] truncate">
+                                                                <User className="h-3 w-3 shrink-0 opacity-75" />
+                                                                <span className="truncate">{row.contact_name}</span>
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                ) : (
+                                                    <div className="space-y-0.5">
+                                                        <div className="flex items-center gap-1.5 min-w-0">
+                                                            <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-sky-50 text-sky-700 border border-sky-200 px-1.5 py-0.5 text-[10px] font-semibold dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/30">
+                                                                <User className="h-2.5 w-2.5" />
+                                                                Kontak
+                                                            </span>
+                                                            <span
+                                                                className="truncate font-semibold text-[#111827] dark:text-white"
+                                                                title={row.contact_name || row.sender_name}
+                                                            >
+                                                                {row.contact_name || row.sender_name}
+                                                            </span>
+                                                        </div>
+                                                        {row.target_identifier &&
+                                                            row.target_identifier !== (row.contact_name || row.sender_name) && (
+                                                                <div className="text-[10px] font-mono font-normal text-[#70747d] truncate">
+                                                                    {row.target_identifier}
+                                                                </div>
+                                                            )}
+                                                    </div>
                                                 )}
                                             </td>
                                             <td className="px-3 py-3 text-center text-[#4b5563] max-w-[280px]">
@@ -445,8 +487,24 @@ export default function WhatsappMessages({ records, devices, greetingStats, filt
             <Modal
                 open={Boolean(viewing)}
                 onClose={() => setViewing(null)}
-                title={viewing?.sender_name ?? 'Detail Pesan WhatsApp'}
-                subtitle={viewing ? `${viewing.from || '-'} · ${formatDateTime(viewing.created_at)}` : ''}
+                title={
+                    viewing
+                        ? viewing.is_group
+                            ? `Grup: ${viewing.group_name || viewing.sender_name}`
+                            : `Kontak: ${viewing.contact_name || viewing.sender_name}`
+                        : 'Detail Pesan WhatsApp'
+                }
+                subtitle={
+                    viewing
+                        ? [
+                              viewing.is_group && viewing.contact_name ? `Pengirim: ${viewing.contact_name}` : null,
+                              viewing.target_identifier || viewing.from || '-',
+                              formatDateTime(viewing.created_at),
+                          ]
+                              .filter(Boolean)
+                              .join(' · ')
+                        : ''
+                }
                 maxWidth="xl"
                 footer={
                     <div className="flex justify-end">

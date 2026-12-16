@@ -49,6 +49,9 @@ app.use((req, res, next) => {
 const sessions = new Map();
 const sentByApiMessageIds = new Set();
 const groupNameCache = new Map();
+// Per-session contact/group directory persisted to disk:
+// sessionId -> { contacts: Map<key, string>, groups: Map<jid, string>, lidToPhone: Map<lid, phone>, saveTimer: Timeout|null }
+const directories = new Map();
 
 function rememberApiMessageId(id) {
     if (!id) return;
@@ -59,19 +62,196 @@ function rememberApiMessageId(id) {
     }
 }
 
-async function resolveChatName(sock, remoteJid) {
-    if (!remoteJid || !remoteJid.endsWith('@g.us')) return null;
-    if (groupNameCache.has(remoteJid)) return groupNameCache.get(remoteJid);
+function getDirectoryFile(sessionId) {
+    return path.join(getSessionDir(sessionId), 'directory.json');
+}
+
+function getOrLoadDirectory(sessionId) {
+    if (directories.has(sessionId)) return directories.get(sessionId);
+    const dir = {
+        contacts: new Map(),
+        groups: new Map(),
+        lidToPhone: new Map(),
+        saveTimer: null,
+    };
     try {
-        const meta = await sock.groupMetadata(remoteJid);
-        const subject = meta?.subject || null;
-        if (subject) {
-            groupNameCache.set(remoteJid, subject);
+        const file = getDirectoryFile(sessionId);
+        if (fs.existsSync(file)) {
+            const raw = JSON.parse(fs.readFileSync(file, 'utf8'));
+            for (const [k, v] of Object.entries(raw.contacts || {})) {
+                if (k && v) dir.contacts.set(k, String(v));
+            }
+            for (const [k, v] of Object.entries(raw.groups || {})) {
+                if (k && v) {
+                    dir.groups.set(k, String(v));
+                    groupNameCache.set(k, String(v));
+                }
+            }
+            for (const [k, v] of Object.entries(raw.lidToPhone || {})) {
+                if (k && v) dir.lidToPhone.set(k, String(v));
+            }
         }
-        return subject;
     } catch {
-        return null;
+        // ignore corrupt cache
     }
+    directories.set(sessionId, dir);
+    return dir;
+}
+
+function scheduleSaveDirectory(sessionId) {
+    const dir = directories.get(sessionId);
+    if (!dir || dir.saveTimer) return;
+    dir.saveTimer = setTimeout(() => {
+        dir.saveTimer = null;
+        try {
+            const sessionDir = getSessionDir(sessionId);
+            fs.mkdirSync(sessionDir, { recursive: true });
+            fs.writeFileSync(
+                getDirectoryFile(sessionId),
+                JSON.stringify(
+                    {
+                        contacts: Object.fromEntries(dir.contacts),
+                        groups: Object.fromEntries(dir.groups),
+                        lidToPhone: Object.fromEntries(dir.lidToPhone),
+                    },
+                    null,
+                    2
+                ),
+                'utf8'
+            );
+        } catch {
+            // ignore disk write errors
+        }
+    }, 1500);
+}
+
+function recordContact(sessionId, contact) {
+    if (!contact || typeof contact !== 'object') return;
+    const dir = getOrLoadDirectory(sessionId);
+    const displayName = String(contact.name || contact.verifiedName || contact.notify || '').trim();
+    const id = String(contact.id || '').trim();
+    const lid = String(contact.lid || '').trim();
+    const phoneNumber = String(contact.phoneNumber || '').trim();
+
+    let changed = false;
+
+    const phoneFromId = id.endsWith('@s.whatsapp.net') ? extractPhoneFromJid(id) : null;
+    const phoneFromField = phoneNumber ? extractPhoneFromJid(phoneNumber) : null;
+    const resolvedPhone = phoneFromId || phoneFromField;
+
+    if (lid && resolvedPhone) {
+        const lidBare = extractPhoneFromJid(lid);
+        if (dir.lidToPhone.get(lid) !== resolvedPhone) {
+            dir.lidToPhone.set(lid, resolvedPhone);
+            changed = true;
+        }
+        if (lidBare && dir.lidToPhone.get(lidBare) !== resolvedPhone) {
+            dir.lidToPhone.set(lidBare, resolvedPhone);
+            changed = true;
+        }
+    }
+
+    if (displayName) {
+        const keys = new Set();
+        if (id) {
+            keys.add(id);
+            const bare = extractPhoneFromJid(id);
+            if (bare) keys.add(bare);
+        }
+        if (lid) {
+            keys.add(lid);
+            const bare = extractPhoneFromJid(lid);
+            if (bare) keys.add(bare);
+        }
+        if (resolvedPhone) {
+            keys.add(resolvedPhone);
+            keys.add(`${resolvedPhone}@s.whatsapp.net`);
+        }
+
+        // Prefer saved address-book name over notify/pushName
+        const isAddressBookName = Boolean(contact.name && String(contact.name).trim());
+        for (const k of keys) {
+            const existing = dir.contacts.get(k);
+            if (!existing || isAddressBookName) {
+                if (existing !== displayName) {
+                    dir.contacts.set(k, displayName);
+                    changed = true;
+                }
+            }
+        }
+    }
+
+    if (changed) scheduleSaveDirectory(sessionId);
+}
+
+function recordGroup(sessionId, jid, subject) {
+    const cleanJid = String(jid || '').trim();
+    const cleanSubject = String(subject || '').trim();
+    if (!cleanJid || !cleanJid.endsWith('@g.us') || !cleanSubject) return;
+    const dir = getOrLoadDirectory(sessionId);
+    groupNameCache.set(cleanJid, cleanSubject);
+    if (dir.groups.get(cleanJid) !== cleanSubject) {
+        dir.groups.set(cleanJid, cleanSubject);
+        scheduleSaveDirectory(sessionId);
+    }
+}
+
+function lookupContactName(sessionId, jid, altJid = null) {
+    const dir = getOrLoadDirectory(sessionId);
+    const candidates = [];
+    for (const raw of [jid, altJid]) {
+        if (!raw) continue;
+        const s = String(raw).trim();
+        if (!s) continue;
+        candidates.push(s);
+        const bare = extractPhoneFromJid(s);
+        if (bare) candidates.push(bare);
+        const mappedPhone = dir.lidToPhone.get(s) || (bare ? dir.lidToPhone.get(bare) : null);
+        if (mappedPhone) {
+            candidates.push(mappedPhone);
+            candidates.push(`${mappedPhone}@s.whatsapp.net`);
+        }
+    }
+    for (const key of candidates) {
+        const found = dir.contacts.get(key);
+        if (found) return found;
+    }
+    return null;
+}
+
+function resolvePhoneForJid(sessionId, jid, altJid = null) {
+    const dir = getOrLoadDirectory(sessionId);
+    for (const raw of [altJid, jid]) {
+        if (!raw) continue;
+        const s = String(raw).trim();
+        if (s.endsWith('@s.whatsapp.net')) {
+            return extractPhoneFromJid(s);
+        }
+        const bare = extractPhoneFromJid(s);
+        const mapped = dir.lidToPhone.get(s) || (bare ? dir.lidToPhone.get(bare) : null);
+        if (mapped) return mapped;
+    }
+    return extractPhoneFromJid(jid);
+}
+
+async function resolveChatName(sessionId, sock, remoteJid, altJid = null) {
+    if (!remoteJid) return null;
+    if (remoteJid.endsWith('@g.us')) {
+        const dir = getOrLoadDirectory(sessionId);
+        if (dir.groups.has(remoteJid)) return dir.groups.get(remoteJid);
+        if (groupNameCache.has(remoteJid)) return groupNameCache.get(remoteJid);
+        try {
+            const meta = await sock.groupMetadata(remoteJid);
+            const subject = meta?.subject || null;
+            if (subject) {
+                recordGroup(sessionId, remoteJid, subject);
+            }
+            return subject;
+        } catch {
+            return null;
+        }
+    }
+    return lookupContactName(sessionId, remoteJid, altJid);
 }
 
 function sanitizeSessionId(raw) {
@@ -206,8 +386,60 @@ async function startSession(sessionId, options = {}) {
     });
 
     entry.sock = sock;
+    getOrLoadDirectory(cleanId);
 
     sock.ev.on('creds.update', saveCreds);
+
+    sock.ev.on('messaging-history.set', ({ contacts = [], chats = [] }) => {
+        for (const c of contacts) recordContact(cleanId, c);
+        for (const ch of chats) {
+            if (ch?.id?.endsWith('@g.us') && (ch.name || ch.subject)) {
+                recordGroup(cleanId, ch.id, ch.name || ch.subject);
+            } else if (ch?.id && ch.name) {
+                recordContact(cleanId, { id: ch.id, name: ch.name });
+            }
+        }
+    });
+
+    sock.ev.on('contacts.upsert', (contacts) => {
+        for (const c of contacts || []) recordContact(cleanId, c);
+    });
+
+    sock.ev.on('contacts.update', (contacts) => {
+        for (const c of contacts || []) recordContact(cleanId, c);
+    });
+
+    sock.ev.on('chats.upsert', (chats) => {
+        for (const ch of chats || []) {
+            if (ch?.id?.endsWith('@g.us') && (ch.name || ch.subject)) {
+                recordGroup(cleanId, ch.id, ch.name || ch.subject);
+            } else if (ch?.id && ch.name) {
+                recordContact(cleanId, { id: ch.id, name: ch.name });
+            }
+        }
+    });
+
+    sock.ev.on('chats.update', (chats) => {
+        for (const ch of chats || []) {
+            if (ch?.id?.endsWith('@g.us') && (ch.name || ch.subject)) {
+                recordGroup(cleanId, ch.id, ch.name || ch.subject);
+            } else if (ch?.id && ch.name) {
+                recordContact(cleanId, { id: ch.id, name: ch.name });
+            }
+        }
+    });
+
+    sock.ev.on('groups.upsert', (groups) => {
+        for (const g of groups || []) {
+            if (g?.id && g.subject) recordGroup(cleanId, g.id, g.subject);
+        }
+    });
+
+    sock.ev.on('groups.update', (groups) => {
+        for (const g of groups || []) {
+            if (g?.id && g.subject) recordGroup(cleanId, g.id, g.subject);
+        }
+    });
 
     sock.ev.on('connection.update', async (update) => {
         const { connection, lastDisconnect, qr } = update;
@@ -236,6 +468,17 @@ async function startSession(sessionId, options = {}) {
             entry.phone = extractPhoneFromJid(entry.jid);
             entry.pushName = sock.user?.name || entry.pushName;
             console.log(`[WA-GW] Connected: ${cleanId} (${entry.phone || entry.jid})`);
+
+            // Preload all participating group names into cache
+            sock.groupFetchAllParticipating()
+                .then((groups) => {
+                    for (const [jid, meta] of Object.entries(groups || {})) {
+                        if (meta?.subject) {
+                            recordGroup(cleanId, jid, meta.subject);
+                        }
+                    }
+                })
+                .catch(() => {});
 
             await notifyLaravelWebhook({
                 event: 'device.status',
@@ -304,7 +547,8 @@ async function startSession(sessionId, options = {}) {
 
             const msgId = msg.key.id || null;
             const isGroup = remoteJid.endsWith('@g.us');
-            const chatName = isGroup ? await resolveChatName(sock, remoteJid) : null;
+            const remoteJidAlt = msg.key.remoteJidAlt || null;
+            const participantAlt = msg.key.participantAlt || null;
             const timestamp = msg.messageTimestamp ? Number(msg.messageTimestamp) : Math.floor(Date.now() / 1000);
 
             if (msg.key.fromMe) {
@@ -314,13 +558,22 @@ async function startSession(sessionId, options = {}) {
                     continue;
                 }
 
+                if (!isGroup && remoteJidAlt) {
+                    recordContact(cleanId, { id: remoteJidAlt, lid: remoteJid.endsWith('@lid') ? remoteJid : undefined });
+                }
+
+                const chatName = await resolveChatName(cleanId, sock, remoteJid, remoteJidAlt);
+                const resolvedPhone = isGroup ? null : resolvePhoneForJid(cleanId, remoteJid, remoteJidAlt);
+
                 await notifyLaravelWebhook({
                     event: 'message.outgoing',
                     session_id: cleanId,
                     message_id: msgId,
-                    to: isGroup ? remoteJid : (extractPhoneFromJid(remoteJid) || remoteJid),
+                    to: isGroup ? remoteJid : (resolvedPhone || extractPhoneFromJid(remoteJid) || remoteJid),
                     chat_jid: remoteJid,
                     chat_name: chatName,
+                    contact_name: isGroup ? null : chatName,
+                    group_name: isGroup ? chatName : null,
                     is_group: isGroup,
                     device_phone: entry.phone,
                     body: body.trim(),
@@ -330,14 +583,29 @@ async function startSession(sessionId, options = {}) {
             }
 
             const senderJid = msg.key.participant || remoteJid;
+            const senderAlt = isGroup ? participantAlt : remoteJidAlt;
+            if (msg.pushName || senderAlt) {
+                recordContact(cleanId, {
+                    id: senderAlt || senderJid,
+                    lid: senderJid.endsWith('@lid') ? senderJid : undefined,
+                    notify: msg.pushName || undefined,
+                });
+            }
+
+            const chatName = await resolveChatName(cleanId, sock, remoteJid, remoteJidAlt);
+            const contactName = lookupContactName(cleanId, senderJid, senderAlt) || msg.pushName || null;
+            const senderPhone = resolvePhoneForJid(cleanId, senderJid, senderAlt);
+
             await notifyLaravelWebhook({
                 event: 'message.incoming',
                 session_id: cleanId,
                 message_id: msgId,
-                from: extractPhoneFromJid(senderJid) || senderJid,
+                from: senderPhone || extractPhoneFromJid(senderJid) || senderJid,
                 from_jid: senderJid,
                 chat_jid: remoteJid,
-                chat_name: chatName,
+                chat_name: chatName || contactName,
+                contact_name: contactName,
+                group_name: isGroup ? chatName : null,
                 is_group: isGroup,
                 push_name: msg.pushName || null,
                 body: body.trim(),
@@ -367,6 +635,35 @@ app.get('/health', (_req, res) => {
 app.get('/sessions', (_req, res) => {
     const list = Array.from(sessions.keys()).map((id) => getSessionSnapshot(id));
     res.json({ ok: true, sessions: list });
+});
+
+app.get('/directory', (_req, res) => {
+    const contacts = {};
+    const groups = {};
+    const lidToPhone = {};
+
+    for (const sessionId of sessions.keys()) {
+        const dir = getOrLoadDirectory(sessionId);
+        for (const [k, v] of dir.contacts.entries()) {
+            if (!contacts[k]) contacts[k] = v;
+        }
+        for (const [k, v] of dir.groups.entries()) {
+            if (!groups[k]) groups[k] = v;
+        }
+        for (const [k, v] of dir.lidToPhone.entries()) {
+            if (!lidToPhone[k]) lidToPhone[k] = v;
+        }
+    }
+    for (const [k, v] of groupNameCache.entries()) {
+        if (!groups[k]) groups[k] = v;
+    }
+
+    res.json({
+        ok: true,
+        contacts,
+        groups,
+        lid_to_phone: lidToPhone,
+    });
 });
 
 app.get('/sessions/:sessionId', (req, res) => {
@@ -528,7 +825,17 @@ app.post('/send', async (req, res) => {
             const sent = await entry.sock.sendMessage(jid, { text: message });
             const sentId = sent?.key?.id || null;
             rememberApiMessageId(sentId);
-            results.push({ to: jid, ok: true, message_id: sentId });
+            const isGroup = jid.endsWith('@g.us');
+            const chatName = await resolveChatName(activeId, entry.sock, jid);
+            results.push({
+                to: jid,
+                ok: true,
+                message_id: sentId,
+                is_group: isGroup,
+                chat_name: chatName,
+                contact_name: isGroup ? null : chatName,
+                group_name: isGroup ? chatName : null,
+            });
         } catch (err) {
             allOk = false;
             results.push({ to: jid, ok: false, error: String(err?.message || err) });
@@ -560,6 +867,14 @@ async function restoreExistingSessions() {
         // ignore
     }
 }
+
+process.on('unhandledRejection', (reason) => {
+    console.error('[WA-GW] Unhandled Rejection:', reason?.message || reason);
+});
+
+process.on('uncaughtException', (err) => {
+    console.error('[WA-GW] Uncaught Exception:', err?.message || err);
+});
 
 app.listen(PORT, HOST, () => {
     console.log(`[WA-GW] SuperNOC Built-in WhatsApp Gateway listening on http://${HOST}:${PORT}`);
