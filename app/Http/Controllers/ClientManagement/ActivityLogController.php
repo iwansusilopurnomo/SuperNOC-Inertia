@@ -20,7 +20,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Spatie\SimpleExcel\SimpleExcelReader;
 use Spatie\SimpleExcel\SimpleExcelWriter;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class ActivityLogController extends Controller
 {
@@ -178,7 +178,7 @@ class ActivityLogController extends Controller
         return back()->with('success', "{$deleted} activity log berhasil dihapus.");
     }
 
-    public function exportExcel(Request $request): StreamedResponse
+    public function exportExcel(Request $request): BinaryFileResponse
     {
         $records = $this->buildFilteredQuery($request)
             ->orderByDesc('time_start')
@@ -213,14 +213,10 @@ class ActivityLogController extends Controller
 
         $fileName = 'daily-report-' . now()->format('Y-m-d-His') . '.xlsx';
 
-        return response()->streamDownload(function () use ($rows) {
-            SimpleExcelWriter::streamDownload('php://output', 'xlsx')
-                ->addRows($rows)
-                ->close();
-        }, $fileName);
+        return $this->downloadXlsx($rows, $fileName);
     }
 
-    public function exportMetroKendala(Request $request): StreamedResponse|RedirectResponse
+    public function exportMetroKendala(Request $request): BinaryFileResponse|RedirectResponse
     {
         $metro = (string) $request->input('nama_metro', 'all');
         $bulan = (int) $request->input('bulan', now()->month);
@@ -279,14 +275,10 @@ class ActivityLogController extends Controller
 
         $fileName = 'kendala-metro-' . Str::slug($metroLabel) . '-' . strtolower($monthName) . "-{$tahun}.xlsx";
 
-        return response()->streamDownload(function () use ($rows) {
-            SimpleExcelWriter::streamDownload('php://output', 'xlsx')
-                ->addRows($rows)
-                ->close();
-        }, $fileName);
+        return $this->downloadXlsx($rows, $fileName);
     }
 
-    public function downloadImportTemplate(): StreamedResponse
+    public function downloadImportTemplate(): BinaryFileResponse
     {
         $exampleRows = [
             [
@@ -309,11 +301,23 @@ class ActivityLogController extends Controller
             ],
         ];
 
-        return response()->streamDownload(function () use ($exampleRows) {
-            SimpleExcelWriter::streamDownload('php://output', 'xlsx')
-                ->addRows($exampleRows)
-                ->close();
-        }, 'template-import-activity-logs.xlsx');
+        return $this->downloadXlsx($exampleRows, 'template-import-activity-logs.xlsx');
+    }
+
+    private function downloadXlsx(array $rows, string $fileName): BinaryFileResponse
+    {
+        $tmpPath = storage_path('app/private/' . Str::uuid() . '.xlsx');
+        if (! is_dir(dirname($tmpPath))) {
+            mkdir(dirname($tmpPath), 0755, true);
+        }
+
+        SimpleExcelWriter::create($tmpPath, 'xlsx')
+            ->addRows($rows)
+            ->close();
+
+        return response()->download($tmpPath, $fileName, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ])->deleteFileAfterSend(true);
     }
 
     public function importExcel(Request $request): RedirectResponse

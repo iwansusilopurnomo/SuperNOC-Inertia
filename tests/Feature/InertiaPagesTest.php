@@ -88,3 +88,13 @@ test('nomor tujuan approval dan notifikasi whatsapp dapat dikonfigurasi dari hal
     expect($nocApprovers)->toHaveCount(1)
         ->and($nocApprovers[0]['nomor'])->toBe('+6289988776655');
 });
+
+test('template import activity logs mengunduh file xlsx dengan nama dan mime type yang benar', function () {
+    $user = User::factory()->create(['is_active' => true]);
+
+    actingAs($user)
+        ->get('/activity-logs/import-template')
+        ->assertOk()
+        ->assertDownload('template-import-activity-logs.xlsx')
+        ->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+});

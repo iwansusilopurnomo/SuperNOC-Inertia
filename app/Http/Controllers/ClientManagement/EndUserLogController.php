@@ -9,10 +9,11 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 use Spatie\SimpleExcel\SimpleExcelWriter;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class EndUserLogController extends Controller
 {
@@ -83,7 +84,7 @@ class EndUserLogController extends Controller
         return back()->with('success', "{$deleted} end user log berhasil dihapus.");
     }
 
-    public function exportExcel(Request $request): StreamedResponse
+    public function exportExcel(Request $request): BinaryFileResponse
     {
         $records = $this->buildFilteredQuery($request)
             ->orderByDesc('time_start')
@@ -125,11 +126,18 @@ class EndUserLogController extends Controller
 
         $fileName = 'end-user-logs-' . now()->format('Y-m-d-His') . '.xlsx';
 
-        return response()->streamDownload(function () use ($rows) {
-            SimpleExcelWriter::streamDownload('php://output', 'xlsx')
-                ->addRows($rows)
-                ->close();
-        }, $fileName);
+        $tmpPath = storage_path('app/private/' . Str::uuid() . '.xlsx');
+        if (! is_dir(dirname($tmpPath))) {
+            mkdir(dirname($tmpPath), 0755, true);
+        }
+
+        SimpleExcelWriter::create($tmpPath, 'xlsx')
+            ->addRows($rows)
+            ->close();
+
+        return response()->download($tmpPath, $fileName, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ])->deleteFileAfterSend(true);
     }
 
     private function buildFilteredQuery(Request $request): Builder
