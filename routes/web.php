@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Admin\WhatsappGatewayController;
 use App\Http\Controllers\Admin\WhatsappMessageController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\ClientManagement\ActivityLogController;
@@ -251,6 +252,13 @@ Route::middleware('auth')->group(function () {
     Route::get('/whatsapp-messages', [WhatsappMessageController::class, 'index'])->name('whatsapp-messages.index');
     Route::post('/whatsapp-messages/bulk-delete', [WhatsappMessageController::class, 'bulkDestroy'])->name('whatsapp-messages.bulk-destroy');
     Route::delete('/whatsapp-messages/{whatsappMessage}', [WhatsappMessageController::class, 'destroy'])->name('whatsapp-messages.destroy');
+
+    Route::get('/whatsapp-gateway', [WhatsappGatewayController::class, 'index'])->name('whatsapp-gateway.index');
+    Route::post('/whatsapp-gateway/qr', [WhatsappGatewayController::class, 'qr'])->name('whatsapp-gateway.qr');
+    Route::post('/whatsapp-gateway/pair-code', [WhatsappGatewayController::class, 'pairCode'])->name('whatsapp-gateway.pair-code');
+    Route::post('/whatsapp-gateway/reconnect', [WhatsappGatewayController::class, 'reconnect'])->name('whatsapp-gateway.reconnect');
+    Route::post('/whatsapp-gateway/logout', [WhatsappGatewayController::class, 'logoutDevice'])->name('whatsapp-gateway.logout');
+    Route::post('/whatsapp-gateway/send', [WhatsappGatewayController::class, 'sendMessage'])->name('whatsapp-gateway.send');
 });
 
 

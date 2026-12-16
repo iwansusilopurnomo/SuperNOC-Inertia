@@ -24,6 +24,7 @@ import {
     Moon,
     Network,
     Search,
+    Send,
     Server,
     Shield,
     Sun,
@@ -54,6 +55,7 @@ const navGroups: NavGroup[] = [
         title: 'General',
         items: [
             { label: 'Dashboard', href: '/', icon: LayoutDashboard },
+            { label: 'WhatsApp Gateway', href: '/whatsapp-gateway', icon: Send },
             { label: 'WhatsApp Messages', href: '/whatsapp-messages', icon: MessageSquare },
         ],
     },
