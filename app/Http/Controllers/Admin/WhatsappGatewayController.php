@@ -3,13 +3,13 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\WhatsappDevice;
 use App\Models\WhatsappMessage;
-use App\Services\GoWAClient;
-use Illuminate\Http\Client\PendingRequest;
+use App\Services\WhatsappGatewayService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -17,271 +17,313 @@ class WhatsappGatewayController extends Controller
 {
     public function index(): Response
     {
-        $endpoint = rtrim((string) config('services.gowa.endpoint', ''), '/');
-        $hasToken = ! empty(config('services.gowa.token'));
-        $hasBasic = ! empty(config('services.gowa.username')) && ! empty(config('services.gowa.password'));
+        $synced = WhatsappGatewayService::syncDevices();
+        $devices = $synced['devices'];
 
-        $status = $this->fetchGatewayStatus($endpoint);
+        $connectedCount = collect($devices)->where('status', 'connected')->count();
+        $defaultDevice = collect($devices)->firstWhere('is_default', true);
 
-        $recentIncoming = WhatsappMessage::query()
-            ->whereRaw("coalesce(lower(json_extract(coalesce(payload, json('{}')), '$.direction')),'incoming') = 'incoming'")
-            ->orderByDesc('created_at')
-            ->limit(8)
-            ->get()
-            ->map(function (WhatsappMessage $m) {
-                $payload = is_array($m->payload) ? $m->payload : [];
-                $sender = $payload['push_name']
-                    ?? $payload['sender_name']
-                    ?? $payload['profile']['name']
-                    ?? $m->from
-                    ?? 'Unknown';
-
-                return [
-                    'id' => $m->id,
-                    'from' => $m->from,
-                    'sender_name' => $sender,
-                    'body' => $m->body,
-                    'created_at' => $m->created_at?->toDateTimeString(),
-                ];
-            })
-            ->values();
+        $stats = [
+            'total_messages' => WhatsappMessage::count(),
+            'today_messages' => WhatsappMessage::whereDate('created_at', today())->count(),
+            'outgoing_count' => WhatsappMessage::where('payload->direction', 'outgoing')->count(),
+            'incoming_count' => WhatsappMessage::where(function ($q) {
+                $q->whereNull('payload->direction')
+                    ->orWhere('payload->direction', '!=', 'outgoing');
+            })->count(),
+        ];
 
         $recentOutgoing = WhatsappMessage::query()
-            ->whereRaw("lower(json_extract(coalesce(payload, json('{}')), '$.direction')) = 'outgoing'")
-            ->orderByDesc('created_at')
-            ->limit(8)
+            ->where('payload->direction', 'outgoing')
+            ->latest('id')
+            ->limit(10)
             ->get()
             ->map(fn (WhatsappMessage $m) => [
                 'id' => $m->id,
                 'to' => $m->from,
                 'body' => $m->body,
                 'status' => $m->payload['status'] ?? 'sent',
-                'created_at' => $m->created_at?->toDateTimeString(),
-            ])
-            ->values();
+                'device_name' => $m->payload['device_name'] ?? null,
+                'device_phone' => $m->payload['device_phone'] ?? null,
+                'sent_by' => $m->payload['sent_by'] ?? 'Sistem',
+                'time' => optional($m->received_at ?? $m->created_at)->format('d M Y, H:i'),
+            ]);
+
+        $recentIncoming = WhatsappMessage::query()
+            ->where(function ($q) {
+                $q->whereNull('payload->direction')
+                    ->orWhere('payload->direction', '!=', 'outgoing');
+            })
+            ->latest('id')
+            ->limit(10)
+            ->get()
+            ->map(fn (WhatsappMessage $m) => [
+                'id' => $m->id,
+                'from' => $m->from,
+                'push_name' => $m->payload['push_name'] ?? null,
+                'device_name' => $m->payload['device_name'] ?? null,
+                'body' => $m->body,
+                'time' => optional($m->received_at ?? $m->created_at)->format('d M Y, H:i'),
+            ]);
 
         return Inertia::render('Admin/WhatsappGateway', [
-            'gateway' => [
-                'endpoint' => $endpoint ?: '-',
-                'auth_mode' => $hasToken ? 'Bearer Token' : ($hasBasic ? 'Basic Auth' : 'None'),
-                'webhook_url' => url('/api/webhook/gowa'),
-                'default_to' => (string) config('services.gowa.to', ''),
-                'metro_recipients' => (string) config('services.gowa.metro_reminder_recipients', ''),
-                'online' => $status['online'],
-                'connected' => $status['connected'],
-                'devices' => $status['devices'],
-                'error' => $status['error'],
+            'engine' => [
+                'online' => $synced['online'],
+                'url' => WhatsappGatewayService::baseUrl(),
+                'uptime_seconds' => $synced['health']['uptime_seconds'] ?? null,
+                'error' => $synced['error'],
+                'connected_count' => $connectedCount,
+                'total_devices' => count($devices),
+                'default_device_name' => $defaultDevice['name'] ?? null,
+                'default_device_status' => $defaultDevice['status'] ?? null,
             ],
-            'stats' => [
-                'total_messages' => WhatsappMessage::count(),
-                'today_messages' => WhatsappMessage::whereDate('created_at', today())->count(),
+            'devices' => $devices,
+            'presets' => [
+                'default_to' => (string) config('services.wa_gateway.default_to', ''),
+                'metro_recipients' => (string) config('services.wa_gateway.metro_reminder_recipients', ''),
             ],
-            'recentIncoming' => $recentIncoming,
+            'stats' => $stats,
             'recentOutgoing' => $recentOutgoing,
+            'recentIncoming' => $recentIncoming,
         ]);
     }
 
-    public function qr(): JsonResponse
+    /**
+     * Add a new WhatsApp device slot in database.
+     */
+    public function storeDevice(Request $request): RedirectResponse
     {
-        $endpoint = rtrim((string) config('services.gowa.endpoint', ''), '/');
-        if ($endpoint === '') {
-            return response()->json(['ok' => false, 'message' => 'Endpoint GoWA belum dikonfigurasi.'], 422);
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'is_default' => ['nullable', 'boolean'],
+        ], [
+            'name.required' => 'Nama device wajib diisi.',
+        ]);
+
+        $isFirst = WhatsappDevice::count() === 0;
+        $makeDefault = $isFirst || (bool) ($data['is_default'] ?? false);
+
+        if ($makeDefault) {
+            WhatsappDevice::query()->update(['is_default' => false]);
         }
 
+        $slug = Str::slug($data['name'], '_');
+        $sessionId = ($slug ? substr($slug, 0, 24) : 'device') . '_' . Str::lower(Str::random(6));
+
+        WhatsappDevice::create([
+            'session_id' => $sessionId,
+            'name' => trim($data['name']),
+            'status' => 'disconnected',
+            'is_default' => $makeDefault,
+        ]);
+
+        return back()->with('success', 'Device "' . trim($data['name']) . '" berhasil ditambahkan. Silakan klik Hubungkan untuk scan QR.');
+    }
+
+    /**
+     * Set a device as the default sender for all automatic SuperNOC WhatsApp notifications.
+     */
+    public function setDefault(WhatsappDevice $device): RedirectResponse
+    {
+        WhatsappDevice::query()->update(['is_default' => false]);
+        $device->update(['is_default' => true]);
+
+        return back()->with('success', 'Device "' . $device->name . '" ditetapkan sebagai device utama pengiriman WA sistem.');
+    }
+
+    /**
+     * Start / connect a device session and return current status + QR data URL (JSON).
+     */
+    public function connectDevice(WhatsappDevice $device): JsonResponse
+    {
         try {
-            $res = $this->gowaClient(10)->get("{$endpoint}/app/login");
-            $json = $res->json();
+            $res = WhatsappGatewayService::client(15)
+                ->post(WhatsappGatewayService::baseUrl() . '/sessions/' . $device->session_id . '/connect', [
+                    'force' => false,
+                ]);
 
             if (! $res->successful()) {
                 return response()->json([
                     'ok' => false,
-                    'message' => $json['message'] ?? ('Gagal mengambil QR (HTTP ' . $res->status() . ')'),
-                ], 400);
+                    'message' => $res->json('message') ?? ('HTTP ' . $res->status()),
+                ], 422);
             }
 
-            $results = $json['results'] ?? $json;
-            $qrLink = $results['qr_link'] ?? $results['qr'] ?? null;
-            if ($qrLink && ! str_starts_with($qrLink, 'http') && ! str_starts_with($qrLink, 'data:')) {
-                $qrLink = $endpoint . '/' . ltrim($qrLink, '/');
+            $session = (array) $res->json('session', []);
+            $status = $session['status'] ?? 'connecting';
+
+            $device->status = $status;
+            if ($status === 'connected') {
+                $device->phone = $session['phone'] ?? $device->phone;
+                $device->jid = $session['jid'] ?? $device->jid;
+                $device->push_name = $session['push_name'] ?? $device->push_name;
+                $device->last_connected_at = now();
             }
+            $device->save();
 
             return response()->json([
                 'ok' => true,
-                'qr_link' => $qrLink,
-                'qr_duration' => $results['qr_duration'] ?? 30,
-                'message' => $json['message'] ?? 'QR Code siap dipindai.',
+                'session' => $session,
             ]);
         } catch (\Throwable $e) {
             return response()->json([
                 'ok' => false,
-                'message' => 'Tidak dapat menghubungi server GoWA: ' . $e->getMessage(),
+                'message' => 'Engine WA Gateway lokal tidak dapat dijangkau: ' . $e->getMessage(),
             ], 502);
         }
     }
 
-    public function pairCode(Request $request): JsonResponse
+    /**
+     * Poll current session status & QR code for a device (JSON).
+     */
+    public function deviceStatus(WhatsappDevice $device): JsonResponse
     {
-        $validated = $request->validate([
+        try {
+            $res = WhatsappGatewayService::client(4)
+                ->get(WhatsappGatewayService::baseUrl() . '/sessions/' . $device->session_id);
+
+            if (! $res->successful()) {
+                return response()->json([
+                    'ok' => false,
+                    'message' => 'Gagal membaca status sesi.',
+                ], 422);
+            }
+
+            $session = (array) $res->json('session', []);
+            $status = $session['status'] ?? 'disconnected';
+
+            $device->status = $status;
+            if ($status === 'connected') {
+                $device->phone = $session['phone'] ?? $device->phone;
+                $device->jid = $session['jid'] ?? $device->jid;
+                $device->push_name = $session['push_name'] ?? $device->push_name;
+                $device->last_connected_at = $device->last_connected_at ?? now();
+            }
+            $device->save();
+
+            return response()->json([
+                'ok' => true,
+                'session' => $session,
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Engine WA Gateway offline.',
+            ], 502);
+        }
+    }
+
+    /**
+     * Request an 8-digit pairing code for a device (JSON).
+     */
+    public function pairCode(Request $request, WhatsappDevice $device): JsonResponse
+    {
+        $data = $request->validate([
             'phone' => ['required', 'string', 'min:8', 'max:25'],
+        ], [
+            'phone.required' => 'Nomor WhatsApp wajib diisi.',
         ]);
 
-        $endpoint = rtrim((string) config('services.gowa.endpoint', ''), '/');
-        if ($endpoint === '') {
-            return response()->json(['ok' => false, 'message' => 'Endpoint GoWA belum dikonfigurasi.'], 422);
-        }
-
-        $phone = preg_replace('/[^0-9]/', '', $validated['phone']);
-        if (str_starts_with($phone, '0')) {
-            $phone = '62' . substr($phone, 1);
-        }
-
         try {
-            $res = $this->gowaClient(10)->get("{$endpoint}/app/login-with-code", ['phone' => $phone]);
-            $json = $res->json();
+            $res = WhatsappGatewayService::client(20)
+                ->post(WhatsappGatewayService::baseUrl() . '/sessions/' . $device->session_id . '/pair-code', [
+                    'phone' => $data['phone'],
+                ]);
 
             if (! $res->successful()) {
                 return response()->json([
                     'ok' => false,
-                    'message' => $json['message'] ?? ('Gagal membuat pairing code (HTTP ' . $res->status() . ')'),
-                ], 400);
+                    'message' => $res->json('message') ?? ('HTTP ' . $res->status()),
+                ], 422);
             }
-
-            $results = $json['results'] ?? $json;
 
             return response()->json([
                 'ok' => true,
-                'pair_code' => $results['pair_code'] ?? $results['code'] ?? null,
-                'message' => $json['message'] ?? 'Pairing code berhasil dibuat.',
+                'pair_code' => $res->json('pair_code'),
+                'already_connected' => (bool) $res->json('already_connected', false),
+                'session' => $res->json('session'),
             ]);
         } catch (\Throwable $e) {
             return response()->json([
                 'ok' => false,
-                'message' => 'Tidak dapat menghubungi server GoWA: ' . $e->getMessage(),
+                'message' => 'Gagal meminta pairing code: ' . $e->getMessage(),
             ], 502);
         }
     }
 
-    public function reconnect(): RedirectResponse
+    /**
+     * Logout & disconnect a device session.
+     */
+    public function logoutDevice(WhatsappDevice $device): RedirectResponse
     {
-        $endpoint = rtrim((string) config('services.gowa.endpoint', ''), '/');
-        if ($endpoint === '') {
-            return back()->with('error', 'Endpoint GoWA belum dikonfigurasi.');
+        try {
+            WhatsappGatewayService::client(10)
+                ->post(WhatsappGatewayService::baseUrl() . '/sessions/' . $device->session_id . '/logout');
+        } catch (\Throwable) {
+            // Even if engine is offline, mark disconnected in DB
         }
 
-        try {
-            $res = $this->gowaClient(8)->get("{$endpoint}/app/reconnect");
-            if ($res->successful()) {
-                return back()->with('success', 'Perintah reconnect berhasil dikirim ke GoWA.');
-            }
-            return back()->with('error', $res->json('message') ?? 'Gagal melakukan reconnect GoWA.');
-        } catch (\Throwable $e) {
-            return back()->with('error', 'Server GoWA tidak dapat dijangkau: ' . $e->getMessage());
-        }
+        $device->update([
+            'status' => 'disconnected',
+            'phone' => null,
+            'jid' => null,
+            'push_name' => null,
+        ]);
+
+        return back()->with('success', 'Sesi device "' . $device->name . '" berhasil diputus.');
     }
 
-    public function logoutDevice(): RedirectResponse
+    /**
+     * Delete a device from DB and remove its session folder.
+     */
+    public function destroyDevice(WhatsappDevice $device): RedirectResponse
     {
-        $endpoint = rtrim((string) config('services.gowa.endpoint', ''), '/');
-        if ($endpoint === '') {
-            return back()->with('error', 'Endpoint GoWA belum dikonfigurasi.');
+        try {
+            WhatsappGatewayService::client(10)
+                ->delete(WhatsappGatewayService::baseUrl() . '/sessions/' . $device->session_id);
+        } catch (\Throwable) {
+            // Ignore engine offline error when removing DB record
         }
 
-        try {
-            $res = $this->gowaClient(8)->get("{$endpoint}/app/logout");
-            if ($res->successful()) {
-                return back()->with('success', 'Device WhatsApp berhasil di-logout dari GoWA.');
+        $wasDefault = $device->is_default;
+        $name = $device->name;
+        $device->delete();
+
+        if ($wasDefault) {
+            $next = WhatsappDevice::orderBy('id')->first();
+            if ($next) {
+                $next->update(['is_default' => true]);
             }
-            return back()->with('error', $res->json('message') ?? 'Gagal logout device GoWA.');
-        } catch (\Throwable $e) {
-            return back()->with('error', 'Server GoWA tidak dapat dijangkau: ' . $e->getMessage());
         }
+
+        return back()->with('success', 'Device "' . $name . '" berhasil dihapus.');
     }
 
+    /**
+     * Send a WhatsApp text message via a selected (or default) connected device.
+     */
     public function sendMessage(Request $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'to' => ['required', 'string', 'max:500'],
+        $data = $request->validate([
+            'session_id' => ['nullable', 'string', 'max:64'],
+            'to' => ['required', 'string', 'max:1000'],
             'message' => ['required', 'string', 'max:4096'],
+        ], [
+            'to.required' => 'Nomor tujuan wajib diisi.',
+            'message.required' => 'Isi pesan wajib diisi.',
         ]);
 
-        $sent = GoWAClient::sendText($validated['to'], $validated['message']);
+        $sent = WhatsappGatewayService::sendText(
+            $data['to'],
+            $data['message'],
+            $data['session_id'] ?: null,
+            auth()->user()?->name
+        );
 
-        WhatsappMessage::create([
-            'event' => 'manual_send',
-            'device_id' => 'gowa-gateway',
-            'from' => $validated['to'],
-            'body' => $validated['message'],
-            'payload' => [
-                'direction' => 'outgoing',
-                'status' => $sent ? 'sent' : 'failed',
-                'sent_by' => auth()->user()?->name,
-            ],
-        ]);
-
-        if ($sent) {
-            return back()->with('success', 'Pesan WhatsApp berhasil dikirim.');
+        if (! $sent) {
+            return back()->with('error', 'Gagal mengirim pesan WhatsApp. Pastikan minimal 1 device berstatus Terhubung di WA Gateway.');
         }
 
-        return back()->with('error', 'Gagal mengirim pesan WhatsApp. Pastikan GoWA online & device sudah terhubung.');
-    }
-
-    private function gowaClient(int $timeout = 4): PendingRequest
-    {
-        $req = Http::acceptJson()->timeout($timeout);
-        $token = config('services.gowa.token');
-        $username = config('services.gowa.username');
-        $password = config('services.gowa.password');
-
-        if (! empty($token)) {
-            $req = $req->withToken($token);
-        } elseif (! empty($username) && ! empty($password)) {
-            $req = $req->withBasicAuth($username, $password);
-        }
-
-        return $req;
-    }
-
-    private function fetchGatewayStatus(string $endpoint): array
-    {
-        if ($endpoint === '') {
-            return ['online' => false, 'connected' => false, 'devices' => [], 'error' => 'GOWA_API_ENDPOINT belum diatur di .env'];
-        }
-
-        try {
-            $res = $this->gowaClient(3)->get("{$endpoint}/app/devices");
-            if (! $res->successful()) {
-                return [
-                    'online' => true,
-                    'connected' => false,
-                    'devices' => [],
-                    'error' => $res->json('message') ?? ('HTTP ' . $res->status()),
-                ];
-            }
-
-            $json = $res->json();
-            $rawDevices = $json['results'] ?? [];
-            if (! is_array($rawDevices)) {
-                $rawDevices = [];
-            }
-
-            $devices = collect($rawDevices)->map(fn ($d) => [
-                'name' => $d['name'] ?? $d['push_name'] ?? 'WhatsApp Device',
-                'device' => $d['device'] ?? $d['jid'] ?? '-',
-            ])->values()->all();
-
-            return [
-                'online' => true,
-                'connected' => count($devices) > 0,
-                'devices' => $devices,
-                'error' => null,
-            ];
-        } catch (\Throwable $e) {
-            return [
-                'online' => false,
-                'connected' => false,
-                'devices' => [],
-                'error' => 'Gateway tidak terjangkau (' . $endpoint . ')',
-            ];
-        }
+        return back()->with('success', 'Pesan WhatsApp berhasil dikirim via device WA Gateway.');
     }
 }

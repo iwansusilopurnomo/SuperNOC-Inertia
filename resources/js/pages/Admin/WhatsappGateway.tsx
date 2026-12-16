@@ -1,553 +1,759 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Head, router, useForm } from '@inertiajs/react';
+import AppLayout from '@/layouts/AppLayout';
+import Modal from '@/components/Modal';
+import Select from '@/components/Select';
 import {
     AlertCircle,
-    ArrowUpRight,
-    Check,
     CheckCircle2,
-    Copy,
+    Clock,
     Key,
     LogOut,
     MessageSquare,
-    Network,
+    Plus,
     RefreshCw,
     Send,
     Server,
+    Shield,
+    Trash2,
 } from '@/components/icons';
-import { useState, type FormEvent } from 'react';
-import AppLayout from '@/layouts/AppLayout';
 
-interface DeviceInfo {
+interface DeviceItem {
+    id: number;
+    session_id: string;
     name: string;
-    device: string;
+    phone: string | null;
+    jid: string | null;
+    push_name: string | null;
+    status: 'disconnected' | 'connecting' | 'qr' | 'connected' | string;
+    qr: string | null;
+    last_error: string | null;
+    is_default: boolean;
+    last_connected_at: string | null;
 }
 
-interface IncomingItem {
-    id: number;
-    from: string | null;
-    sender_name: string;
-    body: string | null;
-    created_at: string | null;
+interface EngineInfo {
+    online: boolean;
+    url: string;
+    uptime_seconds: number | null;
+    error: string | null;
+    connected_count: number;
+    total_devices: number;
+    default_device_name: string | null;
+    default_device_status: string | null;
 }
 
-interface OutgoingItem {
+interface OutgoingLog {
     id: number;
-    to: string | null;
-    body: string | null;
+    to: string;
+    body: string;
     status: string;
-    created_at: string | null;
+    device_name: string | null;
+    device_phone: string | null;
+    sent_by: string;
+    time: string;
+}
+
+interface IncomingLog {
+    id: number;
+    from: string;
+    push_name: string | null;
+    device_name: string | null;
+    body: string;
+    time: string;
 }
 
 interface Props {
-    gateway: {
-        endpoint: string;
-        auth_mode: string;
-        webhook_url: string;
+    engine: EngineInfo;
+    devices: DeviceItem[];
+    presets: {
         default_to: string;
         metro_recipients: string;
-        online: boolean;
-        connected: boolean;
-        devices: DeviceInfo[];
-        error: string | null;
     };
     stats: {
         total_messages: number;
         today_messages: number;
+        outgoing_count: number;
+        incoming_count: number;
     };
-    recentIncoming: IncomingItem[];
-    recentOutgoing: OutgoingItem[];
+    recentOutgoing: OutgoingLog[];
+    recentIncoming: IncomingLog[];
 }
 
-const TEMPLATES = [
-    {
-        label: 'Test Koneksi',
-        text: '✅ *Test Koneksi WhatsApp Gateway SuperNOC*\nSistem pengiriman pesan otomatis PT GMDP berjalan normal.',
-    },
-    {
-        label: 'Info Gangguan',
-        text: '⚠️ *INFORMASI GANGGUAN JARINGAN*\n\nPelanggan: -\nKendala: -\nStatus: Sedang dalam penanganan tim NOC.\n\n_SuperNOC PT GMDP_',
-    },
-    {
-        label: 'Info Maintenance',
-        text: '🔧 *PEMBERITAHUAN MAINTENANCE*\n\nAkan dilakukan pemeliharaan jaringan terjadwal.\nEstimasi: -\nDampak: -\n\n_SuperNOC PT GMDP_',
-    },
-];
+function getCsrfToken(): string {
+    return document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content || '';
+}
 
-const formatDateTime = (val?: string | null) => {
-    if (!val) return '-';
-    const d = new Date(val);
-    if (Number.isNaN(d.getTime())) return val;
-    return d.toLocaleString('id-ID', {
-        day: '2-digit',
-        month: 'short',
-        hour: '2-digit',
-        minute: '2-digit',
-    });
-};
+function formatUptime(sec: number | null): string {
+    if (sec === null || sec < 0) return '-';
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    const s = sec % 60;
+    if (h > 0) return `${h}j ${m}m`;
+    if (m > 0) return `${m}m ${s}d`;
+    return `${s}d`;
+}
 
-export default function WhatsappGateway({ gateway, stats, recentIncoming, recentOutgoing }: Props) {
+export default function WhatsappGateway({
+    engine,
+    devices,
+    presets,
+    stats,
+    recentOutgoing,
+    recentIncoming,
+}: Props) {
     const [refreshing, setRefreshing] = useState(false);
-    const [copiedWebhook, setCopiedWebhook] = useState(false);
-    const [activeTab, setActiveTab] = useState<'outgoing' | 'incoming'>('outgoing');
+    const [activityTab, setActivityTab] = useState<'outgoing' | 'incoming'>('outgoing');
 
-    // QR & Pairing state
-    const [qrLoading, setQrLoading] = useState(false);
-    const [qrLink, setQrLink] = useState<string | null>(null);
-    const [qrMessage, setQrMessage] = useState<string | null>(null);
+    // Add device modal
+    const [showAddModal, setShowAddModal] = useState(false);
+    const addForm = useForm({
+        name: '',
+        is_default: devices.length === 0,
+    });
+
+    // Connect / QR / Pairing modal
+    const [connectDevice, setConnectDevice] = useState<DeviceItem | null>(null);
+    const [connectMode, setConnectMode] = useState<'qr' | 'pair'>('qr');
+    const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
+    const [liveStatus, setLiveStatus] = useState<string>('disconnected');
+    const [connectLoading, setConnectLoading] = useState(false);
+    const [connectError, setConnectError] = useState<string | null>(null);
 
     const [pairPhone, setPairPhone] = useState('');
-    const [pairLoading, setPairLoading] = useState(false);
     const [pairCode, setPairCode] = useState<string | null>(null);
-    const [pairMessage, setPairMessage] = useState<string | null>(null);
+    const [pairLoading, setPairLoading] = useState(false);
+
+    // Send message form
+    const connectedDevices = devices.filter((d) => d.status === 'connected');
+    const defaultConnected =
+        connectedDevices.find((d) => d.is_default) || connectedDevices[0] || null;
 
     const sendForm = useForm({
-        to: gateway.default_to || '',
+        session_id: defaultConnected?.session_id || '',
+        to: presets.default_to || '',
         message: '',
     });
 
-    const getCsrf = () =>
-        document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content || '';
+    useEffect(() => {
+        if (!sendForm.data.session_id && defaultConnected?.session_id) {
+            sendForm.setData('session_id', defaultConnected.session_id);
+        }
+    }, [defaultConnected?.session_id]);
+
+    // Poll QR & connection status ONLY while the connect modal is open and not yet connected
+    useEffect(() => {
+        if (!connectDevice || liveStatus === 'connected') return;
+
+        const timer = window.setInterval(async () => {
+            try {
+                const res = await fetch(`/whatsapp-gateway/devices/${connectDevice.id}/status`, {
+                    headers: { Accept: 'application/json' },
+                });
+                const json = await res.json();
+                if (json.ok && json.session) {
+                    const st = json.session.status || 'disconnected';
+                    setLiveStatus(st);
+                    if (json.session.qr) {
+                        setQrDataUrl(json.session.qr);
+                    }
+                    if (st === 'connected') {
+                        setQrDataUrl(null);
+                        router.reload({ only: ['engine', 'devices'] });
+                    }
+                }
+            } catch {
+                // ignore transient poll errors
+            }
+        }, 3000);
+
+        return () => window.clearInterval(timer);
+    }, [connectDevice?.id, liveStatus]);
 
     const handleRefresh = () => {
         setRefreshing(true);
         router.reload({
+            only: ['engine', 'devices', 'stats', 'recentOutgoing', 'recentIncoming'],
             onFinish: () => setRefreshing(false),
         });
     };
 
-    const handleCopyWebhook = async () => {
-        try {
-            await navigator.clipboard.writeText(gateway.webhook_url);
-            setCopiedWebhook(true);
-            setTimeout(() => setCopiedWebhook(false), 1800);
-        } catch {
-            // ignore
+    const handleAddDevice = (e: FormEvent) => {
+        e.preventDefault();
+        addForm.post('/whatsapp-gateway/devices', {
+            preserveScroll: true,
+            onSuccess: () => {
+                setShowAddModal(false);
+                addForm.reset();
+            },
+        });
+    };
+
+    const openConnectModal = async (device: DeviceItem) => {
+        setConnectDevice(device);
+        setConnectMode('qr');
+        setQrDataUrl(device.qr || null);
+        setLiveStatus(device.status);
+        setPairCode(null);
+        setPairPhone('');
+        setConnectError(null);
+
+        if (device.status !== 'connected') {
+            await triggerConnectQr(device);
         }
     };
 
-    const requestQr = async () => {
-        setQrLoading(true);
-        setQrMessage(null);
-        setQrLink(null);
+    const triggerConnectQr = async (device: DeviceItem) => {
+        setConnectLoading(true);
+        setConnectError(null);
         try {
-            const res = await fetch('/whatsapp-gateway/qr', {
+            const res = await fetch(`/whatsapp-gateway/devices/${device.id}/connect`, {
                 method: 'POST',
                 headers: {
                     Accept: 'application/json',
-                    'X-CSRF-TOKEN': getCsrf(),
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': getCsrfToken(),
                 },
             });
-            const data = await res.json();
-            if (data.ok && data.qr_link) {
-                setQrLink(data.qr_link);
-                setQrMessage(data.message || 'Scan QR menggunakan WhatsApp di HP Anda.');
+            const json = await res.json();
+            if (!res.ok || !json.ok) {
+                setConnectError(json.message || 'Gagal memulai sesi QR.');
             } else {
-                setQrMessage(data.message || 'Gagal memuat QR Code.');
+                const st = json.session?.status || 'connecting';
+                setLiveStatus(st);
+                setQrDataUrl(json.session?.qr || null);
+                if (st === 'connected') {
+                    router.reload({ only: ['engine', 'devices'] });
+                }
             }
         } catch {
-            setQrMessage('Gagal menghubungi server.');
+            setConnectError('Tidak dapat menghubungi engine WA Gateway lokal.');
         } finally {
-            setQrLoading(false);
+            setConnectLoading(false);
         }
     };
 
-    const requestPairCode = async (e: FormEvent) => {
+    const handleRequestPairCode = async (e: FormEvent) => {
         e.preventDefault();
-        if (!pairPhone.trim()) return;
+        if (!connectDevice || !pairPhone.trim()) return;
         setPairLoading(true);
-        setPairMessage(null);
+        setConnectError(null);
         setPairCode(null);
         try {
-            const res = await fetch('/whatsapp-gateway/pair-code', {
+            const res = await fetch(`/whatsapp-gateway/devices/${connectDevice.id}/pair-code`, {
                 method: 'POST',
                 headers: {
-                    'Content-Type': 'application/json',
                     Accept: 'application/json',
-                    'X-CSRF-TOKEN': getCsrf(),
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': getCsrfToken(),
                 },
-                body: JSON.stringify({ phone: pairPhone }),
+                body: JSON.stringify({ phone: pairPhone.trim() }),
             });
-            const data = await res.json();
-            if (data.ok && data.pair_code) {
-                setPairCode(data.pair_code);
-                setPairMessage('Masukkan kode di atas pada menu Linked Devices → Link with phone number.');
+            const json = await res.json();
+            if (!res.ok || !json.ok) {
+                setConnectError(json.message || 'Gagal mendapatkan pairing code.');
+            } else if (json.already_connected) {
+                setLiveStatus('connected');
+                router.reload({ only: ['engine', 'devices'] });
             } else {
-                setPairMessage(data.message || 'Gagal membuat pairing code.');
+                setPairCode(json.pair_code || null);
+                setLiveStatus('connecting');
             }
         } catch {
-            setPairMessage('Gagal menghubungi server.');
+            setConnectError('Gagal menghubungi server WA Gateway.');
         } finally {
             setPairLoading(false);
         }
     };
 
-    const handleReconnect = () => {
-        router.post('/whatsapp-gateway/reconnect', {}, { preserveScroll: true });
+    const handleSetDefault = (device: DeviceItem) => {
+        router.post(`/whatsapp-gateway/devices/${device.id}/default`, {}, { preserveScroll: true });
     };
 
-    const handleLogoutDevice = () => {
-        if (!confirm('Putuskan (logout) sesi WhatsApp yang sedang terhubung di GoWA?')) return;
-        router.post('/whatsapp-gateway/logout', {}, { preserveScroll: true });
+    const handleLogoutDevice = (device: DeviceItem) => {
+        if (!confirm(`Putus sesi WhatsApp untuk device "${device.name}"? Anda harus scan QR ulang untuk menghubungkan kembali.`)) {
+            return;
+        }
+        router.post(`/whatsapp-gateway/devices/${device.id}/logout`, {}, { preserveScroll: true });
     };
 
-    const submitSend = (e: FormEvent) => {
+    const handleDeleteDevice = (device: DeviceItem) => {
+        if (!confirm(`Hapus device "${device.name}" secara permanen beserta sesi login-nya?`)) {
+            return;
+        }
+        router.delete(`/whatsapp-gateway/devices/${device.id}`, { preserveScroll: true });
+    };
+
+    const handleSendMessage = (e: FormEvent) => {
         e.preventDefault();
         sendForm.post('/whatsapp-gateway/send', {
             preserveScroll: true,
-            onSuccess: () => sendForm.setData('message', ''),
+            onSuccess: () => {
+                sendForm.setData('message', '');
+            },
         });
     };
 
+    const applyQuickTemplate = (type: 'test' | 'metro' | 'maintenance') => {
+        if (type === 'test') {
+            sendForm.setData(
+                'message',
+                `[SuperNOC Test]\nPengujian koneksi WhatsApp Gateway berhasil pada ${new Date().toLocaleString('id-ID')}.`
+            );
+        } else if (type === 'metro') {
+            sendForm.setData(
+                'message',
+                `[REMINDER METRO-E]\nMohon update progres follow-up tiket gangguan Metro-E kepada vendor terkait. Terima kasih.`
+            );
+        } else {
+            sendForm.setData(
+                'message',
+                `[INFO MAINTENANCE NOC]\nAkan dilakukan kegiatan maintenance jaringan terjadwal. Mohon pantau status link selama window berlangsung.`
+            );
+        }
+    };
+
+    const statusBadge = (status: string) => {
+        if (status === 'connected') {
+            return (
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-400 dark:border-emerald-500/30">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                    Terhubung
+                </span>
+            );
+        }
+        if (status === 'qr' || status === 'connecting') {
+            return (
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-500/15 dark:text-amber-400 dark:border-amber-500/30">
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+                    {status === 'qr' ? 'Menunggu Scan QR' : 'Menghubungkan...'}
+                </span>
+            );
+        }
+        return (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-red-50 text-red-700 border border-red-200 dark:bg-red-500/15 dark:text-red-400 dark:border-red-500/30">
+                <span className="w-1.5 h-1.5 rounded-full bg-red-500" />
+                Terputus
+            </span>
+        );
+    };
+
+    const deviceSelectOptions = connectedDevices.map((d) => ({
+        value: d.session_id,
+        label: `${d.name}${d.phone ? ` (+${d.phone})` : ''}${d.is_default ? ' — Default' : ''}`,
+    }));
+
     return (
         <AppLayout title="WhatsApp Gateway">
-            <Head title="WhatsApp Gateway (GoWA)" />
+            <Head title="WhatsApp Gateway" />
 
-            <div className="space-y-4">
-                {/* Page Header */}
-                <div className="arcade-card px-5 py-4 flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                        <h2 className="text-[15px] font-semibold text-[#111827]">
-                            WhatsApp Gateway (GoWA)
-                        </h2>
-                        <p className="mt-0.5 text-xs text-[#70747d]">
-                            Pantau status koneksi device, tautkan sesi WhatsApp via QR / Pairing Code, dan kirim pesan cepat.
+            {/* Header */}
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+                <div>
+                    <h1 className="text-[24px] font-bold tracking-[-0.01em] text-[#111827] dark:text-white">
+                        WhatsApp Gateway
+                    </h1>
+                    <p className="text-[14px] text-[#4b5563] dark:text-[#a1a1aa] mt-1">
+                        Kelola perangkat WhatsApp langsung di SuperNOC. Seluruh notifikasi otomatis sistem (Reminder Metro, Approval Order & Visit DC) dikirim melalui device yang terhubung di sini.
+                    </p>
+                </div>
+                <div className="flex items-center gap-2.5 shrink-0">
+                    <button
+                        type="button"
+                        onClick={handleRefresh}
+                        disabled={refreshing}
+                        className="inline-flex items-center gap-2 px-4 h-10 rounded-[12px] text-[13px] font-semibold bg-white text-[#111827] border border-[#e5e7eb] hover:bg-[#f9fafb] transition disabled:opacity-60 dark:bg-[#18181b] dark:text-white dark:border-white/10 dark:hover:bg-white/5"
+                    >
+                        <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
+                        Refresh
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setShowAddModal(true)}
+                        className="inline-flex items-center gap-2 px-4 h-10 rounded-[12px] text-[13px] font-semibold bg-[#2142e7] text-white hover:bg-[#182fa5] transition shadow-[0_1px_2px_rgba(17,24,39,0.08)]"
+                    >
+                        <Plus className="w-4 h-4" />
+                        Tambah Device
+                    </button>
+                </div>
+            </div>
+
+            {/* Engine offline warning */}
+            {!engine.online && (
+                <div className="mb-6 rounded-[16px] border border-red-200 bg-red-50 px-5 py-4 flex items-start gap-3 dark:bg-red-950/30 dark:border-red-900/50">
+                    <AlertCircle className="w-5 h-5 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
+                    <div className="text-[13px] text-red-800 dark:text-red-200">
+                        <p className="font-semibold">Engine WA Gateway lokal sedang offline</p>
+                        <p className="mt-0.5 opacity-90">
+                            {engine.error || `Tidak dapat terhubung ke ${engine.url}.`} Jalankan <code className="px-1.5 py-0.5 rounded bg-red-100 dark:bg-red-900/50 font-mono text-[12px]">npm start</code> di folder <code className="px-1.5 py-0.5 rounded bg-red-100 dark:bg-red-900/50 font-mono text-[12px]">wa-gateway/</code>.
                         </p>
                     </div>
+                </div>
+            )}
 
-                    <div className="flex flex-wrap items-center gap-2">
-                        <Link
-                            href="/whatsapp-messages"
-                            className="arcade-btn-ghost h-9 px-3.5 text-xs inline-flex items-center gap-1.5"
+            {/* KPI Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+                {/* Engine Status */}
+                <div className="rounded-[16px] bg-white border border-[#e5e7eb] p-5 dark:bg-[#111113] dark:border-white/10">
+                    <div className="flex items-center justify-between mb-3">
+                        <span className="text-[12px] font-semibold uppercase tracking-wider text-[#70747d] dark:text-[#a1a1aa]">
+                            Engine Gateway
+                        </span>
+                        <span
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                                engine.online
+                                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-400 dark:border-emerald-500/30'
+                                    : 'bg-red-50 text-red-700 border border-red-200 dark:bg-red-500/15 dark:text-red-400 dark:border-red-500/30'
+                            }`}
                         >
-                            <MessageSquare className="h-3.5 w-3.5" />
-                            Semua Pesan Masuk
-                            <ArrowUpRight className="h-3.5 w-3.5" />
-                        </Link>
+                            <span className={`w-1.5 h-1.5 rounded-full ${engine.online ? 'bg-emerald-500' : 'bg-red-500'}`} />
+                            {engine.online ? 'Online' : 'Offline'}
+                        </span>
+                    </div>
+                    <p className="text-[18px] font-bold text-[#111827] dark:text-white">
+                        {engine.online ? 'Built-in Aktif' : 'Tidak Aktif'}
+                    </p>
+                    <p className="text-[12px] text-[#70747d] dark:text-[#a1a1aa] mt-1 font-mono truncate">
+                        {engine.online ? `Uptime: ${formatUptime(engine.uptime_seconds)}` : engine.url}
+                    </p>
+                </div>
+
+                {/* Connected Devices */}
+                <div className="rounded-[16px] bg-white border border-[#e5e7eb] p-5 dark:bg-[#111113] dark:border-white/10">
+                    <div className="flex items-center justify-between mb-3">
+                        <span className="text-[12px] font-semibold uppercase tracking-wider text-[#70747d] dark:text-[#a1a1aa]">
+                            Device Terhubung
+                        </span>
+                        <Server className="w-4 h-4 text-[#2142e7]" />
+                    </div>
+                    <p className="text-[22px] font-bold text-[#111827] dark:text-white">
+                        {engine.connected_count}{' '}
+                        <span className="text-[14px] font-medium text-[#70747d] dark:text-[#a1a1aa]">
+                            / {engine.total_devices} device
+                        </span>
+                    </p>
+                    <p className="text-[12px] text-[#70747d] dark:text-[#a1a1aa] mt-1">
+                        {engine.connected_count > 0
+                            ? 'Siap mengirim notifikasi otomatis'
+                            : 'Hubungkan minimal 1 device via QR'}
+                    </p>
+                </div>
+
+                {/* Default System Device */}
+                <div className="rounded-[16px] bg-white border border-[#e5e7eb] p-5 dark:bg-[#111113] dark:border-white/10">
+                    <div className="flex items-center justify-between mb-3">
+                        <span className="text-[12px] font-semibold uppercase tracking-wider text-[#70747d] dark:text-[#a1a1aa]">
+                            Device Utama Sistem
+                        </span>
+                        <Shield className="w-4 h-4 text-[#2142e7]" />
+                    </div>
+                    <p className="text-[16px] font-bold text-[#111827] dark:text-white truncate">
+                        {engine.default_device_name || 'Belum diatur'}
+                    </p>
+                    <div className="mt-1.5">
+                        {engine.default_device_status
+                            ? statusBadge(engine.default_device_status)
+                            : <span className="text-[12px] text-[#70747d] dark:text-[#a1a1aa]">Tambahkan device terlebih dahulu</span>}
+                    </div>
+                </div>
+
+                {/* Message Stats */}
+                <div className="rounded-[16px] bg-white border border-[#e5e7eb] p-5 dark:bg-[#111113] dark:border-white/10">
+                    <div className="flex items-center justify-between mb-3">
+                        <span className="text-[12px] font-semibold uppercase tracking-wider text-[#70747d] dark:text-[#a1a1aa]">
+                            Trafik Pesan
+                        </span>
+                        <MessageSquare className="w-4 h-4 text-[#2142e7]" />
+                    </div>
+                    <p className="text-[22px] font-bold text-[#111827] dark:text-white">
+                        {stats.total_messages.toLocaleString('id-ID')}
+                    </p>
+                    <p className="text-[12px] text-[#70747d] dark:text-[#a1a1aa] mt-1">
+                        Hari ini: <strong className="text-[#111827] dark:text-white">{stats.today_messages}</strong> · Keluar: {stats.outgoing_count} · Masuk: {stats.incoming_count}
+                    </p>
+                </div>
+            </div>
+
+            {/* Devices List */}
+            <div className="rounded-[16px] bg-white border border-[#e5e7eb] p-6 mb-6 dark:bg-[#111113] dark:border-white/10">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
+                    <div>
+                        <h2 className="text-[16px] font-bold text-[#111827] dark:text-white">
+                            Daftar Device WhatsApp
+                        </h2>
+                        <p className="text-[13px] text-[#70747d] dark:text-[#a1a1aa]">
+                            Device bertanda <strong>Utama</strong> otomatis dipakai oleh fitur Reminder FU Metro, Approval Order Barang, dan Approval Visit Data Center.
+                        </p>
+                    </div>
+                </div>
+
+                {devices.length === 0 ? (
+                    <div className="rounded-[14px] border border-dashed border-[#e5e7eb] dark:border-white/10 py-10 px-4 text-center">
+                        <div className="w-12 h-12 rounded-2xl bg-[#f3f4f6] dark:bg-white/5 flex items-center justify-center mx-auto mb-3">
+                            <MessageSquare className="w-6 h-6 text-[#70747d] dark:text-[#a1a1aa]" />
+                        </div>
+                        <p className="text-[14px] font-semibold text-[#111827] dark:text-white">
+                            Belum ada device WhatsApp terdaftar
+                        </p>
+                        <p className="text-[13px] text-[#70747d] dark:text-[#a1a1aa] mt-1 max-w-md mx-auto">
+                            Tambahkan device pertama Anda (misal: &ldquo;NOC Utama&rdquo;) lalu scan QR Code dari WhatsApp HP Anda untuk mulai mengirim pesan.
+                        </p>
                         <button
                             type="button"
-                            onClick={handleRefresh}
-                            disabled={refreshing}
-                            className="arcade-btn-primary h-9 px-3.5 text-xs inline-flex items-center gap-1.5"
+                            onClick={() => setShowAddModal(true)}
+                            className="mt-4 inline-flex items-center gap-2 px-4 h-10 rounded-[12px] text-[13px] font-semibold bg-[#2142e7] text-white hover:bg-[#182fa5] transition"
                         >
-                            <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
-                            Cek Status
+                            <Plus className="w-4 h-4" />
+                            Tambah Device Pertama
                         </button>
                     </div>
-                </div>
-
-                {/* Status KPI Row */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
-                    <div className="arcade-card p-4 space-y-2">
-                        <div className="flex items-center justify-between">
-                            <span className="text-xs text-[#70747d]">Status Gateway</span>
-                            <Server className="h-4 w-4 text-[#2142e7]" />
-                        </div>
-                        <div className="flex items-center gap-2">
-                            <span
-                                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                                    gateway.connected
-                                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                        : gateway.online
-                                        ? 'bg-amber-50 text-amber-700 border border-amber-200'
-                                        : 'bg-rose-50 text-rose-700 border border-rose-200'
+                ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                        {devices.map((device) => (
+                            <div
+                                key={device.id}
+                                className={`rounded-[14px] border p-4 flex flex-col justify-between gap-4 transition ${
+                                    device.is_default
+                                        ? 'border-[#2142e7]/40 bg-[#2142e7]/[0.02] dark:border-[#2142e7]/50 dark:bg-[#2142e7]/[0.06]'
+                                        : 'border-[#e5e7eb] bg-[#f9fafb]/60 dark:border-white/10 dark:bg-white/[0.02]'
                                 }`}
                             >
-                                <span
-                                    className={`h-1.5 w-1.5 rounded-full ${
-                                        gateway.connected
-                                            ? 'bg-emerald-500'
-                                            : gateway.online
-                                            ? 'bg-amber-500'
-                                            : 'bg-rose-500'
-                                    }`}
-                                />
-                                {gateway.connected
-                                    ? 'Terhubung'
-                                    : gateway.online
-                                    ? 'Belum Login'
-                                    : 'Offline'}
-                            </span>
-                        </div>
-                        <p className="text-[11px] text-[#70747d] truncate">
-                            {gateway.error || (gateway.connected ? 'Siap mengirim & menerima pesan' : 'Silakan scan QR / pairing')}
-                        </p>
-                    </div>
-
-                    <div className="arcade-card p-4 space-y-2">
-                        <div className="flex items-center justify-between">
-                            <span className="text-xs text-[#70747d]">Device Aktif</span>
-                            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                        </div>
-                        <div className="text-sm font-bold text-[#111827] truncate">
-                            {gateway.devices.length > 0 ? gateway.devices[0].name : 'Tidak ada device'}
-                        </div>
-                        <p className="font-mono text-[11px] text-[#70747d] truncate">
-                            {gateway.devices.length > 0 ? gateway.devices[0].device : '-'}
-                        </p>
-                    </div>
-
-                    <div className="arcade-card p-4 space-y-2">
-                        <div className="flex items-center justify-between">
-                            <span className="text-xs text-[#70747d]">Endpoint GoWA</span>
-                            <Network className="h-4 w-4 text-[#2142e7]" />
-                        </div>
-                        <div className="font-mono text-xs font-semibold text-[#111827] truncate" title={gateway.endpoint}>
-                            {gateway.endpoint}
-                        </div>
-                        <p className="text-[11px] text-[#70747d]">Auth: {gateway.auth_mode}</p>
-                    </div>
-
-                    <div className="arcade-card p-4 space-y-2">
-                        <div className="flex items-center justify-between">
-                            <span className="text-xs text-[#70747d]">Webhook &amp; Trafik</span>
-                            <MessageSquare className="h-4 w-4 text-[#2142e7]" />
-                        </div>
-                        <div className="flex items-center gap-1.5">
-                            <span className="font-mono text-[11px] text-[#111827] truncate flex-1" title={gateway.webhook_url}>
-                                {gateway.webhook_url}
-                            </span>
-                            <button
-                                type="button"
-                                onClick={handleCopyWebhook}
-                                title="Salin Webhook URL"
-                                className="rounded-lg p-1 text-[#4b5563] hover:bg-[#f3f4f6] hover:text-[#111827] shrink-0"
-                            >
-                                {copiedWebhook ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
-                            </button>
-                        </div>
-                        <p className="text-[11px] text-[#70747d]">
-                            Hari ini: <strong className="text-[#111827]">{stats.today_messages}</strong> · Total:{' '}
-                            <strong className="text-[#111827]">{stats.total_messages}</strong>
-                        </p>
-                    </div>
-                </div>
-
-                {/* Main 2-Column Workspace */}
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-                    {/* Left: Send Message Form */}
-                    <div className="lg:col-span-7 arcade-card p-5 space-y-4">
-                        <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#e5e7eb]">
-                            <div className="flex items-center gap-2">
-                                <Send className="h-4 w-4 text-[#2142e7]" />
                                 <div>
-                                    <h3 className="text-sm font-semibold text-[#111827]">Kirim Pesan WhatsApp</h3>
-                                    <p className="text-[11px] text-[#70747d]">
-                                        Kirim pesan langsung ke satu atau beberapa nomor (pisahkan dengan koma).
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-
-                        <form onSubmit={submitSend} className="space-y-3.5">
-                            <div>
-                                <div className="flex flex-wrap items-center justify-between gap-1 mb-1">
-                                    <label className="text-xs font-medium text-[#374151]">Nomor Tujuan *</label>
-                                    <div className="flex items-center gap-1.5">
-                                        {gateway.default_to && (
-                                            <button
-                                                type="button"
-                                                onClick={() => sendForm.setData('to', gateway.default_to)}
-                                                className="rounded-md bg-[#f3f4f6] px-2 py-0.5 text-[10px] font-medium text-[#374151] hover:text-[#2142e7]"
-                                            >
-                                                Default Approval
-                                            </button>
-                                        )}
-                                        {gateway.metro_recipients && (
-                                            <button
-                                                type="button"
-                                                onClick={() => sendForm.setData('to', gateway.metro_recipients)}
-                                                className="rounded-md bg-[#f3f4f6] px-2 py-0.5 text-[10px] font-medium text-[#374151] hover:text-[#2142e7]"
-                                            >
-                                                Tim Reminder Metro
-                                            </button>
-                                        )}
+                                    <div className="flex items-start justify-between gap-2">
+                                        <div className="min-w-0">
+                                            <div className="flex items-center gap-2 flex-wrap">
+                                                <h3 className="text-[15px] font-bold text-[#111827] dark:text-white truncate">
+                                                    {device.name}
+                                                </h3>
+                                                {device.is_default && (
+                                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#2142e7] text-white">
+                                                        Utama
+                                                    </span>
+                                                )}
+                                            </div>
+                                            <p className="text-[12px] font-mono text-[#70747d] dark:text-[#a1a1aa] mt-0.5">
+                                                {device.phone ? `+${device.phone}` : 'Nomor belum terhubung'}
+                                                {device.push_name ? ` · ${device.push_name}` : ''}
+                                            </p>
+                                        </div>
+                                        {statusBadge(device.status)}
                                     </div>
-                                </div>
-                                <input
-                                    type="text"
-                                    required
-                                    value={sendForm.data.to}
-                                    onChange={(e) => sendForm.setData('to', e.target.value)}
-                                    placeholder="081234567890 atau 6281234567890, 62857xxxx"
-                                    className="h-10 w-full rounded-[12px] border border-[#e5e7eb] bg-white px-3 font-mono text-xs text-[#111827] placeholder:text-[#70747d] outline-none focus:border-[#2142e7]"
-                                />
-                                {sendForm.errors.to && (
-                                    <p className="mt-1 text-[11px] text-rose-600">{sendForm.errors.to}</p>
-                                )}
-                            </div>
 
-                            <div>
-                                <div className="flex flex-wrap items-center justify-between gap-1 mb-1">
-                                    <label className="text-xs font-medium text-[#374151]">Isi Pesan *</label>
-                                    <div className="flex flex-wrap items-center gap-1">
-                                        {TEMPLATES.map((tpl) => (
-                                            <button
-                                                key={tpl.label}
-                                                type="button"
-                                                onClick={() => sendForm.setData('message', tpl.text)}
-                                                className="rounded-md bg-[#2142e7]/[0.07] px-2 py-0.5 text-[10px] font-semibold text-[#2142e7] hover:bg-[#2142e7]/15"
-                                            >
-                                                + {tpl.label}
-                                            </button>
-                                        ))}
-                                    </div>
-                                </div>
-                                <textarea
-                                    rows={6}
-                                    required
-                                    value={sendForm.data.message}
-                                    onChange={(e) => sendForm.setData('message', e.target.value)}
-                                    placeholder="Tulis pesan WhatsApp... (mendukung *tebal* dan _miring_)"
-                                    className="w-full rounded-[12px] border border-[#e5e7eb] bg-white p-3 text-xs text-[#111827] placeholder:text-[#70747d] outline-none focus:border-[#2142e7]"
-                                />
-                                {sendForm.errors.message && (
-                                    <p className="mt-1 text-[11px] text-rose-600">{sendForm.errors.message}</p>
-                                )}
-                            </div>
-
-                            <div className="flex items-center justify-end">
-                                <button
-                                    type="submit"
-                                    disabled={sendForm.processing}
-                                    className="arcade-btn-primary h-10 px-5 text-xs inline-flex items-center gap-2"
-                                >
-                                    <Send className="h-3.5 w-3.5" />
-                                    {sendForm.processing ? 'Mengirim...' : 'Kirim Pesan Sekarang'}
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-
-                    {/* Right: Device Pairing & Session Control */}
-                    <div className="lg:col-span-5 space-y-4">
-                        <div className="arcade-card p-5 space-y-4">
-                            <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#e5e7eb]">
-                                <div className="flex items-center gap-2">
-                                    <Key className="h-4 w-4 text-[#2142e7]" />
-                                    <div>
-                                        <h3 className="text-sm font-semibold text-[#111827]">Koneksi &amp; Pairing Device</h3>
-                                        <p className="text-[11px] text-[#70747d]">
-                                            Tautkan nomor WhatsApp ke GoWA via QR Code atau Pairing Code.
+                                    {device.last_connected_at && (
+                                        <p className="text-[11px] text-[#70747d] dark:text-[#a1a1aa] mt-2.5 flex items-center gap-1">
+                                            <Clock className="w-3.5 h-3.5" />
+                                            Terakhir terhubung: {device.last_connected_at}
                                         </p>
-                                    </div>
+                                    )}
                                 </div>
-                            </div>
 
-                            {/* Action Buttons */}
-                            <div className="flex flex-wrap items-center gap-2">
-                                <button
-                                    type="button"
-                                    onClick={requestQr}
-                                    disabled={qrLoading}
-                                    className="arcade-btn-primary h-9 px-3.5 text-xs inline-flex items-center gap-1.5"
-                                >
-                                    <RefreshCw className={`h-3.5 w-3.5 ${qrLoading ? 'animate-spin' : ''}`} />
-                                    {qrLoading ? 'Memuat QR...' : 'Tampilkan QR Login'}
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={handleReconnect}
-                                    className="arcade-btn-ghost h-9 px-3 text-xs inline-flex items-center gap-1.5"
-                                >
-                                    <RefreshCw className="h-3.5 w-3.5" />
-                                    Reconnect
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={handleLogoutDevice}
-                                    className="h-9 px-3 rounded-[10px] border border-rose-200 bg-rose-50 text-rose-700 text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-rose-100"
-                                >
-                                    <LogOut className="h-3.5 w-3.5" />
-                                    Logout
-                                </button>
-                            </div>
+                                <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-[#e5e7eb] dark:border-white/10">
+                                    {device.status !== 'connected' ? (
+                                        <button
+                                            type="button"
+                                            disabled={!engine.online}
+                                            onClick={() => openConnectModal(device)}
+                                            className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 h-9 rounded-[10px] text-[12px] font-semibold bg-[#2142e7] text-white hover:bg-[#182fa5] transition disabled:opacity-50"
+                                        >
+                                            <Key className="w-3.5 h-3.5" />
+                                            Hubungkan / Scan QR
+                                        </button>
+                                    ) : (
+                                        <button
+                                            type="button"
+                                            onClick={() => handleLogoutDevice(device)}
+                                            className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 h-9 rounded-[10px] text-[12px] font-semibold bg-white text-red-600 border border-red-200 hover:bg-red-50 transition dark:bg-red-950/30 dark:text-red-400 dark:border-red-900/50 dark:hover:bg-red-950/50"
+                                        >
+                                            <LogOut className="w-3.5 h-3.5" />
+                                            Putus Sesi
+                                        </button>
+                                    )}
 
-                            {qrLink && (
-                                <div className="rounded-[12px] border border-[#e5e7eb] bg-white p-4 text-center space-y-2">
-                                    <img
-                                        src={qrLink}
-                                        alt="GoWA QR Code"
-                                        className="mx-auto h-48 w-48 object-contain rounded-lg"
-                                    />
-                                    <p className="text-[11px] text-[#4b5563]">{qrMessage}</p>
-                                </div>
-                            )}
+                                    {!device.is_default && (
+                                        <button
+                                            type="button"
+                                            onClick={() => handleSetDefault(device)}
+                                            title="Jadikan device utama sistem"
+                                            className="px-3 h-9 rounded-[10px] text-[12px] font-semibold bg-white text-[#111827] border border-[#e5e7eb] hover:bg-[#f3f4f6] transition dark:bg-[#18181b] dark:text-white dark:border-white/10 dark:hover:bg-white/10"
+                                        >
+                                            Set Utama
+                                        </button>
+                                    )}
 
-                            {!qrLink && qrMessage && (
-                                <div className="rounded-[10px] border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 flex items-center gap-2">
-                                    <AlertCircle className="h-4 w-4 shrink-0" />
-                                    <span>{qrMessage}</span>
-                                </div>
-                            )}
-
-                            {/* Pairing Code Form */}
-                            <form onSubmit={requestPairCode} className="pt-3 border-t border-[#e5e7eb] space-y-2.5">
-                                <label className="block text-xs font-medium text-[#374151]">
-                                    Alternatif: Login dengan Pairing Code
-                                </label>
-                                <div className="flex items-center gap-2">
-                                    <input
-                                        type="text"
-                                        value={pairPhone}
-                                        onChange={(e) => setPairPhone(e.target.value)}
-                                        placeholder="6281234567890"
-                                        className="h-9 flex-1 rounded-[10px] border border-[#e5e7eb] bg-white px-3 font-mono text-xs text-[#111827] outline-none focus:border-[#2142e7]"
-                                    />
                                     <button
-                                        type="submit"
-                                        disabled={pairLoading}
-                                        className="arcade-btn-dark h-9 px-3.5 rounded-[10px] text-xs shrink-0"
+                                        type="button"
+                                        onClick={() => handleDeleteDevice(device)}
+                                        title="Hapus device"
+                                        className="w-9 h-9 inline-flex items-center justify-center rounded-[10px] bg-white text-[#70747d] border border-[#e5e7eb] hover:text-red-600 hover:border-red-200 hover:bg-red-50 transition dark:bg-[#18181b] dark:text-[#a1a1aa] dark:border-white/10 dark:hover:text-red-400"
                                     >
-                                        {pairLoading ? 'Memproses...' : 'Minta Kode'}
+                                        <Trash2 className="w-4 h-4" />
                                     </button>
                                 </div>
-
-                                {pairCode && (
-                                    <div className="rounded-[12px] border border-[#2142e7]/30 bg-[#2142e7]/[0.06] p-3 text-center">
-                                        <div className="font-mono text-xl font-bold tracking-[0.2em] text-[#2142e7]">
-                                            {pairCode}
-                                        </div>
-                                        {pairMessage && (
-                                            <p className="mt-1 text-[11px] text-[#4b5563]">{pairMessage}</p>
-                                        )}
-                                    </div>
-                                )}
-
-                                {!pairCode && pairMessage && (
-                                    <p className="text-[11px] text-rose-600">{pairMessage}</p>
-                                )}
-                            </form>
-                        </div>
+                            </div>
+                        ))}
                     </div>
-                </div>
+                )}
+            </div>
 
-                {/* Recent Activity Tabs */}
-                <div className="arcade-card">
-                    <div className="px-5 py-3.5 border-b border-[#e5e7eb] flex flex-wrap items-center justify-between gap-3">
+            {/* Main Workspace: Send Message + Recent Activity */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                {/* Send WhatsApp Message */}
+                <div className="lg:col-span-5 rounded-[16px] bg-white border border-[#e5e7eb] p-6 dark:bg-[#111113] dark:border-white/10">
+                    <div className="flex items-center gap-2.5 mb-5">
+                        <div className="w-9 h-9 rounded-[10px] bg-[#2142e7]/10 text-[#2142e7] flex items-center justify-center">
+                            <Send className="w-4 h-4" />
+                        </div>
                         <div>
-                            <h3 className="text-sm font-semibold text-[#111827]">Riwayat Pesan Gateway Terbaru</h3>
-                            <p className="text-[11px] text-[#70747d]">
-                                8 pesan terakhir yang dikirim lewat gateway atau masuk lewat webhook GoWA.
+                            <h2 className="text-[16px] font-bold text-[#111827] dark:text-white">
+                                Kirim Pesan WhatsApp
+                            </h2>
+                            <p className="text-[12px] text-[#70747d] dark:text-[#a1a1aa]">
+                                Kirim pesan langsung dari device yang sedang terhubung
                             </p>
                         </div>
-                        <div className="inline-flex rounded-[10px] bg-[#f3f4f6] p-1">
+                    </div>
+
+                    <form onSubmit={handleSendMessage} className="space-y-4">
+                        <div>
+                            <label className="block text-[13px] font-semibold text-[#111827] dark:text-white mb-1.5">
+                                Pilih Device Pengirim
+                            </label>
+                            {connectedDevices.length > 0 ? (
+                                <Select
+                                    value={sendForm.data.session_id}
+                                    onChange={(val) => sendForm.setData('session_id', val)}
+                                    options={deviceSelectOptions}
+                                    placeholder="Pilih device terhubung..."
+                                />
+                            ) : (
+                                <div className="rounded-[12px] border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[12px] text-amber-800 dark:bg-amber-950/30 dark:border-amber-900/50 dark:text-amber-300">
+                                    Belum ada device yang berstatus <strong>Terhubung</strong>. Hubungkan device terlebih dahulu di atas.
+                                </div>
+                            )}
+                        </div>
+
+                        <div>
+                            <div className="flex items-center justify-between mb-1.5">
+                                <label className="block text-[13px] font-semibold text-[#111827] dark:text-white">
+                                    Nomor Tujuan / Group JID
+                                </label>
+                                <div className="flex items-center gap-1.5">
+                                    {presets.default_to && (
+                                        <button
+                                            type="button"
+                                            onClick={() => sendForm.setData('to', presets.default_to)}
+                                            className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-[#f3f4f6] text-[#374151] hover:bg-[#e5e7eb] transition dark:bg-white/10 dark:text-[#d4d4d8] dark:hover:bg-white/15"
+                                        >
+                                            Default
+                                        </button>
+                                    )}
+                                    {presets.metro_recipients && (
+                                        <button
+                                            type="button"
+                                            onClick={() => sendForm.setData('to', presets.metro_recipients)}
+                                            className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-[#f3f4f6] text-[#374151] hover:bg-[#e5e7eb] transition dark:bg-white/10 dark:text-[#d4d4d8] dark:hover:bg-white/15"
+                                        >
+                                            Grup Metro
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
+                            <input
+                                type="text"
+                                value={sendForm.data.to}
+                                onChange={(e) => sendForm.setData('to', e.target.value)}
+                                placeholder="081234567890, 62856xxxx atau 120363xxxx@g.us"
+                                className="w-full h-11 px-3.5 rounded-[12px] text-[14px] bg-white text-[#111827] border border-[#e5e7eb] focus:border-[#2142e7] focus:outline-none dark:bg-[#18181b] dark:text-white dark:border-white/10"
+                            />
+                            {sendForm.errors.to && (
+                                <p className="text-[12px] text-red-600 mt-1">{sendForm.errors.to}</p>
+                            )}
+                        </div>
+
+                        <div>
+                            <div className="flex items-center justify-between mb-1.5">
+                                <label className="block text-[13px] font-semibold text-[#111827] dark:text-white">
+                                    Isi Pesan
+                                </label>
+                                <div className="flex items-center gap-1.5">
+                                    <button
+                                        type="button"
+                                        onClick={() => applyQuickTemplate('test')}
+                                        className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-[#f3f4f6] text-[#374151] hover:bg-[#e5e7eb] transition dark:bg-white/10 dark:text-[#d4d4d8]"
+                                    >
+                                        Test Ping
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => applyQuickTemplate('metro')}
+                                        className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-[#f3f4f6] text-[#374151] hover:bg-[#e5e7eb] transition dark:bg-white/10 dark:text-[#d4d4d8]"
+                                    >
+                                        Metro FU
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => applyQuickTemplate('maintenance')}
+                                        className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-[#f3f4f6] text-[#374151] hover:bg-[#e5e7eb] transition dark:bg-white/10 dark:text-[#d4d4d8]"
+                                    >
+                                        Maintenance
+                                    </button>
+                                </div>
+                            </div>
+                            <textarea
+                                rows={5}
+                                value={sendForm.data.message}
+                                onChange={(e) => sendForm.setData('message', e.target.value)}
+                                placeholder="Tulis pesan WhatsApp di sini..."
+                                className="w-full p-3.5 rounded-[12px] text-[14px] bg-white text-[#111827] border border-[#e5e7eb] focus:border-[#2142e7] focus:outline-none resize-y dark:bg-[#18181b] dark:text-white dark:border-white/10"
+                            />
+                            {sendForm.errors.message && (
+                                <p className="text-[12px] text-red-600 mt-1">{sendForm.errors.message}</p>
+                            )}
+                        </div>
+
+                        <div className="flex items-center justify-end pt-1">
+                            <button
+                                type="submit"
+                                disabled={sendForm.processing || connectedDevices.length === 0}
+                                className="inline-flex items-center gap-2 px-5 h-10 rounded-[12px] text-[14px] font-semibold bg-[#2142e7] text-white hover:bg-[#182fa5] transition disabled:opacity-50"
+                            >
+                                <Send className="w-4 h-4" />
+                                {sendForm.processing ? 'Mengirim...' : 'Kirim Pesan'}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                {/* Recent Activity */}
+                <div className="lg:col-span-7 rounded-[16px] bg-white border border-[#e5e7eb] p-6 dark:bg-[#111113] dark:border-white/10">
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
+                        <div>
+                            <h2 className="text-[16px] font-bold text-[#111827] dark:text-white">
+                                Riwayat Pesan Terbaru
+                            </h2>
+                            <p className="text-[12px] text-[#70747d] dark:text-[#a1a1aa]">
+                                Log pesan keluar (manual & otomatis sistem) serta pesan masuk dari device terhubung
+                            </p>
+                        </div>
+                        <div className="inline-flex p-1 rounded-[10px] bg-[#f3f4f6] dark:bg-white/5 self-start">
                             <button
                                 type="button"
-                                onClick={() => setActiveTab('outgoing')}
-                                className={`h-8 px-3 rounded-[8px] text-xs font-semibold transition-all ${
-                                    activeTab === 'outgoing'
-                                        ? 'bg-white text-[#111827] shadow-xs'
-                                        : 'text-[#4b5563]'
+                                onClick={() => setActivityTab('outgoing')}
+                                className={`px-3 py-1.5 rounded-[8px] text-[12px] font-semibold transition ${
+                                    activityTab === 'outgoing'
+                                        ? 'bg-white text-[#111827] shadow-sm dark:bg-[#18181b] dark:text-white'
+                                        : 'text-[#4b5563] dark:text-[#a1a1aa]'
                                 }`}
                             >
                                 Pesan Keluar ({recentOutgoing.length})
                             </button>
                             <button
                                 type="button"
-                                onClick={() => setActiveTab('incoming')}
-                                className={`h-8 px-3 rounded-[8px] text-xs font-semibold transition-all ${
-                                    activeTab === 'incoming'
-                                        ? 'bg-white text-[#111827] shadow-xs'
-                                        : 'text-[#4b5563]'
+                                onClick={() => setActivityTab('incoming')}
+                                className={`px-3 py-1.5 rounded-[8px] text-[12px] font-semibold transition ${
+                                    activityTab === 'incoming'
+                                        ? 'bg-white text-[#111827] shadow-sm dark:bg-[#18181b] dark:text-white'
+                                        : 'text-[#4b5563] dark:text-[#a1a1aa]'
                                 }`}
                             >
                                 Pesan Masuk ({recentIncoming.length})
@@ -555,93 +761,288 @@ export default function WhatsappGateway({ gateway, stats, recentIncoming, recent
                         </div>
                     </div>
 
-                    <div className="overflow-x-auto">
-                        {activeTab === 'outgoing' ? (
-                            <table className="w-full text-xs">
-                                <thead className="bg-[#f9fafb] border-b border-[#e5e7eb] text-[#4b5563]">
-                                    <tr>
-                                        <th className="px-4 py-3 text-center font-semibold">Waktu</th>
-                                        <th className="px-3 py-3 text-center font-semibold">Tujuan</th>
-                                        <th className="px-3 py-3 text-center font-semibold">Isi Pesan</th>
-                                        <th className="px-4 py-3 text-center font-semibold">Status</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-[#e5e7eb]">
-                                    {recentOutgoing.length === 0 ? (
-                                        <tr>
-                                            <td colSpan={4} className="px-4 py-10 text-center text-[#70747d]">
-                                                Belum ada riwayat pesan keluar dari halaman ini.
-                                            </td>
-                                        </tr>
-                                    ) : (
-                                        recentOutgoing.map((row) => (
-                                            <tr key={row.id} className="hover:bg-[#f9fafb]">
-                                                <td className="px-4 py-3 text-center font-mono text-[11px] text-[#4b5563] whitespace-nowrap">
-                                                    {formatDateTime(row.created_at)}
-                                                </td>
-                                                <td className="px-3 py-3 text-center font-mono text-[11px] text-[#111827]">
-                                                    {row.to || '-'}
-                                                </td>
-                                                <td className="px-3 py-3 text-center text-[#4b5563] max-w-md">
-                                                    <span className="block mx-auto truncate">{row.body || '-'}</span>
-                                                </td>
-                                                <td className="px-4 py-3 text-center">
-                                                    <span
-                                                        className={`inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
-                                                            row.status === 'sent'
-                                                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                                                : 'bg-rose-50 text-rose-700 border border-rose-200'
-                                                        }`}
-                                                    >
-                                                        {row.status === 'sent' ? 'Terkirim' : 'Gagal'}
-                                                    </span>
-                                                </td>
-                                            </tr>
-                                        ))
-                                    )}
-                                </tbody>
-                            </table>
+                    {activityTab === 'outgoing' ? (
+                        recentOutgoing.length === 0 ? (
+                            <div className="py-12 text-center text-[13px] text-[#70747d] dark:text-[#a1a1aa]">
+                                Belum ada pesan keluar yang tercatat.
+                            </div>
                         ) : (
-                            <table className="w-full text-xs">
-                                <thead className="bg-[#f9fafb] border-b border-[#e5e7eb] text-[#4b5563]">
-                                    <tr>
-                                        <th className="px-4 py-3 text-center font-semibold">Waktu</th>
-                                        <th className="px-3 py-3 text-center font-semibold">Pengirim</th>
-                                        <th className="px-3 py-3 text-center font-semibold">Nomor</th>
-                                        <th className="px-4 py-3 text-center font-semibold">Isi Pesan</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-[#e5e7eb]">
-                                    {recentIncoming.length === 0 ? (
-                                        <tr>
-                                            <td colSpan={4} className="px-4 py-10 text-center text-[#70747d]">
-                                                Belum ada pesan masuk tercatat.
-                                            </td>
-                                        </tr>
-                                    ) : (
-                                        recentIncoming.map((row) => (
-                                            <tr key={row.id} className="hover:bg-[#f9fafb]">
-                                                <td className="px-4 py-3 text-center font-mono text-[11px] text-[#4b5563] whitespace-nowrap">
-                                                    {formatDateTime(row.created_at)}
-                                                </td>
-                                                <td className="px-3 py-3 text-center font-medium text-[#111827]">
-                                                    {row.sender_name}
-                                                </td>
-                                                <td className="px-3 py-3 text-center font-mono text-[11px] text-[#4b5563]">
-                                                    {row.from || '-'}
-                                                </td>
-                                                <td className="px-4 py-3 text-center text-[#4b5563] max-w-md">
-                                                    <span className="block mx-auto truncate">{row.body || '-'}</span>
-                                                </td>
-                                            </tr>
-                                        ))
-                                    )}
-                                </tbody>
-                            </table>
-                        )}
-                    </div>
+                            <div className="divide-y divide-[#e5e7eb] dark:divide-white/10">
+                                {recentOutgoing.map((item) => (
+                                    <div key={item.id} className="py-3.5 flex items-start justify-between gap-4">
+                                        <div className="min-w-0">
+                                            <div className="flex items-center gap-2 flex-wrap">
+                                                <span className="text-[13px] font-semibold font-mono text-[#111827] dark:text-white">
+                                                    {item.to}
+                                                </span>
+                                                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-400 dark:border-emerald-500/30">
+                                                    Terkirim
+                                                </span>
+                                                {item.device_name && (
+                                                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#f3f4f6] text-[#4b5563] dark:bg-white/10 dark:text-[#d4d4d8]">
+                                                        via {item.device_name}
+                                                    </span>
+                                                )}
+                                                <span className="text-[11px] text-[#70747d] dark:text-[#a1a1aa]">
+                                                    oleh {item.sent_by}
+                                                </span>
+                                            </div>
+                                            <p className="text-[13px] text-[#4b5563] dark:text-[#d4d4d8] mt-1 whitespace-pre-line line-clamp-3">
+                                                {item.body}
+                                            </p>
+                                        </div>
+                                        <span className="text-[11px] text-[#70747d] dark:text-[#a1a1aa] shrink-0 flex items-center gap-1">
+                                            <Clock className="w-3.5 h-3.5" />
+                                            {item.time}
+                                        </span>
+                                    </div>
+                                ))}
+                            </div>
+                        )
+                    ) : recentIncoming.length === 0 ? (
+                        <div className="py-12 text-center text-[13px] text-[#70747d] dark:text-[#a1a1aa]">
+                            Belum ada pesan masuk yang diterima.
+                        </div>
+                    ) : (
+                        <div className="divide-y divide-[#e5e7eb] dark:divide-white/10">
+                            {recentIncoming.map((item) => (
+                                <div key={item.id} className="py-3.5 flex items-start justify-between gap-4">
+                                    <div className="min-w-0">
+                                        <div className="flex items-center gap-2 flex-wrap">
+                                            <span className="text-[13px] font-semibold font-mono text-[#111827] dark:text-white">
+                                                {item.from}
+                                            </span>
+                                            {item.push_name && (
+                                                <span className="text-[12px] text-[#4b5563] dark:text-[#d4d4d8]">
+                                                    ({item.push_name})
+                                                </span>
+                                            )}
+                                            {item.device_name && (
+                                                <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#f3f4f6] text-[#4b5563] dark:bg-white/10 dark:text-[#d4d4d8]">
+                                                    ke {item.device_name}
+                                                </span>
+                                            )}
+                                        </div>
+                                        <p className="text-[13px] text-[#4b5563] dark:text-[#d4d4d8] mt-1 whitespace-pre-line line-clamp-3">
+                                            {item.body}
+                                        </p>
+                                    </div>
+                                    <span className="text-[11px] text-[#70747d] dark:text-[#a1a1aa] shrink-0 flex items-center gap-1">
+                                        <Clock className="w-3.5 h-3.5" />
+                                        {item.time}
+                                    </span>
+                                </div>
+                            ))}
+                        </div>
+                    )}
                 </div>
             </div>
+
+            {/* Modal: Tambah Device */}
+            <Modal
+                open={showAddModal}
+                onClose={() => setShowAddModal(false)}
+                title="Tambah Device WhatsApp"
+                maxWidth="md"
+            >
+                <form onSubmit={handleAddDevice} className="space-y-4">
+                    <div>
+                        <label className="block text-[13px] font-semibold text-[#111827] dark:text-white mb-1.5">
+                            Nama Device / Label *
+                        </label>
+                        <input
+                            type="text"
+                            value={addForm.data.name}
+                            onChange={(e) => addForm.setData('name', e.target.value)}
+                            placeholder="Contoh: NOC Utama, Admin Finance, CS GMDP"
+                            required
+                            className="w-full h-11 px-3.5 rounded-[12px] text-[14px] bg-white text-[#111827] border border-[#e5e7eb] focus:border-[#2142e7] focus:outline-none dark:bg-[#18181b] dark:text-white dark:border-white/10"
+                        />
+                        {addForm.errors.name && (
+                            <p className="text-[12px] text-red-600 mt-1">{addForm.errors.name}</p>
+                        )}
+                    </div>
+
+                    <label className="flex items-center gap-2.5 cursor-pointer select-none">
+                        <input
+                            type="checkbox"
+                            checked={addForm.data.is_default}
+                            onChange={(e) => addForm.setData('is_default', e.target.checked)}
+                            className="w-4 h-4 rounded border-[#d9dadc] text-[#2142e7] focus:ring-[#2142e7]"
+                        />
+                        <span className="text-[13px] text-[#374151] dark:text-[#d4d4d8]">
+                            Jadikan device utama untuk seluruh notifikasi otomatis SuperNOC
+                        </span>
+                    </label>
+
+                    <div className="flex justify-end gap-2.5 pt-2">
+                        <button
+                            type="button"
+                            onClick={() => setShowAddModal(false)}
+                            className="px-4 h-10 rounded-[12px] text-[13px] font-semibold bg-white text-[#374151] border border-[#e5e7eb] hover:bg-[#f9fafb] dark:bg-[#18181b] dark:text-white dark:border-white/10"
+                        >
+                            Batal
+                        </button>
+                        <button
+                            type="submit"
+                            disabled={addForm.processing}
+                            className="px-5 h-10 rounded-[12px] text-[13px] font-semibold bg-[#2142e7] text-white hover:bg-[#182fa5] transition disabled:opacity-50"
+                        >
+                            {addForm.processing ? 'Menyimpan...' : 'Simpan Device'}
+                        </button>
+                    </div>
+                </form>
+            </Modal>
+
+            {/* Modal: Hubungkan Device (QR Code & Pairing Code) */}
+            <Modal
+                open={connectDevice !== null}
+                onClose={() => setConnectDevice(null)}
+                title={connectDevice ? `Hubungkan: ${connectDevice.name}` : 'Hubungkan Device'}
+                maxWidth="md"
+            >
+                {connectDevice && (
+                    <div className="space-y-4">
+                        <div className="flex items-center justify-between">
+                            <span className="text-[13px] text-[#4b5563] dark:text-[#a1a1aa]">Status Koneksi</span>
+                            {statusBadge(liveStatus)}
+                        </div>
+
+                        {liveStatus === 'connected' ? (
+                            <div className="rounded-[14px] border border-emerald-200 bg-emerald-50 p-6 text-center dark:bg-emerald-950/30 dark:border-emerald-900/50">
+                                <CheckCircle2 className="w-10 h-10 text-emerald-600 dark:text-emerald-400 mx-auto mb-2" />
+                                <p className="text-[15px] font-bold text-emerald-900 dark:text-emerald-200">
+                                    Perangkat Berhasil Terhubung!
+                                </p>
+                                <p className="text-[13px] text-emerald-700 dark:text-emerald-300 mt-1">
+                                    Device &ldquo;{connectDevice.name}&rdquo; siap digunakan untuk mengirim dan menerima pesan WhatsApp.
+                                </p>
+                                <button
+                                    type="button"
+                                    onClick={() => setConnectDevice(null)}
+                                    className="mt-4 px-5 h-10 rounded-[12px] text-[13px] font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition"
+                                >
+                                    Selesai
+                                </button>
+                            </div>
+                        ) : (
+                            <>
+                                {/* Mode Switcher */}
+                                <div className="grid grid-cols-2 p-1 rounded-[10px] bg-[#f3f4f6] dark:bg-white/5">
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setConnectMode('qr');
+                                            setConnectError(null);
+                                        }}
+                                        className={`py-2 rounded-[8px] text-[13px] font-semibold transition ${
+                                            connectMode === 'qr'
+                                                ? 'bg-white text-[#111827] shadow-sm dark:bg-[#18181b] dark:text-white'
+                                                : 'text-[#4b5563] dark:text-[#a1a1aa]'
+                                        }`}
+                                    >
+                                        Scan QR Code
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setConnectMode('pair');
+                                            setConnectError(null);
+                                        }}
+                                        className={`py-2 rounded-[8px] text-[13px] font-semibold transition ${
+                                            connectMode === 'pair'
+                                                ? 'bg-white text-[#111827] shadow-sm dark:bg-[#18181b] dark:text-white'
+                                                : 'text-[#4b5563] dark:text-[#a1a1aa]'
+                                        }`}
+                                    >
+                                        Pairing Code
+                                    </button>
+                                </div>
+
+                                {connectError && (
+                                    <div className="rounded-[12px] border border-red-200 bg-red-50 px-3.5 py-2.5 text-[12px] text-red-700 dark:bg-red-950/30 dark:border-red-900/50 dark:text-red-300">
+                                        {connectError}
+                                    </div>
+                                )}
+
+                                {connectMode === 'qr' ? (
+                                    <div className="flex flex-col items-center text-center">
+                                        {qrDataUrl ? (
+                                            <div className="p-3 bg-white rounded-[16px] border border-[#e5e7eb] shadow-sm">
+                                                <img
+                                                    src={qrDataUrl}
+                                                    alt="QR Code WhatsApp"
+                                                    className="w-60 h-60 object-contain"
+                                                />
+                                            </div>
+                                        ) : (
+                                            <div className="w-60 h-60 rounded-[16px] border border-dashed border-[#d9dadc] dark:border-white/15 flex flex-col items-center justify-center p-4 text-[#70747d] dark:text-[#a1a1aa]">
+                                                <RefreshCw className={`w-7 h-7 mb-2 ${connectLoading ? 'animate-spin' : ''}`} />
+                                                <span className="text-[12px]">
+                                                    {connectLoading
+                                                        ? 'Membuat QR Code dari WhatsApp...'
+                                                        : 'Menunggu QR Code...'}
+                                                </span>
+                                            </div>
+                                        )}
+
+                                        <p className="text-[12px] text-[#70747d] dark:text-[#a1a1aa] mt-3 max-w-xs">
+                                            Buka <strong>WhatsApp</strong> di HP &rarr; <strong>Perangkat Tertaut</strong> &rarr; <strong>Tautkan Perangkat</strong>, lalu arahkan kamera ke QR di atas.
+                                        </p>
+
+                                        <button
+                                            type="button"
+                                            disabled={connectLoading}
+                                            onClick={() => triggerConnectQr(connectDevice)}
+                                            className="mt-4 inline-flex items-center gap-1.5 px-4 h-9 rounded-[10px] text-[12px] font-semibold bg-white text-[#111827] border border-[#e5e7eb] hover:bg-[#f9fafb] transition dark:bg-[#18181b] dark:text-white dark:border-white/10"
+                                        >
+                                            <RefreshCw className={`w-3.5 h-3.5 ${connectLoading ? 'animate-spin' : ''}`} />
+                                            Muat Ulang QR
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <form onSubmit={handleRequestPairCode} className="space-y-3">
+                                        <div>
+                                            <label className="block text-[12px] font-semibold text-[#111827] dark:text-white mb-1.5">
+                                                Nomor WhatsApp (Format 628xxx)
+                                            </label>
+                                            <input
+                                                type="text"
+                                                value={pairPhone}
+                                                onChange={(e) => setPairPhone(e.target.value)}
+                                                placeholder="6281234567890"
+                                                className="w-full h-11 px-3.5 rounded-[12px] text-[14px] bg-white text-[#111827] border border-[#e5e7eb] focus:border-[#2142e7] focus:outline-none dark:bg-[#18181b] dark:text-white dark:border-white/10"
+                                            />
+                                        </div>
+
+                                        <button
+                                            type="submit"
+                                            disabled={pairLoading || !pairPhone.trim()}
+                                            className="w-full h-10 rounded-[12px] text-[13px] font-semibold bg-[#2142e7] text-white hover:bg-[#182fa5] transition disabled:opacity-50"
+                                        >
+                                            {pairLoading ? 'Meminta Pairing Code...' : 'Dapatkan Kode Tautan (8 Digit)'}
+                                        </button>
+
+                                        {pairCode && (
+                                            <div className="rounded-[12px] border border-[#2142e7]/30 bg-[#2142e7]/5 p-4 text-center">
+                                                <span className="text-[11px] uppercase tracking-wider font-semibold text-[#2142e7]">
+                                                    Kode Tautan WhatsApp
+                                                </span>
+                                                <p className="text-[26px] font-bold font-mono tracking-[0.22em] text-[#111827] dark:text-white mt-1">
+                                                    {pairCode}
+                                                </p>
+                                                <p className="text-[11px] text-[#70747d] dark:text-[#a1a1aa] mt-1">
+                                                    Masukkan kode ini di WhatsApp &rarr; Perangkat Tertaut &rarr; Tautkan dengan nomor telepon.
+                                                </p>
+                                            </div>
+                                        )}
+                                    </form>
+                                )}
+                            </>
+                        )}
+                    </div>
+                )}
+            </Modal>
         </AppLayout>
     );
 }

@@ -254,10 +254,13 @@ Route::middleware('auth')->group(function () {
     Route::delete('/whatsapp-messages/{whatsappMessage}', [WhatsappMessageController::class, 'destroy'])->name('whatsapp-messages.destroy');
 
     Route::get('/whatsapp-gateway', [WhatsappGatewayController::class, 'index'])->name('whatsapp-gateway.index');
-    Route::post('/whatsapp-gateway/qr', [WhatsappGatewayController::class, 'qr'])->name('whatsapp-gateway.qr');
-    Route::post('/whatsapp-gateway/pair-code', [WhatsappGatewayController::class, 'pairCode'])->name('whatsapp-gateway.pair-code');
-    Route::post('/whatsapp-gateway/reconnect', [WhatsappGatewayController::class, 'reconnect'])->name('whatsapp-gateway.reconnect');
-    Route::post('/whatsapp-gateway/logout', [WhatsappGatewayController::class, 'logoutDevice'])->name('whatsapp-gateway.logout');
+    Route::post('/whatsapp-gateway/devices', [WhatsappGatewayController::class, 'storeDevice'])->name('whatsapp-gateway.devices.store');
+    Route::post('/whatsapp-gateway/devices/{device}/default', [WhatsappGatewayController::class, 'setDefault'])->name('whatsapp-gateway.devices.default');
+    Route::post('/whatsapp-gateway/devices/{device}/connect', [WhatsappGatewayController::class, 'connectDevice'])->name('whatsapp-gateway.devices.connect');
+    Route::get('/whatsapp-gateway/devices/{device}/status', [WhatsappGatewayController::class, 'deviceStatus'])->name('whatsapp-gateway.devices.status');
+    Route::post('/whatsapp-gateway/devices/{device}/pair-code', [WhatsappGatewayController::class, 'pairCode'])->name('whatsapp-gateway.devices.pair-code');
+    Route::post('/whatsapp-gateway/devices/{device}/logout', [WhatsappGatewayController::class, 'logoutDevice'])->name('whatsapp-gateway.devices.logout');
+    Route::delete('/whatsapp-gateway/devices/{device}', [WhatsappGatewayController::class, 'destroyDevice'])->name('whatsapp-gateway.devices.destroy');
     Route::post('/whatsapp-gateway/send', [WhatsappGatewayController::class, 'sendMessage'])->name('whatsapp-gateway.send');
 });
 

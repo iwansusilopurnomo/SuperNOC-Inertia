@@ -35,6 +35,13 @@ return [
         ],
     ],
 
+    'wa_gateway' => [
+        'url' => env('WA_GATEWAY_URL', 'http://127.0.0.1:3005'),
+        'secret' => env('WA_GATEWAY_SECRET', ''),
+        'default_to' => env('WA_GATEWAY_TO_NUMBER', env('GOWA_TO_NUMBER')),
+        'metro_reminder_recipients' => env('WA_METRO_REMINDER_NUMBERS', env('GOWA_METRO_REMINDER_NUMBERS', '+62 812-7272-7953, +62 838-0634-7718, +62 895-0944-1945, +62 856-4311-1309')),
+    ],
+
     'gowa' => [
         'endpoint' => env('GOWA_API_ENDPOINT', 'http://192.168.69.97:3000'),
         'token' => env('GOWA_API_TOKEN'),

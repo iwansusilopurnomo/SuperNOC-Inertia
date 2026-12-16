@@ -261,7 +261,7 @@ class MetroFollowUpReminder extends Model
 
             $this->logs()->create([
                 'action_type' => 'notification_sent',
-                'user_name'   => 'Sistem Reminder WA (GoWA)',
+                'user_name'   => 'Sistem Reminder WA Gateway',
                 'notes'       => "Reminder ke-{$this->notification_count} berhasil dikirim ke nomor WhatsApp.",
                 'recipients'  => $recipients,
             ]);
