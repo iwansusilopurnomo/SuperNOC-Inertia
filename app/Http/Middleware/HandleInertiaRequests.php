@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\AppSetting;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -28,6 +29,7 @@ class HandleInertiaRequests extends Middleware
     public function share(Request $request): array
     {
         $user = $request->user();
+        $branding = AppSetting::branding();
 
         return [
             ...parent::share($request),
@@ -45,7 +47,13 @@ class HandleInertiaRequests extends Middleware
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),
             ],
-            'appName' => config('app.name', 'SuperNOC'),
+            'appName' => $branding['brand_name'],
+            'branding' => [
+                'brand_name' => $branding['brand_name'],
+                'brand_subtitle' => $branding['brand_subtitle'],
+                'logo_url' => $branding['logo_url'],
+                'favicon_url' => $branding['favicon_url'],
+            ],
         ];
     }
 }

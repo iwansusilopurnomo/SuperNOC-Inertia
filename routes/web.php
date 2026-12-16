@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\RoleController;
+use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\WhatsappGatewayController;
 use App\Http\Controllers\Admin\WhatsappMessageController;
@@ -248,6 +249,9 @@ Route::middleware('auth')->group(function () {
     Route::delete('/roles/{role}', [RoleController::class, 'destroy'])->name('roles.destroy');
 
     Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
+
+    Route::get('/settings', [SettingController::class, 'index'])->name('settings.index');
+    Route::post('/settings', [SettingController::class, 'update'])->name('settings.update');
 
     Route::get('/whatsapp-messages', [WhatsappMessageController::class, 'index'])->name('whatsapp-messages.index');
     Route::post('/whatsapp-messages/bulk-delete', [WhatsappMessageController::class, 'bulkDestroy'])->name('whatsapp-messages.bulk-destroy');

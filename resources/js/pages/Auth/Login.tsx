@@ -1,4 +1,4 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, useForm, usePage } from '@inertiajs/react';
 import {
     AlertCircle,
     ArrowRight,
@@ -10,8 +10,13 @@ import {
     ShieldCheck,
 } from '@/components/icons';
 import { useState, type FormEvent, type KeyboardEvent } from 'react';
+import type { SharedPageProps } from '@/types';
 
 export default function Login() {
+    const { props } = usePage<SharedPageProps>();
+    const brandName = props.branding?.brand_name || props.appName || 'SuperNOC';
+    const brandSubtitle = props.branding?.brand_subtitle || 'Portal Operasional Jaringan PT GMDP';
+    const brandLogoUrl = props.branding?.logo_url || null;
     const { data, setData, post, processing, errors } = useForm({
         email: '',
         password: '',
@@ -39,14 +44,22 @@ export default function Login() {
                     <div className="login-glass-card p-8 sm:p-9 relative">
                         {/* Brand Icon + Heading */}
                         <div className="text-center mb-8">
-                            <div className="mx-auto mb-4 h-12 w-12 rounded-[14px] bg-[#2142e7] text-white flex items-center justify-center">
-                                <Network className="h-6 w-6" />
-                            </div>
+                            {brandLogoUrl ? (
+                                <img
+                                    src={brandLogoUrl}
+                                    alt={brandName}
+                                    className="mx-auto mb-4 h-12 w-12 rounded-[14px] object-contain"
+                                />
+                            ) : (
+                                <div className="mx-auto mb-4 h-12 w-12 rounded-[14px] bg-[#2142e7] text-white flex items-center justify-center">
+                                    <Network className="h-6 w-6" />
+                                </div>
+                            )}
                             <h1 className="text-[24px] font-bold text-[#111827] tracking-[-0.03em] leading-tight">
-                                Masuk ke SuperNOC
+                                Masuk ke {brandName}
                             </h1>
                             <p className="mt-1.5 text-[13px] text-[#70747d]">
-                                Portal Operasional Jaringan PT GMDP
+                                {brandSubtitle}
                             </p>
                         </div>
 

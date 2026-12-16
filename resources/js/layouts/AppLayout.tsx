@@ -26,6 +26,7 @@ import {
     Search,
     Send,
     Server,
+    Settings,
     Shield,
     Sun,
     Trash2,
@@ -109,6 +110,7 @@ const navGroups: NavGroup[] = [
             { label: 'Users', href: '/users', icon: Users },
             { label: 'Roles', href: '/roles', icon: Shield },
             { label: 'Audit Logs', href: '/audit-logs', icon: Clock },
+            { label: 'Settings', href: '/settings', icon: Settings },
         ],
     },
 ];
@@ -130,6 +132,34 @@ export default function AppLayout({
     const { url, props } = usePage<SharedPageProps>();
     const user = props.auth?.user;
     const flash = props.flash;
+    const branding = props.branding;
+    const brandName = branding?.brand_name || props.appName || 'SuperNOC';
+    const brandSubtitle = branding?.brand_subtitle || 'GMDP Operations';
+    const brandLogoUrl = branding?.logo_url || null;
+    const brandFaviconUrl = branding?.favicon_url || null;
+    const brandInitials =
+        brandName
+            .split(/\s+/)
+            .filter(Boolean)
+            .slice(0, 2)
+            .map((w) => w[0]?.toUpperCase() ?? '')
+            .join('') || 'SN';
+
+    useEffect(() => {
+        if (brandName) {
+            const meta = document.querySelector<HTMLMetaElement>('meta[name="brand-name"]');
+            if (meta) meta.content = brandName;
+        }
+        if (brandFaviconUrl) {
+            let link = document.querySelector<HTMLLinkElement>("link[rel~='icon']");
+            if (!link) {
+                link = document.createElement('link');
+                link.rel = 'icon';
+                document.head.appendChild(link);
+            }
+            link.href = brandFaviconUrl;
+        }
+    }, [brandName, brandFaviconUrl]);
 
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>(() => {
@@ -319,16 +349,24 @@ export default function AppLayout({
                 }`}
             >
                 <div className="h-16 flex items-center justify-between px-5 border-b border-[#e5e7eb]">
-                    <Link href="/" className="flex items-center gap-2.5">
-                        <div className="h-8 w-8 rounded-[10px] bg-[#2142e7] flex items-center justify-center font-bold text-white text-xs tracking-tight shadow-[inset_0_0_0_1px_#182fa5]">
-                            SN
-                        </div>
-                        <div>
-                            <div className="text-[15px] font-bold text-[#111827] tracking-[-0.02em] leading-tight">
-                                SuperNOC
+                    <Link href="/" className="flex items-center gap-2.5 min-w-0">
+                        {brandLogoUrl ? (
+                            <img
+                                src={brandLogoUrl}
+                                alt={brandName}
+                                className="h-8 w-8 rounded-[10px] object-contain shrink-0"
+                            />
+                        ) : (
+                            <div className="h-8 w-8 shrink-0 rounded-[10px] bg-[#2142e7] flex items-center justify-center font-bold text-white text-xs tracking-tight shadow-[inset_0_0_0_1px_#182fa5]">
+                                {brandInitials}
                             </div>
-                            <div className="text-[10px] font-medium text-[#70747d] tracking-wider uppercase">
-                                GMDP Operations
+                        )}
+                        <div className="min-w-0">
+                            <div className="text-[15px] font-bold text-[#111827] tracking-[-0.02em] leading-tight truncate">
+                                {brandName}
+                            </div>
+                            <div className="text-[10px] font-medium text-[#70747d] tracking-wider uppercase truncate">
+                                {brandSubtitle}
                             </div>
                         </div>
                     </Link>

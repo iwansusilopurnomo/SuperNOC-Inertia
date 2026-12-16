@@ -7,6 +7,13 @@ export interface AuthUser {
     roles: string[];
 }
 
+export interface BrandingSettings {
+    brand_name: string;
+    brand_subtitle: string;
+    logo_url: string | null;
+    favicon_url: string | null;
+}
+
 export interface SharedPageProps {
     auth: {
         user: AuthUser | null;
@@ -16,6 +23,7 @@ export interface SharedPageProps {
         error?: string | null;
     };
     appName: string;
+    branding?: BrandingSettings;
     [key: string]: unknown;
 }
 

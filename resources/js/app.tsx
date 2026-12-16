@@ -7,7 +7,11 @@ const pages = import.meta.glob<{ default: ComponentType<any> }>('./pages/**/*.ts
 });
 
 createInertiaApp({
-    title: (title) => (title ? `${title} — SuperNOC` : 'SuperNOC — GMDP'),
+    title: (title) => {
+        const brand =
+            document.querySelector<HTMLMetaElement>('meta[name="brand-name"]')?.content || 'SuperNOC';
+        return title ? `${title} — ${brand}` : brand;
+    },
     resolve: (name) => {
         const page = pages[`./pages/${name}.tsx`];
         if (!page) {
