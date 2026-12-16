@@ -1275,25 +1275,18 @@ export default function ActivityLogs({
                                 <label className="block font-medium text-[#374151] mb-1">
                                     Nama Vendor Metro
                                 </label>
-                                <input
-                                    type="text"
-                                    list="known-metros-list"
+                                <Select
+                                    searchable
+                                    clearable
                                     value={form.data.nama_metro}
-                                    onChange={(e) => form.setData('nama_metro', e.target.value)}
-                                    onBlur={(e) => {
-                                        const norm = normalizeMetro(e.target.value);
-                                        if (norm !== e.target.value) {
-                                            form.setData('nama_metro', norm);
-                                        }
-                                    }}
-                                    placeholder="Vendor Metro (Contoh: iForte, FiberStar, ICON+, Telkom)"
-                                    className="w-full rounded-[12px] border border-[#e5e7eb] bg-white px-3 py-2 text-[#111827] placeholder:text-[#70747d] outline-none focus:border-[#2142e7]"
+                                    onChange={(val) => form.setData('nama_metro', normalizeMetro(val))}
+                                    placeholder="Pilih Vendor Metro..."
+                                    options={
+                                        form.data.nama_metro && !knownMetros.includes(form.data.nama_metro)
+                                            ? [form.data.nama_metro, ...knownMetros]
+                                            : knownMetros
+                                    }
                                 />
-                                <datalist id="known-metros-list">
-                                    {knownMetros.map((m) => (
-                                        <option key={m} value={m} />
-                                    ))}
-                                </datalist>
                             </div>
                             <div>
                                 <label className="block font-medium text-[#374151] mb-1">
