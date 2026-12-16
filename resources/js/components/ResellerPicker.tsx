@@ -109,7 +109,7 @@ export default function ResellerPicker({
                             autoFocus
                         />
                     </div>
-                    <div className="max-h-56 overflow-y-auto py-1">
+                    <div className="max-h-56 overflow-y-auto no-scrollbar py-1">
                         {loading ? (
                             <div className="px-3 py-3 text-center text-xs text-[#70747d]">Memuat...</div>
                         ) : (

@@ -86,17 +86,40 @@ class DashboardController extends Controller
             ];
         });
 
-        // Period options for Metro-E outage chart
+        // Period options for Metro-E outage chart (includes Lifetime + all historical months)
         $periodOptions = [
             ['value' => 'this_month', 'label' => 'Bulan Ini (' . $now->translatedFormat('M Y') . ')'],
             ['value' => 'this_year', 'label' => 'Sepanjang Tahun ' . $now->format('Y')],
+            ['value' => 'lifetime', 'label' => 'Semua Waktu (Lifetime)'],
         ];
-        for ($i = 1; $i <= 6; $i++) {
-            $date = $now->copy()->subMonths($i);
+
+        $earliestRaw = ActivityLogs::whereNotNull('time_start')->min('time_start');
+        $earliestMonth = $earliestRaw
+            ? Carbon::parse($earliestRaw, 'Asia/Jakarta')->startOfMonth()
+            : $now->copy()->subMonths(6)->startOfMonth();
+        $minStart = $now->copy()->subMonths(6)->startOfMonth();
+        if ($earliestMonth->gt($minStart)) {
+            $earliestMonth = $minStart;
+        }
+
+        // Add past years if historical data spans earlier years
+        for ($y = $now->year - 1; $y >= $earliestMonth->year; $y--) {
             $periodOptions[] = [
-                'value' => $date->format('Y-m'),
-                'label' => $date->translatedFormat('F Y'),
+                'value' => "year_{$y}",
+                'label' => "Sepanjang Tahun {$y}",
             ];
+        }
+
+        // Add every past month down to earliest record (capped at 60 months for clean UX)
+        $cursor = $now->copy()->subMonth()->startOfMonth();
+        $monthsAdded = 0;
+        while ($cursor->gte($earliestMonth) && $monthsAdded < 60) {
+            $periodOptions[] = [
+                'value' => $cursor->format('Y-m'),
+                'label' => $cursor->translatedFormat('F Y'),
+            ];
+            $cursor->subMonth();
+            $monthsAdded++;
         }
 
         // Metro-E outage chart (cached 5 min per period, using range query so DB indexes can be used!)
@@ -106,10 +129,18 @@ class DashboardController extends Controller
                 ->whereNotNull('nama_metro')
                 ->where('nama_metro', '!=', '');
 
-            if ($period === 'this_year') {
+            if ($period === 'lifetime') {
+                // No date filter — full lifetime history
+            } elseif ($period === 'this_year') {
                 $start = $now->copy()->startOfYear()->toDateTimeString();
                 $end = $now->copy()->endOfYear()->toDateTimeString();
                 $query->whereBetween('time_start', [$start, $end]);
+            } elseif (preg_match('/^year_(\d{4})$/', $period, $m)) {
+                $yr = Carbon::createFromDate((int) $m[1], 1, 1, 'Asia/Jakarta');
+                $query->whereBetween('time_start', [
+                    $yr->copy()->startOfYear()->toDateTimeString(),
+                    $yr->copy()->endOfYear()->toDateTimeString(),
+                ]);
             } elseif ($period === 'this_month' || $period === '') {
                 $start = $now->copy()->startOfMonth()->toDateTimeString();
                 $end = $now->copy()->endOfMonth()->toDateTimeString();

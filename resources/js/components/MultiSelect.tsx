@@ -120,7 +120,7 @@ export default function MultiSelect({
                             />
                         </div>
                     )}
-                    <div className="max-h-52 overflow-y-auto py-1">
+                    <div className="max-h-52 overflow-y-auto no-scrollbar py-1">
                         {filtered.length === 0 ? (
                             <div className="px-3 py-3 text-center text-xs text-[#70747d]">
                                 {options.length === 0 ? emptyMessage : 'Tidak ada hasil'}

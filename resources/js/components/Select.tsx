@@ -164,7 +164,7 @@ export default function Select({
                             />
                         </div>
                     )}
-                    <div className="max-h-56 overflow-y-auto p-1">
+                    <div className="max-h-56 overflow-y-auto no-scrollbar p-1">
                         {filtered.length === 0 ? (
                             <div className="py-4 text-center text-xs text-[#70747d]">
                                 Tidak ada hasil
