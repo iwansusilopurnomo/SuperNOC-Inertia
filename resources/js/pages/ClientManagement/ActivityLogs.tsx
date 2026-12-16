@@ -510,6 +510,14 @@ export default function ActivityLogs({
                                     Hapus ({selectedIds.length})
                                 </button>
                             )}
+                            <a
+                                href="/activity-logs/import-template"
+                                className="arcade-btn-ghost h-9 px-3.5 text-xs inline-flex items-center gap-1.5"
+                                title="Unduh template format Excel untuk import"
+                            >
+                                <Download className="h-3.5 w-3.5 text-emerald-600" />
+                                Format Import
+                            </a>
                             <button
                                 type="button"
                                 onClick={() => setImportOpen(true)}
@@ -1598,6 +1606,18 @@ export default function ActivityLogs({
                     }}
                     className="space-y-4 text-xs"
                 >
+                    <div className="rounded-[12px] border border-[#e5e7eb] bg-[#f9fafb] p-3 flex items-center justify-between gap-3">
+                        <div className="text-[11px] text-[#4b5563]">
+                            Belum punya formatnya? Unduh template Excel resmi yang sudah berisi header kolom & 1 baris contoh.
+                        </div>
+                        <a
+                            href="/activity-logs/import-template"
+                            className="arcade-btn-ghost shrink-0 h-8 px-3 text-[11px] inline-flex items-center gap-1.5 font-semibold"
+                        >
+                            <Download className="h-3.5 w-3.5 text-emerald-600" />
+                            Unduh Format
+                        </a>
+                    </div>
                     <input
                         type="file"
                         required

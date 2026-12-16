@@ -286,6 +286,36 @@ class ActivityLogController extends Controller
         }, $fileName);
     }
 
+    public function downloadImportTemplate(): StreamedResponse
+    {
+        $exampleRows = [
+            [
+                'Nama Pelanggan' => 'PT Contoh Pelanggan',
+                'Nomor Ticket' => 'TK-202612-001',
+                'Kategori' => 'Metro-E',
+                'Deskripsi Kendala' => 'Link down pada interface utama',
+                'Waktu Mulai' => '2026-12-16 08:00:00',
+                'Waktu Selesai' => '2026-12-16 08:45:00',
+                'Waktu RFO Vendor Dikirim' => '2026-12-16 09:00:00',
+                'Tindakan Perbaikan' => 'Koordinasi vendor dan reroute jalur backup',
+                'Analisa Kendala' => 'FO cut di ruas jalur utama',
+                'Nama NOC' => 'Iwan Susilo',
+                'Nama Router' => 'Core-R1, Dist-R2',
+                'IP Router' => '10.10.10.1, 10.10.10.2',
+                'Detail Perubahan' => 'Shift trafik ke jalur backup',
+                'Nama Metro' => 'iForte',
+                'Site Metro' => 'Jakarta',
+                'Status' => 'Closed',
+            ],
+        ];
+
+        return response()->streamDownload(function () use ($exampleRows) {
+            SimpleExcelWriter::streamDownload('php://output', 'xlsx')
+                ->addRows($exampleRows)
+                ->close();
+        }, 'template-import-activity-logs.xlsx');
+    }
+
     public function importExcel(Request $request): RedirectResponse
     {
         $request->validate([

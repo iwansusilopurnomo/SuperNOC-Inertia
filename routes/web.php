@@ -81,6 +81,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/activity-logs', [ActivityLogController::class, 'index'])->name('activity-logs.index');
     Route::post('/activity-logs', [ActivityLogController::class, 'store'])->name('activity-logs.store');
+    Route::get('/activity-logs/import-template', [ActivityLogController::class, 'downloadImportTemplate'])->name('activity-logs.import-template');
     Route::post('/activity-logs/import', [ActivityLogController::class, 'importExcel'])->name('activity-logs.import');
     Route::get('/activity-logs/export', [ActivityLogController::class, 'exportExcel'])->name('activity-logs.export');
     Route::get('/activity-logs/export-metro', [ActivityLogController::class, 'exportMetroKendala'])->name('activity-logs.export-metro');
