@@ -24,13 +24,11 @@ class WhatsappGatewayController extends Controller
         $defaultDevice = collect($devices)->firstWhere('is_default', true);
 
         $stats = [
-            'total_messages' => WhatsappMessage::count(),
-            'today_messages' => WhatsappMessage::whereDate('created_at', today())->count(),
+            'total_messages' => WhatsappMessage::where('payload->direction', 'outgoing')->count(),
+            'today_messages' => WhatsappMessage::where('payload->direction', 'outgoing')
+                ->whereDate('created_at', today())
+                ->count(),
             'outgoing_count' => WhatsappMessage::where('payload->direction', 'outgoing')->count(),
-            'incoming_count' => WhatsappMessage::where(function ($q) {
-                $q->whereNull('payload->direction')
-                    ->orWhere('payload->direction', '!=', 'outgoing');
-            })->count(),
         ];
 
         $directory = WhatsappGatewayService::buildDirectoryContext();
@@ -56,30 +54,6 @@ class WhatsappGatewayController extends Controller
                 ];
             });
 
-        $recentIncoming = WhatsappMessage::query()
-            ->where(function ($q) {
-                $q->whereNull('payload->direction')
-                    ->orWhere('payload->direction', '!=', 'outgoing');
-            })
-            ->latest('id')
-            ->limit(10)
-            ->get()
-            ->map(function (WhatsappMessage $m) use ($directory) {
-                $target = WhatsappGatewayService::resolveMessageTarget($m, $directory);
-
-                return [
-                    'id' => $m->id,
-                    'from' => $target['is_group'] && $target['group_name']
-                        ? $target['group_name']
-                        : ($target['identifier'] ?? $m->from),
-                    'push_name' => $target['contact_name'] ?? ($m->payload['push_name'] ?? null),
-                    'is_group' => $target['is_group'],
-                    'device_name' => $m->payload['device_name'] ?? null,
-                    'body' => $m->body,
-                    'time' => optional($m->received_at ?? $m->created_at)->format('d M Y, H:i'),
-                ];
-            });
-
         return Inertia::render('Admin/WhatsappGateway', [
             'engine' => [
                 'online' => $synced['online'],
@@ -98,7 +72,6 @@ class WhatsappGatewayController extends Controller
             ],
             'stats' => $stats,
             'recentOutgoing' => $recentOutgoing,
-            'recentIncoming' => $recentIncoming,
         ]);
     }
 

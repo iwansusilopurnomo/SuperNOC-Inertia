@@ -582,6 +582,7 @@ async function startSession(sessionId, options = {}) {
                 continue;
             }
 
+            // Incoming messages: only learn sender contact name/LID into directory cache, do NOT forward/store in Laravel
             const senderJid = msg.key.participant || remoteJid;
             const senderAlt = isGroup ? participantAlt : remoteJidAlt;
             if (msg.pushName || senderAlt) {
@@ -591,26 +592,6 @@ async function startSession(sessionId, options = {}) {
                     notify: msg.pushName || undefined,
                 });
             }
-
-            const chatName = await resolveChatName(cleanId, sock, remoteJid, remoteJidAlt);
-            const contactName = lookupContactName(cleanId, senderJid, senderAlt) || msg.pushName || null;
-            const senderPhone = resolvePhoneForJid(cleanId, senderJid, senderAlt);
-
-            await notifyLaravelWebhook({
-                event: 'message.incoming',
-                session_id: cleanId,
-                message_id: msgId,
-                from: senderPhone || extractPhoneFromJid(senderJid) || senderJid,
-                from_jid: senderJid,
-                chat_jid: remoteJid,
-                chat_name: chatName || contactName,
-                contact_name: contactName,
-                group_name: isGroup ? chatName : null,
-                is_group: isGroup,
-                push_name: msg.pushName || null,
-                body: body.trim(),
-                timestamp,
-            });
         }
     });
 

@@ -87,46 +87,7 @@ class WhatsappGatewayWebhookController extends Controller
         }
 
         if ($event === 'message.incoming') {
-            $body = trim((string) $request->input('body', ''));
-            if ($body !== '') {
-                $messageId = $request->input('message_id');
-                if ($messageId && WhatsappMessage::where('payload->message_id', $messageId)->exists()) {
-                    return response()->json(['ok' => true, 'duplicate' => true]);
-                }
-
-                $device = $sessionId !== ''
-                    ? WhatsappDevice::where('session_id', $sessionId)->first()
-                    : null;
-
-                $ts = $request->input('timestamp');
-                $receivedAt = is_numeric($ts) ? Carbon::createFromTimestamp((int) $ts) : now();
-                $greetingType = WhatsappGatewayService::detectGreeting($body);
-
-                WhatsappMessage::create([
-                    'event' => 'message.incoming',
-                    'device_id' => $sessionId !== '' ? $sessionId : null,
-                    'from' => (string) ($request->input('from') ?: $request->input('from_jid') ?: 'unknown'),
-                    'body' => $body,
-                    'payload' => [
-                        'direction' => 'incoming',
-                        'source' => 'device',
-                        'greeting_type' => $greetingType,
-                        'session_id' => $sessionId,
-                        'device_name' => $device?->name,
-                        'push_name' => $request->input('push_name'),
-                        'from_jid' => $request->input('from_jid'),
-                        'chat_jid' => $request->input('chat_jid'),
-                        'chat_name' => $request->input('chat_name'),
-                        'contact_name' => $request->input('contact_name'),
-                        'group_name' => $request->input('group_name'),
-                        'is_group' => (bool) $request->input('is_group', false),
-                        'message_id' => $messageId,
-                    ],
-                    'received_at' => $receivedAt,
-                ]);
-            }
-
-            return response()->json(['ok' => true]);
+            return response()->json(['ok' => true, 'ignored' => true]);
         }
 
         return response()->json(['ok' => true]);

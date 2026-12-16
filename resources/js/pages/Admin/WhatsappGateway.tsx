@@ -55,15 +55,6 @@ interface OutgoingLog {
     time: string;
 }
 
-interface IncomingLog {
-    id: number;
-    from: string;
-    push_name: string | null;
-    device_name: string | null;
-    body: string;
-    time: string;
-}
-
 interface Props {
     engine: EngineInfo;
     devices: DeviceItem[];
@@ -75,10 +66,8 @@ interface Props {
         total_messages: number;
         today_messages: number;
         outgoing_count: number;
-        incoming_count: number;
     };
     recentOutgoing: OutgoingLog[];
-    recentIncoming: IncomingLog[];
 }
 
 function getCsrfToken(): string {
@@ -101,10 +90,8 @@ export default function WhatsappGateway({
     presets,
     stats,
     recentOutgoing,
-    recentIncoming,
 }: Props) {
     const [refreshing, setRefreshing] = useState(false);
-    const [activityTab, setActivityTab] = useState<'outgoing' | 'incoming'>('outgoing');
 
     // Add device modal
     const [showAddModal, setShowAddModal] = useState(false);
@@ -174,7 +161,7 @@ export default function WhatsappGateway({
     const handleRefresh = () => {
         setRefreshing(true);
         router.reload({
-            only: ['engine', 'devices', 'stats', 'recentOutgoing', 'recentIncoming'],
+            only: ['engine', 'devices', 'stats', 'recentOutgoing'],
             onFinish: () => setRefreshing(false),
         });
     };
@@ -470,7 +457,7 @@ export default function WhatsappGateway({
                         {stats.total_messages.toLocaleString('id-ID')}
                     </p>
                     <p className="text-[12px] text-[#70747d] dark:text-[#a1a1aa] mt-1">
-                        Hari ini: <strong className="text-[#111827] dark:text-white">{stats.today_messages}</strong> · Keluar: {stats.outgoing_count} · Masuk: {stats.incoming_count}
+                        Hari ini: <strong className="text-[#111827] dark:text-white">{stats.today_messages}</strong> · Total keluar: {stats.outgoing_count}
                     </p>
                 </div>
             </div>
@@ -730,99 +717,41 @@ export default function WhatsappGateway({
                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
                         <div>
                             <h2 className="text-[16px] font-bold text-[#111827] dark:text-white">
-                                Riwayat Pesan Terbaru
+                                Riwayat Pesan Keluar Terbaru
                             </h2>
                             <p className="text-[12px] text-[#70747d] dark:text-[#a1a1aa]">
-                                Log pesan keluar (manual & otomatis sistem) serta pesan masuk dari device terhubung
+                                Log pesan keluar terbaru (manual & otomatis sistem) dari device terhubung
                             </p>
                         </div>
-                        <div className="inline-flex p-1 rounded-[10px] bg-[#f3f4f6] dark:bg-white/5 self-start">
-                            <button
-                                type="button"
-                                onClick={() => setActivityTab('outgoing')}
-                                className={`px-3 py-1.5 rounded-[8px] text-[12px] font-semibold transition ${
-                                    activityTab === 'outgoing'
-                                        ? 'bg-white text-[#111827] shadow-sm dark:bg-[#18181b] dark:text-white'
-                                        : 'text-[#4b5563] dark:text-[#a1a1aa]'
-                                }`}
-                            >
-                                Pesan Keluar ({recentOutgoing.length})
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setActivityTab('incoming')}
-                                className={`px-3 py-1.5 rounded-[8px] text-[12px] font-semibold transition ${
-                                    activityTab === 'incoming'
-                                        ? 'bg-white text-[#111827] shadow-sm dark:bg-[#18181b] dark:text-white'
-                                        : 'text-[#4b5563] dark:text-[#a1a1aa]'
-                                }`}
-                            >
-                                Pesan Masuk ({recentIncoming.length})
-                            </button>
-                        </div>
+                        <span className="inline-flex items-center px-3 py-1 rounded-[8px] bg-[#f3f4f6] dark:bg-white/5 text-[12px] font-semibold text-[#111827] dark:text-white self-start">
+                            Pesan Keluar ({recentOutgoing.length})
+                        </span>
                     </div>
 
-                    {activityTab === 'outgoing' ? (
-                        recentOutgoing.length === 0 ? (
-                            <div className="py-12 text-center text-[13px] text-[#70747d] dark:text-[#a1a1aa]">
-                                Belum ada pesan keluar yang tercatat.
-                            </div>
-                        ) : (
-                            <div className="divide-y divide-[#e5e7eb] dark:divide-white/10">
-                                {recentOutgoing.map((item) => (
-                                    <div key={item.id} className="py-3.5 flex items-start justify-between gap-4">
-                                        <div className="min-w-0">
-                                            <div className="flex items-center gap-2 flex-wrap">
-                                                <span className="text-[13px] font-semibold font-mono text-[#111827] dark:text-white">
-                                                    {item.to}
-                                                </span>
-                                                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-400 dark:border-emerald-500/30">
-                                                    Terkirim
-                                                </span>
-                                                {item.device_name && (
-                                                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#f3f4f6] text-[#4b5563] dark:bg-white/10 dark:text-[#d4d4d8]">
-                                                        via {item.device_name}
-                                                    </span>
-                                                )}
-                                                <span className="text-[11px] text-[#70747d] dark:text-[#a1a1aa]">
-                                                    oleh {item.sent_by}
-                                                </span>
-                                            </div>
-                                            <p className="text-[13px] text-[#4b5563] dark:text-[#d4d4d8] mt-1 whitespace-pre-line line-clamp-3">
-                                                {item.body}
-                                            </p>
-                                        </div>
-                                        <span className="text-[11px] text-[#70747d] dark:text-[#a1a1aa] shrink-0 flex items-center gap-1">
-                                            <Clock className="w-3.5 h-3.5" />
-                                            {item.time}
-                                        </span>
-                                    </div>
-                                ))}
-                            </div>
-                        )
-                    ) : recentIncoming.length === 0 ? (
+                    {recentOutgoing.length === 0 ? (
                         <div className="py-12 text-center text-[13px] text-[#70747d] dark:text-[#a1a1aa]">
-                            Belum ada pesan masuk yang diterima.
+                            Belum ada pesan keluar yang tercatat.
                         </div>
                     ) : (
                         <div className="divide-y divide-[#e5e7eb] dark:divide-white/10">
-                            {recentIncoming.map((item) => (
+                            {recentOutgoing.map((item) => (
                                 <div key={item.id} className="py-3.5 flex items-start justify-between gap-4">
                                     <div className="min-w-0">
                                         <div className="flex items-center gap-2 flex-wrap">
                                             <span className="text-[13px] font-semibold font-mono text-[#111827] dark:text-white">
-                                                {item.from}
+                                                {item.to}
                                             </span>
-                                            {item.push_name && (
-                                                <span className="text-[12px] text-[#4b5563] dark:text-[#d4d4d8]">
-                                                    ({item.push_name})
-                                                </span>
-                                            )}
+                                            <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-400 dark:border-emerald-500/30">
+                                                Terkirim
+                                            </span>
                                             {item.device_name && (
                                                 <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#f3f4f6] text-[#4b5563] dark:bg-white/10 dark:text-[#d4d4d8]">
-                                                    ke {item.device_name}
+                                                    via {item.device_name}
                                                 </span>
                                             )}
+                                            <span className="text-[11px] text-[#70747d] dark:text-[#a1a1aa]">
+                                                oleh {item.sent_by}
+                                            </span>
                                         </div>
                                         <p className="text-[13px] text-[#4b5563] dark:text-[#d4d4d8] mt-1 whitespace-pre-line line-clamp-3">
                                             {item.body}
