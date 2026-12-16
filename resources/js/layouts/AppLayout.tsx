@@ -63,12 +63,6 @@ const navGroups: NavGroup[] = [
         ],
     },
     {
-        title: 'Operational',
-        items: [
-            { label: 'Eskalasi & SOP Gangguan', href: '/trouble-directory', icon: AlertCircle },
-        ],
-    },
-    {
         title: 'Client Management',
         items: [
             { label: 'Data Reseller', href: '/data-reseller', icon: Users },
@@ -110,6 +104,12 @@ const navGroups: NavGroup[] = [
             { label: 'Invoice Penjualan', href: '/invoice-pembelian', icon: FileText },
             { label: 'Kwitansi', href: '/kwitansi', icon: CheckCircle2 },
             { label: 'Order Barang', href: '/order-barang', icon: HardDrive },
+        ],
+    },
+    {
+        title: 'Operational',
+        items: [
+            { label: 'Eskalasi & SOP Gangguan', href: '/trouble-directory', icon: AlertCircle },
         ],
     },
     {
