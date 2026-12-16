@@ -8,7 +8,6 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Marcelodelgado\Announcements\Traits\HasAnnouncements;
 use Spatie\Permission\Traits\HasRoles;
 
 #[Fillable(['name', 'email', 'avatar', 'password', 'is_active', 'department', 'phone', 'last_login_at'])]
@@ -16,7 +15,7 @@ use Spatie\Permission\Traits\HasRoles;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable, HasRoles, HasAnnouncements;
+    use HasFactory, Notifiable, HasRoles;
 
     protected function casts(): array
     {

@@ -51,11 +51,5 @@ class AppServiceProvider extends ServiceProvider
         });
 
         \App\Models\PurchaseOrder::observe(\App\Observers\PurchaseOrderObserver::class);
-
-        // if (class_exists(\Filament\Support\Facades\FilamentAsset::class)) {
-        //     \Filament\Support\Facades\FilamentAsset::register([
-        //         \Filament\Support\Assets\Css::make('filament-scrollbar')->relativePublicPath('css/filament-scrollbar.css'),
-        //     ], 'app');
-        // }
     }
 }

@@ -2,12 +2,7 @@
 
 namespace App\Enums\Operational;
 
-use Filament\Support\Contracts\HasColor;
-use Filament\Support\Contracts\HasDescription;
-use Filament\Support\Contracts\HasIcon;
-use Filament\Support\Contracts\HasLabel;
-
-enum TroubleCategory: string implements HasColor, HasDescription, HasIcon, HasLabel
+enum TroubleCategory: string
 {
     case IpTransit = 'IP_TRANSIT';
     case Iplc = 'IPLC';
