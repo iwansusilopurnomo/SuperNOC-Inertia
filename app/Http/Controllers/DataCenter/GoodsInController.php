@@ -33,6 +33,7 @@ class GoodsInController extends Controller
                     ->orWhere('jenis_perangkat', 'like', "%{$search}%")
                     ->orWhere('tipe_perangkat', 'like', "%{$search}%")
                     ->orWhere('sn_perangkat', 'like', "%{$search}%")
+                    ->orWhere('items', 'like', "%{$search}%")
                     ->orWhere('dc_perangkat', 'like', "%{$search}%")
                     ->orWhere('status_perangkat', 'like', "%{$search}%")
                     ->orWhere('deskripsi_perangkat', 'like', "%{$search}%");
@@ -127,12 +128,14 @@ class GoodsInController extends Controller
 
     private function validatePayload(Request $request): array
     {
-        return $request->validate([
+        $validated = $request->validate([
             'nama_pelanggan' => ['required', 'string', 'max:255'],
-            'vendor_perangkat' => ['required', 'string', 'max:255'],
-            'jenis_perangkat' => ['required', 'in:Router,Switch,Server'],
-            'tipe_perangkat' => ['required', 'string', 'max:255'],
-            'sn_perangkat' => ['required', 'string', 'max:255'],
+            'items' => ['required', 'array', 'min:1'],
+            'items.*.vendor_perangkat' => ['required', 'string', 'max:255'],
+            'items.*.jenis_perangkat' => ['required', 'in:Router,Switch,Server'],
+            'items.*.tipe_perangkat' => ['required', 'string', 'max:255'],
+            'items.*.sn_perangkat' => ['required', 'string', 'max:255'],
+            'items.*.jumlah' => ['nullable', 'integer', 'min:1'],
             'tanggal_perangkat' => ['required', 'date'],
             'dc_perangkat' => ['required', 'in:IDC-3D,Cyber APJII,Equinix'],
             'rack_perangkat' => ['required', 'array', 'min:1'],
@@ -143,5 +146,32 @@ class GoodsInController extends Controller
             'status_perangkat' => ['required', 'in:Pending,Disetujui,Selesai,Dismantle'],
             'deskripsi_perangkat' => ['nullable', 'string'],
         ]);
+
+        $normalizedItems = collect($validated['items'])->map(fn ($item) => [
+            'vendor_perangkat' => trim((string) $item['vendor_perangkat']),
+            'jenis_perangkat' => trim((string) $item['jenis_perangkat']),
+            'tipe_perangkat' => trim((string) $item['tipe_perangkat']),
+            'sn_perangkat' => trim((string) $item['sn_perangkat']),
+            'jumlah' => max(1, (int) ($item['jumlah'] ?? 1)),
+        ])->values()->all();
+
+        $first = $normalizedItems[0];
+
+        return [
+            'nama_pelanggan' => $validated['nama_pelanggan'],
+            'vendor_perangkat' => $first['vendor_perangkat'],
+            'jenis_perangkat' => $first['jenis_perangkat'],
+            'tipe_perangkat' => $first['tipe_perangkat'],
+            'sn_perangkat' => $first['sn_perangkat'],
+            'items' => $normalizedItems,
+            'tanggal_perangkat' => $validated['tanggal_perangkat'],
+            'dc_perangkat' => $validated['dc_perangkat'],
+            'rack_perangkat' => $validated['rack_perangkat'],
+            'sfp_perangkat' => $validated['sfp_perangkat'],
+            'pc_perangkat' => $validated['pc_perangkat'],
+            'owner_perangkat' => $validated['owner_perangkat'],
+            'status_perangkat' => $validated['status_perangkat'],
+            'deskripsi_perangkat' => $validated['deskripsi_perangkat'] ?? null,
+        ];
     }
 }

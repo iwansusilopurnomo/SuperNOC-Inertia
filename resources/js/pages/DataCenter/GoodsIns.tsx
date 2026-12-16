@@ -20,6 +20,14 @@ import ResellerPicker from '@/components/ResellerPicker';
 import Select from '@/components/Select';
 import type { Paginated } from '@/types';
 
+interface GoodsInDeviceItem {
+    vendor_perangkat: string;
+    jenis_perangkat: string;
+    tipe_perangkat: string;
+    sn_perangkat: string;
+    jumlah: number;
+}
+
 interface GoodsInRow {
     id: number;
     nama_pelanggan: string;
@@ -27,6 +35,7 @@ interface GoodsInRow {
     jenis_perangkat: string;
     tipe_perangkat: string;
     sn_perangkat: string;
+    items?: GoodsInDeviceItem[] | null;
     tanggal_perangkat: string;
     dc_perangkat: string;
     rack_perangkat: string[] | null;
@@ -84,12 +93,17 @@ const STATUS_OPTIONS = [
     { value: 'Dismantle', label: 'Dismantle' },
 ];
 
-const emptyForm = () => ({
-    nama_pelanggan: '',
+const emptyDevice = (): GoodsInDeviceItem => ({
     vendor_perangkat: '',
     jenis_perangkat: 'Router',
     tipe_perangkat: '',
     sn_perangkat: '',
+    jumlah: 1,
+});
+
+const emptyForm = () => ({
+    nama_pelanggan: '',
+    items: [emptyDevice()] as GoodsInDeviceItem[],
     tanggal_perangkat: new Date().toISOString().slice(0, 10),
     dc_perangkat: 'IDC-3D',
     rack_perangkat: [] as string[],
@@ -99,6 +113,27 @@ const emptyForm = () => ({
     status_perangkat: 'Pending',
     deskripsi_perangkat: '',
 });
+
+const resolveRowItems = (row: GoodsInRow): GoodsInDeviceItem[] => {
+    if (Array.isArray(row.items) && row.items.length > 0) {
+        return row.items.map((it) => ({
+            vendor_perangkat: it.vendor_perangkat || '',
+            jenis_perangkat: it.jenis_perangkat || 'Router',
+            tipe_perangkat: it.tipe_perangkat || '',
+            sn_perangkat: it.sn_perangkat || '',
+            jumlah: Number(it.jumlah) || 1,
+        }));
+    }
+    return [
+        {
+            vendor_perangkat: row.vendor_perangkat || '',
+            jenis_perangkat: row.jenis_perangkat || 'Router',
+            tipe_perangkat: row.tipe_perangkat || '',
+            sn_perangkat: row.sn_perangkat || '',
+            jumlah: 1,
+        },
+    ];
+};
 
 const statusBadgeClass = (status: string) => {
     switch (status) {
@@ -180,10 +215,7 @@ export default function GoodsIns({ records, filters, filterOptions }: Props) {
         setEditing(row);
         form.setData({
             nama_pelanggan: row.nama_pelanggan || '',
-            vendor_perangkat: row.vendor_perangkat || '',
-            jenis_perangkat: row.jenis_perangkat || 'Router',
-            tipe_perangkat: row.tipe_perangkat || '',
-            sn_perangkat: row.sn_perangkat || '',
+            items: resolveRowItems(row),
             tanggal_perangkat: row.tanggal_perangkat ? row.tanggal_perangkat.slice(0, 10) : '',
             dc_perangkat: row.dc_perangkat || 'IDC-3D',
             rack_perangkat: Array.isArray(row.rack_perangkat) ? row.rack_perangkat : [],
@@ -475,8 +507,13 @@ export default function GoodsIns({ records, filters, filterOptions }: Props) {
                                             <td className="px-3 py-3 text-center text-[#4b5563]">
                                                 {row.jenis_perangkat}
                                             </td>
-                                            <td className="px-3 py-3 text-center text-[#4b5563] max-w-[160px]">
+                                            <td className="px-3 py-3 text-center text-[#4b5563] max-w-[180px]">
                                                 <span className="block mx-auto truncate">{row.tipe_perangkat}</span>
+                                                {Array.isArray(row.items) && row.items.length > 1 && (
+                                                    <span className="mt-0.5 inline-flex rounded-full bg-[#2142e7]/10 text-[#2142e7] px-2 py-0.5 text-[10px] font-semibold">
+                                                        +{row.items.length - 1} perangkat lainnya
+                                                    </span>
+                                                )}
                                             </td>
                                             <td className="px-3 py-3 text-center font-mono text-[11px] text-[#374151]">
                                                 {row.sn_perangkat}
@@ -614,11 +651,11 @@ export default function GoodsIns({ records, filters, filterOptions }: Props) {
                     <div className="rounded-[14px] border border-[#e5e7eb] bg-[#f9fafb]/60 p-4 space-y-4">
                         <div className="flex items-center gap-2 text-xs font-semibold text-[#111827]">
                             <Server className="h-4 w-4 text-[#2142e7]" />
-                            <span>Informasi Perangkat & Lokasi Rack</span>
+                            <span>Pelanggan, Tanggal &amp; Lokasi Rack</span>
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-                            <div>
+                            <div className="md:col-span-2">
                                 <label className="block text-xs font-medium text-[#374151] mb-1">Nama Pelanggan *</label>
                                 <ResellerPicker
                                     value={form.data.nama_pelanggan}
@@ -627,52 +664,6 @@ export default function GoodsIns({ records, filters, filterOptions }: Props) {
                                 {form.errors.nama_pelanggan && (
                                     <p className="mt-1 text-[11px] text-rose-600">{form.errors.nama_pelanggan}</p>
                                 )}
-                            </div>
-
-                            <div>
-                                <label className="block text-xs font-medium text-[#374151] mb-1">Vendor Perangkat *</label>
-                                <input
-                                    type="text"
-                                    required
-                                    value={form.data.vendor_perangkat}
-                                    onChange={(e) => form.setData('vendor_perangkat', e.target.value)}
-                                    placeholder="Masukkan nama vendor perangkat"
-                                    className="h-10 w-full rounded-[12px] border border-[#e5e7eb] bg-white px-3 text-xs text-[#111827] outline-none focus:border-[#2142e7]"
-                                />
-                            </div>
-
-                            <div>
-                                <label className="block text-xs font-medium text-[#374151] mb-1">Jenis Perangkat *</label>
-                                <Select
-                                    searchable={false}
-                                    value={form.data.jenis_perangkat}
-                                    onChange={(v) => form.setData('jenis_perangkat', v)}
-                                    options={JENIS_OPTIONS}
-                                />
-                            </div>
-
-                            <div>
-                                <label className="block text-xs font-medium text-[#374151] mb-1">Tipe Perangkat *</label>
-                                <input
-                                    type="text"
-                                    required
-                                    value={form.data.tipe_perangkat}
-                                    onChange={(e) => form.setData('tipe_perangkat', e.target.value)}
-                                    placeholder="Masukkan tipe atau model perangkat"
-                                    className="h-10 w-full rounded-[12px] border border-[#e5e7eb] bg-white px-3 text-xs text-[#111827] outline-none focus:border-[#2142e7]"
-                                />
-                            </div>
-
-                            <div>
-                                <label className="block text-xs font-medium text-[#374151] mb-1">Serial Number *</label>
-                                <input
-                                    type="text"
-                                    required
-                                    value={form.data.sn_perangkat}
-                                    onChange={(e) => form.setData('sn_perangkat', e.target.value)}
-                                    placeholder="Masukkan serial number perangkat"
-                                    className="h-10 w-full rounded-[12px] border border-[#e5e7eb] bg-white px-3 font-mono text-xs text-[#111827] outline-none focus:border-[#2142e7]"
-                                />
                             </div>
 
                             <div>
@@ -724,6 +715,132 @@ export default function GoodsIns({ records, filters, filterOptions }: Props) {
                                     <p className="mt-1 text-[11px] text-rose-600">{form.errors.rack_perangkat}</p>
                                 )}
                             </div>
+                        </div>
+                    </div>
+
+                    {/* Daftar Perangkat Repeater */}
+                    <div className="rounded-[14px] border border-[#e5e7eb] bg-[#f9fafb]/60 p-4 space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 text-xs font-semibold text-[#111827]">
+                                <Server className="h-4 w-4 text-[#2142e7]" />
+                                <span>Daftar Perangkat Masuk ({form.data.items.length} item)</span>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => form.setData('items', [...form.data.items, emptyDevice()])}
+                                className="arcade-btn-ghost h-8 px-2.5 text-[11px] inline-flex items-center gap-1"
+                            >
+                                <Plus className="h-3.5 w-3.5" />
+                                Tambah Perangkat
+                            </button>
+                        </div>
+
+                        <div className="space-y-3">
+                            {form.data.items.map((item, idx) => (
+                                <div key={idx} className="rounded-[12px] border border-[#e5e7eb] bg-white p-3 space-y-2.5">
+                                    <div className="flex items-center justify-between">
+                                        <span className="text-[11px] font-semibold text-[#70747d]">
+                                            Perangkat #{idx + 1}
+                                        </span>
+                                        {form.data.items.length > 1 && (
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    form.setData(
+                                                        'items',
+                                                        form.data.items.filter((_, i) => i !== idx)
+                                                    )
+                                                }
+                                                className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-600 hover:underline"
+                                            >
+                                                <Trash2 className="h-3 w-3" />
+                                                Hapus
+                                            </button>
+                                        )}
+                                    </div>
+
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5">
+                                        <div className="lg:col-span-3">
+                                            <label className="block text-[11px] font-medium text-[#374151] mb-1">Vendor *</label>
+                                            <input
+                                                type="text"
+                                                required
+                                                value={item.vendor_perangkat}
+                                                onChange={(e) => {
+                                                    const copy = [...form.data.items];
+                                                    copy[idx] = { ...copy[idx], vendor_perangkat: e.target.value };
+                                                    form.setData('items', copy);
+                                                }}
+                                                placeholder="Juniper, Mikrotik..."
+                                                className="h-9 w-full rounded-[10px] border border-[#e5e7eb] bg-white px-3 text-xs text-[#111827] outline-none focus:border-[#2142e7]"
+                                            />
+                                        </div>
+
+                                        <div className="lg:col-span-2">
+                                            <label className="block text-[11px] font-medium text-[#374151] mb-1">Jenis *</label>
+                                            <Select
+                                                size="sm"
+                                                searchable={false}
+                                                value={item.jenis_perangkat}
+                                                onChange={(v) => {
+                                                    const copy = [...form.data.items];
+                                                    copy[idx] = { ...copy[idx], jenis_perangkat: v };
+                                                    form.setData('items', copy);
+                                                }}
+                                                options={JENIS_OPTIONS}
+                                            />
+                                        </div>
+
+                                        <div className="lg:col-span-3">
+                                            <label className="block text-[11px] font-medium text-[#374151] mb-1">Tipe / Seri *</label>
+                                            <input
+                                                type="text"
+                                                required
+                                                value={item.tipe_perangkat}
+                                                onChange={(e) => {
+                                                    const copy = [...form.data.items];
+                                                    copy[idx] = { ...copy[idx], tipe_perangkat: e.target.value };
+                                                    form.setData('items', copy);
+                                                }}
+                                                placeholder="Model / seri"
+                                                className="h-9 w-full rounded-[10px] border border-[#e5e7eb] bg-white px-3 text-xs text-[#111827] outline-none focus:border-[#2142e7]"
+                                            />
+                                        </div>
+
+                                        <div className="lg:col-span-3">
+                                            <label className="block text-[11px] font-medium text-[#374151] mb-1">Serial Number *</label>
+                                            <input
+                                                type="text"
+                                                required
+                                                value={item.sn_perangkat}
+                                                onChange={(e) => {
+                                                    const copy = [...form.data.items];
+                                                    copy[idx] = { ...copy[idx], sn_perangkat: e.target.value };
+                                                    form.setData('items', copy);
+                                                }}
+                                                placeholder="SN perangkat"
+                                                className="h-9 w-full rounded-[10px] border border-[#e5e7eb] bg-white px-3 font-mono text-xs text-[#111827] outline-none focus:border-[#2142e7]"
+                                            />
+                                        </div>
+
+                                        <div className="lg:col-span-1">
+                                            <label className="block text-[11px] font-medium text-[#374151] mb-1">Qty *</label>
+                                            <input
+                                                type="number"
+                                                min={1}
+                                                required
+                                                value={item.jumlah}
+                                                onChange={(e) => {
+                                                    const copy = [...form.data.items];
+                                                    copy[idx] = { ...copy[idx], jumlah: Math.max(1, Number(e.target.value) || 1) };
+                                                    form.setData('items', copy);
+                                                }}
+                                                className="h-9 w-full rounded-[10px] border border-[#e5e7eb] bg-white px-2 text-center font-mono text-xs text-[#111827] outline-none focus:border-[#2142e7]"
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
                         </div>
                     </div>
 
@@ -869,6 +986,36 @@ export default function GoodsIns({ records, filters, filterOptions }: Props) {
                                 <div className="text-[11px] text-[#70747d]">Serial Number</div>
                                 <div className="mt-1 font-mono text-[11px] font-semibold text-[#111827] truncate">{viewing.sn_perangkat}</div>
                             </div>
+                        </div>
+
+                        <div className="rounded-[14px] border border-[#e5e7eb] bg-white overflow-hidden">
+                            <div className="px-4 py-2.5 bg-[#f9fafb] border-b border-[#e5e7eb] text-xs font-semibold text-[#111827]">
+                                Daftar Perangkat ({resolveRowItems(viewing).length} item)
+                            </div>
+                            <table className="w-full text-xs">
+                                <thead className="bg-[#f9fafb]/60 border-b border-[#e5e7eb] text-[#4b5563]">
+                                    <tr>
+                                        <th className="px-3 py-2 text-center font-semibold">No</th>
+                                        <th className="px-3 py-2 text-center font-semibold">Jenis &amp; Vendor</th>
+                                        <th className="px-3 py-2 text-center font-semibold">Tipe / Seri</th>
+                                        <th className="px-3 py-2 text-center font-semibold">Serial Number</th>
+                                        <th className="px-3 py-2 text-center font-semibold">Qty</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-[#e5e7eb]">
+                                    {resolveRowItems(viewing).map((it, idx) => (
+                                        <tr key={idx}>
+                                            <td className="px-3 py-2 text-center text-[#70747d]">{idx + 1}</td>
+                                            <td className="px-3 py-2 text-center font-medium text-[#111827]">
+                                                {it.jenis_perangkat} {it.vendor_perangkat}
+                                            </td>
+                                            <td className="px-3 py-2 text-center text-[#4b5563]">{it.tipe_perangkat}</td>
+                                            <td className="px-3 py-2 text-center font-mono text-[11px] text-[#374151]">{it.sn_perangkat}</td>
+                                            <td className="px-3 py-2 text-center font-mono font-semibold text-[#111827]">{it.jumlah}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
                         </div>
 
                         <div className="rounded-[14px] border border-[#e5e7eb] bg-white overflow-hidden">

@@ -8,6 +8,7 @@ class GoodsIn extends Model
 {
     protected $casts = [
         'rack_perangkat' => 'array',
+        'items' => 'array',
     ];
 
     protected $fillable = [
@@ -16,6 +17,7 @@ class GoodsIn extends Model
         'jenis_perangkat',
         'tipe_perangkat',
         'sn_perangkat',
+        'items',
         'tanggal_perangkat',
         'dc_perangkat',
         'rack_perangkat',

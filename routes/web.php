@@ -444,14 +444,22 @@ Route::get('/print-goods-in-gmdp/{record}', function (GoodsIn $record) {
     $tanggal_masuk = $record->tanggal_perangkat ? Carbon::parse($record->tanggal_perangkat)->translatedFormat('l, d F Y') : '-';
     $rack = is_array($record->rack_perangkat) ? implode(', ', $record->rack_perangkat) : ($record->rack_perangkat ?? '-');
 
-    $namaPerangkat = trim(($record->jenis_perangkat ?? '') . ' ' . ($record->vendor_perangkat ?? '')) ?: '-';
+    $rawItems = is_array($record->items) && count($record->items) > 0
+        ? $record->items
+        : [[
+            'jenis_perangkat' => $record->jenis_perangkat,
+            'vendor_perangkat' => $record->vendor_perangkat,
+            'tipe_perangkat' => $record->tipe_perangkat,
+            'sn_perangkat' => $record->sn_perangkat,
+            'jumlah' => 1,
+        ]];
 
-    $items = [[
-        'nama' => $namaPerangkat,
-        'seri' => $record->tipe_perangkat ?? '-',
-        'sn' => $record->sn_perangkat ?? '-',
-        'jumlah' => 1,
-    ]];
+    $items = collect($rawItems)->map(fn ($it) => [
+        'nama' => trim(($it['jenis_perangkat'] ?? '') . ' ' . ($it['vendor_perangkat'] ?? '')) ?: '-',
+        'seri' => $it['tipe_perangkat'] ?? '-',
+        'sn' => $it['sn_perangkat'] ?? '-',
+        'jumlah' => (int) ($it['jumlah'] ?? 1),
+    ])->values()->all();
 
     $companyCode = 'GMDP';
     $year = Carbon::now()->year;
@@ -488,14 +496,22 @@ Route::get('/print-goods-in-gmis/{record}', function (GoodsIn $record) {
     $tanggal_masuk = $record->tanggal_perangkat ? Carbon::parse($record->tanggal_perangkat)->translatedFormat('l, d F Y') : '-';
     $rack = is_array($record->rack_perangkat) ? implode(', ', $record->rack_perangkat) : ($record->rack_perangkat ?? '-');
 
-    $namaPerangkat = trim(($record->jenis_perangkat ?? '') . ' ' . ($record->vendor_perangkat ?? '')) ?: '-';
+    $rawItems = is_array($record->items) && count($record->items) > 0
+        ? $record->items
+        : [[
+            'jenis_perangkat' => $record->jenis_perangkat,
+            'vendor_perangkat' => $record->vendor_perangkat,
+            'tipe_perangkat' => $record->tipe_perangkat,
+            'sn_perangkat' => $record->sn_perangkat,
+            'jumlah' => 1,
+        ]];
 
-    $items = [[
-        'nama' => $namaPerangkat,
-        'seri' => $record->tipe_perangkat ?? '-',
-        'sn' => $record->sn_perangkat ?? '-',
-        'jumlah' => 1,
-    ]];
+    $items = collect($rawItems)->map(fn ($it) => [
+        'nama' => trim(($it['jenis_perangkat'] ?? '') . ' ' . ($it['vendor_perangkat'] ?? '')) ?: '-',
+        'seri' => $it['tipe_perangkat'] ?? '-',
+        'sn' => $it['sn_perangkat'] ?? '-',
+        'jumlah' => (int) ($it['jumlah'] ?? 1),
+    ])->values()->all();
 
     $companyCode = 'GMIS';
     $year = Carbon::now()->year;
