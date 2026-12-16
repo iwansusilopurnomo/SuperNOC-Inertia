@@ -24,6 +24,7 @@ use App\Http\Controllers\DataCenter\GoodsOutController;
 use App\Http\Controllers\DataCenter\KonfirmasiCrossConnectController;
 use App\Http\Controllers\DataInventory\DataBarangKeluarController;
 use App\Http\Controllers\DataInventory\DataInventoryController;
+use App\Http\Controllers\Operational\TroubleDirectoryController;
 use App\Http\Controllers\RequestList\InvoicePembelianController;
 use App\Http\Controllers\RequestList\KunjunganPerusahaanController;
 use App\Http\Controllers\RequestList\KwitansiController;
@@ -267,6 +268,16 @@ Route::middleware('auth')->group(function () {
     Route::post('/whatsapp-gateway/devices/{device}/logout', [WhatsappGatewayController::class, 'logoutDevice'])->name('whatsapp-gateway.devices.logout');
     Route::delete('/whatsapp-gateway/devices/{device}', [WhatsappGatewayController::class, 'destroyDevice'])->name('whatsapp-gateway.devices.destroy');
     Route::post('/whatsapp-gateway/send', [WhatsappGatewayController::class, 'sendMessage'])->name('whatsapp-gateway.send');
+
+    // Operational: Direktori Eskalasi & SOP Gangguan
+    Route::get('/trouble-directory', [TroubleDirectoryController::class, 'index'])->name('trouble-directory.index');
+    Route::post('/trouble-directory/companies', [TroubleDirectoryController::class, 'storeCompany'])->name('trouble-directory.companies.store');
+    Route::put('/trouble-directory/companies/{troubleCompany}', [TroubleDirectoryController::class, 'updateCompany'])->name('trouble-directory.companies.update');
+    Route::delete('/trouble-directory/companies/{troubleCompany}', [TroubleDirectoryController::class, 'destroyCompany'])->name('trouble-directory.companies.destroy');
+    Route::post('/trouble-directory/companies/{troubleCompany}/procedures', [TroubleDirectoryController::class, 'storeProcedure'])->name('trouble-directory.procedures.store');
+    Route::post('/trouble-directory/procedures/{troubleProcedure}', [TroubleDirectoryController::class, 'updateProcedure'])->name('trouble-directory.procedures.update-post');
+    Route::put('/trouble-directory/procedures/{troubleProcedure}', [TroubleDirectoryController::class, 'updateProcedure'])->name('trouble-directory.procedures.update');
+    Route::delete('/trouble-directory/procedures/{troubleProcedure}', [TroubleDirectoryController::class, 'destroyProcedure'])->name('trouble-directory.procedures.destroy');
 });
 
 

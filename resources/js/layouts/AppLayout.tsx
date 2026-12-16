@@ -63,6 +63,12 @@ const navGroups: NavGroup[] = [
         ],
     },
     {
+        title: 'Operational',
+        items: [
+            { label: 'Eskalasi & SOP Gangguan', href: '/trouble-directory', icon: AlertCircle },
+        ],
+    },
+    {
         title: 'Client Management',
         items: [
             { label: 'Data Reseller', href: '/data-reseller', icon: Users },
