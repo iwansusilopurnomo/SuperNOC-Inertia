@@ -645,7 +645,7 @@ Route::get('/print-goods-out-gmis/{record}', function (GoodsOut $record) {
 Route::get('/print-purchase-order/{record}', function (PurchaseOrder $record) {
     $displayId = $record->id + 62;
 
-    $tanggal = Carbon::now();
+    $tanggal = $record->created_at ? Carbon::parse($record->created_at) : Carbon::now();
     $bulan = str_pad($tanggal->month, 2, '0', STR_PAD_LEFT);
     $year = $tanggal->year;
 

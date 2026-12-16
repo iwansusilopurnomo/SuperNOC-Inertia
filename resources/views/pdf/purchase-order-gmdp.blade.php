@@ -191,9 +191,9 @@
     <table class="info-table">
         <tr>
             <td width="15%">PO Date</td>
-            <td width="40%">: {{ now()->format('d F Y') }}</td>
+            <td width="40%">: {{ ($po->created_at ?? now())->format('d F Y') }}</td>
             <td width="15%">PO No.</td>
-            <td width="30%">: {{ $displayId ?? $po->id }}/PO/GMDP/{{ now()->format('Y') }}</td>
+            <td width="30%">: {{ $displayId ?? $po->id }}/PO/GMDP/{{ ($po->created_at ?? now())->format('Y') }}</td>
         </tr>
         <tr>
             <td>PO To</td>
