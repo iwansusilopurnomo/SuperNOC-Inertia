@@ -1,5 +1,5 @@
 import { Head, router } from '@inertiajs/react';
-import { Eye, MessageSquare, Search, Trash2, X } from '@/components/icons';
+import { Eye, MessageSquare, Moon, Search, Send, Sun, Trash2, X } from '@/components/icons';
 import { useState } from 'react';
 import AppLayout from '@/layouts/AppLayout';
 import Modal from '@/components/Modal';
@@ -11,18 +11,38 @@ interface WaRow {
     id: number;
     created_at: string | null;
     event: string | null;
+    direction: 'outgoing' | 'incoming';
+    source: string;
+    greeting_type: 'pagi' | 'siang' | 'sore' | 'malam' | null;
     device_id: string | null;
+    device_name: string;
+    is_group: boolean;
     from: string | null;
     sender_name: string;
     body: string | null;
     payload: Record<string, unknown>;
 }
 
+interface DeviceOption {
+    value: string;
+    label: string;
+}
+
 interface Props {
     records: Paginated<WaRow>;
+    devices: DeviceOption[];
+    greetingStats: {
+        pagi: number;
+        siang: number;
+        sore: number;
+        malam: number;
+    };
     filters: {
         search: string;
         range: string;
+        direction: string;
+        greeting: string;
+        device: string;
         per_page: number;
     };
 }
@@ -40,7 +60,33 @@ const formatDateTime = (val?: string | null) => {
     });
 };
 
-export default function WhatsappMessages({ records, filters }: Props) {
+const GREETING_META: Record<
+    'pagi' | 'siang' | 'sore' | 'malam',
+    { label: string; badgeClass: string }
+> = {
+    pagi: {
+        label: 'Selamat Pagi',
+        badgeClass:
+            'bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30',
+    },
+    siang: {
+        label: 'Selamat Siang',
+        badgeClass:
+            'bg-sky-50 text-sky-700 border border-sky-200 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/30',
+    },
+    sore: {
+        label: 'Selamat Sore',
+        badgeClass:
+            'bg-orange-50 text-orange-700 border border-orange-200 dark:bg-orange-500/15 dark:text-orange-300 dark:border-orange-500/30',
+    },
+    malam: {
+        label: 'Selamat Malam',
+        badgeClass:
+            'bg-indigo-50 text-indigo-700 border border-indigo-200 dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-500/30',
+    },
+};
+
+export default function WhatsappMessages({ records, devices, greetingStats, filters }: Props) {
     const [search, setSearch] = useState(filters.search);
     const [selectedIds, setSelectedIds] = useState<number[]>([]);
     const [viewing, setViewing] = useState<WaRow | null>(null);
@@ -51,6 +97,9 @@ export default function WhatsappMessages({ records, filters }: Props) {
             {
                 search,
                 range: filters.range,
+                direction: filters.direction,
+                greeting: filters.greeting,
+                device: filters.device,
                 per_page: filters.per_page,
                 ...overrides,
             },
@@ -58,8 +107,16 @@ export default function WhatsappMessages({ records, filters }: Props) {
         );
     };
 
+    const toggleGreetingCard = (key: 'pagi' | 'siang' | 'sore' | 'malam') => {
+        if (filters.greeting === key && filters.direction === 'outgoing') {
+            applyFilters({ greeting: 'all', direction: 'all' });
+        } else {
+            applyFilters({ greeting: key, direction: 'outgoing' });
+        }
+    };
+
     const handleDelete = (row: WaRow) => {
-        if (!confirm(`Hapus pesan dari "${row.sender_name}"?`)) return;
+        if (!confirm(`Hapus pesan "${row.sender_name}"?`)) return;
         router.delete(`/whatsapp-messages/${row.id}`, { preserveScroll: true });
     };
 
@@ -73,21 +130,80 @@ export default function WhatsappMessages({ records, filters }: Props) {
         );
     };
 
+    const hasActiveFilters =
+        Boolean(filters.search) ||
+        filters.direction !== 'all' ||
+        filters.greeting !== 'all' ||
+        filters.device !== 'all';
+
     const allChecked = records.data.length > 0 && records.data.every((r) => selectedIds.includes(r.id));
 
     return (
         <AppLayout title="WhatsApp Messages">
-            <Head title="Daftar Pesan WhatsApp Masuk" />
+            <Head title="Log Pesan & Sapaan WhatsApp" />
 
             <div className="space-y-4">
+                {/* Page Header */}
+                <div>
+                    <h1 className="text-[22px] font-bold tracking-[-0.01em] text-[#111827] dark:text-white">
+                        WhatsApp Messages & Rekap Sapaan
+                    </h1>
+                    <p className="text-[13px] text-[#4b5563] dark:text-[#a1a1aa] mt-0.5">
+                        Mencatat otomatis seluruh pesan keluar (termasuk dari HP/WA device yang terhubung) & pesan masuk, lengkap dengan filter sapaan Selamat Pagi, Siang, Sore, dan Malam.
+                    </p>
+                </div>
+
+                {/* 4 Clickable Greeting KPI Cards */}
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+                    {(
+                        [
+                            { key: 'pagi', label: 'Selamat Pagi', count: greetingStats.pagi, icon: Sun },
+                            { key: 'siang', label: 'Selamat Siang', count: greetingStats.siang, icon: Sun },
+                            { key: 'sore', label: 'Selamat Sore', count: greetingStats.sore, icon: Sun },
+                            { key: 'malam', label: 'Selamat Malam', count: greetingStats.malam, icon: Moon },
+                        ] as const
+                    ).map((item) => {
+                        const Icon = item.icon;
+                        const active = filters.greeting === item.key && filters.direction === 'outgoing';
+                        return (
+                            <button
+                                key={item.key}
+                                type="button"
+                                onClick={() => toggleGreetingCard(item.key)}
+                                className={`text-left rounded-[14px] p-4 border transition ${
+                                    active
+                                        ? 'bg-[#2142e7]/5 border-[#2142e7] ring-1 ring-[#2142e7]/30 dark:bg-[#2142e7]/15 dark:border-[#2142e7]'
+                                        : 'bg-white border-[#e5e7eb] hover:border-[#2142e7]/40 dark:bg-[#111113] dark:border-white/10 dark:hover:border-white/25'
+                                }`}
+                            >
+                                <div className="flex items-center justify-between">
+                                    <span className="text-[12px] font-semibold text-[#4b5563] dark:text-[#a1a1aa]">
+                                        {item.label}
+                                    </span>
+                                    <Icon className={`h-4 w-4 ${active ? 'text-[#2142e7]' : 'text-[#70747d] dark:text-[#a1a1aa]'}`} />
+                                </div>
+                                <div className="mt-2 flex items-baseline gap-2">
+                                    <span className="text-[22px] font-bold text-[#111827] dark:text-white">
+                                        {item.count.toLocaleString('id-ID')}
+                                    </span>
+                                    <span className="text-[11px] text-[#70747d] dark:text-[#a1a1aa]">
+                                        pesan terkirim
+                                    </span>
+                                </div>
+                            </button>
+                        );
+                    })}
+                </div>
+
+                {/* Table Card */}
                 <div className="arcade-card">
                     <div className="px-5 py-4 rounded-t-[16px] border-b border-[#e5e7eb] flex flex-wrap items-center justify-between gap-3">
                         <div>
                             <h2 className="text-[15px] font-semibold text-[#111827]">
-                                Daftar Pesan WhatsApp Masuk
+                                Daftar Pesan WhatsApp
                             </h2>
                             <p className="mt-0.5 text-xs text-[#70747d]">
-                                Semua pesan masuk dari webhook GoWA yang tercatat otomatis oleh sistem.
+                                Klik kartu sapaan di atas atau gunakan filter di bawah untuk query pesan berdasarkan kata kunci sapaan & device.
                             </p>
                         </div>
 
@@ -117,7 +233,7 @@ export default function WhatsappMessages({ records, filters }: Props) {
                                     type="text"
                                     value={search}
                                     onChange={(e) => setSearch(e.target.value)}
-                                    placeholder="Cari pengirim, event, isi pesan..."
+                                    placeholder="Cari nomor, grup, device, isi pesan..."
                                     className="h-9 w-full rounded-[10px] border border-[#e5e7eb] bg-white pl-9 pr-3 text-xs text-[#111827] placeholder:text-[#70747d] outline-none focus:border-[#2142e7]"
                                 />
                             </div>
@@ -126,8 +242,51 @@ export default function WhatsappMessages({ records, filters }: Props) {
                             </button>
                         </form>
 
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                            <div className="w-[145px]">
+                                <Select
+                                    size="sm"
+                                    searchable={false}
+                                    value={filters.direction}
+                                    onChange={(v) => applyFilters({ direction: v })}
+                                    options={[
+                                        { value: 'all', label: 'Semua Arah' },
+                                        { value: 'outgoing', label: 'Dikirim (Keluar)' },
+                                        { value: 'incoming', label: 'Diterima (Masuk)' },
+                                    ]}
+                                />
+                            </div>
                             <div className="w-[160px]">
+                                <Select
+                                    size="sm"
+                                    searchable={false}
+                                    value={filters.greeting}
+                                    onChange={(v) => applyFilters({ greeting: v })}
+                                    options={[
+                                        { value: 'all', label: 'Semua Pesan' },
+                                        { value: 'any', label: 'Semua Sapaan' },
+                                        { value: 'pagi', label: 'Selamat Pagi' },
+                                        { value: 'siang', label: 'Selamat Siang' },
+                                        { value: 'sore', label: 'Selamat Sore' },
+                                        { value: 'malam', label: 'Selamat Malam' },
+                                    ]}
+                                />
+                            </div>
+                            {devices.length > 0 && (
+                                <div className="w-[165px]">
+                                    <Select
+                                        size="sm"
+                                        searchable={false}
+                                        value={filters.device}
+                                        onChange={(v) => applyFilters({ device: v })}
+                                        options={[
+                                            { value: 'all', label: 'Semua Device' },
+                                            ...devices,
+                                        ]}
+                                    />
+                                </div>
+                            )}
+                            <div className="w-[150px]">
                                 <Select
                                     size="sm"
                                     align="right"
@@ -135,18 +294,24 @@ export default function WhatsappMessages({ records, filters }: Props) {
                                     value={filters.range}
                                     onChange={(v) => applyFilters({ range: v })}
                                     options={[
+                                        { value: 'today', label: 'Hari Ini' },
                                         { value: '3d', label: '3 Hari Terakhir' },
                                         { value: '30d', label: '30 Hari Terakhir' },
                                         { value: 'all', label: 'Semua Waktu' },
                                     ]}
                                 />
                             </div>
-                            {filters.search && (
+                            {hasActiveFilters && (
                                 <button
                                     type="button"
                                     onClick={() => {
                                         setSearch('');
-                                        applyFilters({ search: '' });
+                                        applyFilters({
+                                            search: '',
+                                            direction: 'all',
+                                            greeting: 'all',
+                                            device: 'all',
+                                        });
                                     }}
                                     className="arcade-btn-ghost h-9 px-3 rounded-[10px] text-xs text-rose-600 inline-flex items-center gap-1"
                                 >
@@ -171,10 +336,10 @@ export default function WhatsappMessages({ records, filters }: Props) {
                                             className="rounded border-[#d9dadc] text-[#2142e7]"
                                         />
                                     </th>
-                                    <th className="px-3 py-3 text-center font-semibold">Diterima</th>
-                                    <th className="px-3 py-3 text-center font-semibold">Event</th>
-                                    <th className="px-3 py-3 text-center font-semibold">Device ID</th>
-                                    <th className="px-3 py-3 text-center font-semibold">Dari</th>
+                                    <th className="px-3 py-3 text-center font-semibold">Waktu</th>
+                                    <th className="px-3 py-3 text-center font-semibold">Arah & Sapaan</th>
+                                    <th className="px-3 py-3 text-center font-semibold">Device</th>
+                                    <th className="px-3 py-3 text-center font-semibold">Tujuan / Pengirim</th>
                                     <th className="px-3 py-3 text-center font-semibold">Pesan</th>
                                     <th className="px-4 py-3 text-center font-semibold">Aksi</th>
                                 </tr>
@@ -184,7 +349,7 @@ export default function WhatsappMessages({ records, filters }: Props) {
                                     <tr>
                                         <td colSpan={7} className="px-4 py-12 text-center text-[#70747d]">
                                             <MessageSquare className="h-6 w-6 mx-auto mb-2 opacity-50" />
-                                            Belum ada pesan WhatsApp masuk pada rentang waktu ini.
+                                            Belum ada pesan WhatsApp yang cocok dengan filter ini.
                                         </td>
                                     </tr>
                                 ) : (
@@ -208,17 +373,38 @@ export default function WhatsappMessages({ records, filters }: Props) {
                                                 {formatDateTime(row.created_at)}
                                             </td>
                                             <td className="px-3 py-3 text-center">
-                                                <span className="inline-flex rounded-full bg-[#2142e7]/10 text-[#2142e7] px-2.5 py-0.5 text-[10px] font-semibold">
-                                                    {row.event || '-'}
+                                                <div className="inline-flex flex-wrap items-center justify-center gap-1">
+                                                    {row.direction === 'outgoing' ? (
+                                                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 text-[10px] font-semibold dark:bg-emerald-500/15 dark:text-emerald-400 dark:border-emerald-500/30">
+                                                            <Send className="h-2.5 w-2.5" />
+                                                            {row.source === 'device' ? 'Keluar (HP)' : 'Keluar (Web)'}
+                                                        </span>
+                                                    ) : (
+                                                        <span className="inline-flex rounded-full bg-[#2142e7]/10 text-[#2142e7] px-2 py-0.5 text-[10px] font-semibold">
+                                                            Masuk
+                                                        </span>
+                                                    )}
+                                                    {row.greeting_type && (
+                                                        <span
+                                                            className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ${GREETING_META[row.greeting_type].badgeClass}`}
+                                                        >
+                                                            {GREETING_META[row.greeting_type].label}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            </td>
+                                            <td className="px-3 py-3 text-center text-[11px] text-[#4b5563] max-w-[140px]">
+                                                <span className="block mx-auto truncate font-medium">
+                                                    {row.device_name || '-'}
                                                 </span>
                                             </td>
-                                            <td className="px-3 py-3 text-center font-mono text-[11px] text-[#4b5563] max-w-[150px]">
-                                                <span className="block mx-auto truncate">{row.device_id || '-'}</span>
+                                            <td className="px-3 py-3 text-center font-medium text-[#111827] max-w-[180px]">
+                                                <div className="truncate">{row.sender_name}</div>
+                                                {row.is_group && (
+                                                    <span className="text-[10px] text-[#70747d]">Grup WhatsApp</span>
+                                                )}
                                             </td>
-                                            <td className="px-3 py-3 text-center font-medium text-[#111827]">
-                                                {row.sender_name}
-                                            </td>
-                                            <td className="px-3 py-3 text-center text-[#4b5563] max-w-[260px]">
+                                            <td className="px-3 py-3 text-center text-[#4b5563] max-w-[280px]">
                                                 <span className="block mx-auto truncate">{row.body || '-'}</span>
                                             </td>
                                             <td className="px-4 py-3 text-center">

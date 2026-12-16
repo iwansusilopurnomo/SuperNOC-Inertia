@@ -47,6 +47,32 @@ app.use((req, res, next) => {
  * }
  */
 const sessions = new Map();
+const sentByApiMessageIds = new Set();
+const groupNameCache = new Map();
+
+function rememberApiMessageId(id) {
+    if (!id) return;
+    sentByApiMessageIds.add(id);
+    if (sentByApiMessageIds.size > 2000) {
+        const first = sentByApiMessageIds.values().next().value;
+        if (first) sentByApiMessageIds.delete(first);
+    }
+}
+
+async function resolveChatName(sock, remoteJid) {
+    if (!remoteJid || !remoteJid.endsWith('@g.us')) return null;
+    if (groupNameCache.has(remoteJid)) return groupNameCache.get(remoteJid);
+    try {
+        const meta = await sock.groupMetadata(remoteJid);
+        const subject = meta?.subject || null;
+        if (subject) {
+            groupNameCache.set(remoteJid, subject);
+        }
+        return subject;
+    } catch {
+        return null;
+    }
+}
 
 function sanitizeSessionId(raw) {
     return String(raw || '')
@@ -262,9 +288,9 @@ async function startSession(sessionId, options = {}) {
     sock.ev.on('messages.upsert', async ({ messages, type }) => {
         if (type !== 'notify') return;
         for (const msg of messages) {
-            if (!msg.message || msg.key.fromMe) continue;
+            if (!msg.message) continue;
             const remoteJid = msg.key.remoteJid || '';
-            if (remoteJid === 'status@broadcast') continue;
+            if (!remoteJid || remoteJid === 'status@broadcast') continue;
 
             const body =
                 msg.message.conversation ||
@@ -276,17 +302,46 @@ async function startSession(sessionId, options = {}) {
 
             if (!body.trim()) continue;
 
+            const msgId = msg.key.id || null;
+            const isGroup = remoteJid.endsWith('@g.us');
+            const chatName = isGroup ? await resolveChatName(sock, remoteJid) : null;
+            const timestamp = msg.messageTimestamp ? Number(msg.messageTimestamp) : Math.floor(Date.now() / 1000);
+
+            if (msg.key.fromMe) {
+                // Skip echo of messages already sent via POST /send API
+                if (msgId && sentByApiMessageIds.has(msgId)) {
+                    sentByApiMessageIds.delete(msgId);
+                    continue;
+                }
+
+                await notifyLaravelWebhook({
+                    event: 'message.outgoing',
+                    session_id: cleanId,
+                    message_id: msgId,
+                    to: isGroup ? remoteJid : (extractPhoneFromJid(remoteJid) || remoteJid),
+                    chat_jid: remoteJid,
+                    chat_name: chatName,
+                    is_group: isGroup,
+                    device_phone: entry.phone,
+                    body: body.trim(),
+                    timestamp,
+                });
+                continue;
+            }
+
             const senderJid = msg.key.participant || remoteJid;
             await notifyLaravelWebhook({
                 event: 'message.incoming',
                 session_id: cleanId,
-                message_id: msg.key.id || null,
+                message_id: msgId,
                 from: extractPhoneFromJid(senderJid) || senderJid,
                 from_jid: senderJid,
                 chat_jid: remoteJid,
+                chat_name: chatName,
+                is_group: isGroup,
                 push_name: msg.pushName || null,
                 body: body.trim(),
-                timestamp: msg.messageTimestamp ? Number(msg.messageTimestamp) : Math.floor(Date.now() / 1000),
+                timestamp,
             });
         }
     });
@@ -471,7 +526,9 @@ app.post('/send', async (req, res) => {
     for (const jid of targets) {
         try {
             const sent = await entry.sock.sendMessage(jid, { text: message });
-            results.push({ to: jid, ok: true, message_id: sent?.key?.id || null });
+            const sentId = sent?.key?.id || null;
+            rememberApiMessageId(sentId);
+            results.push({ to: jid, ok: true, message_id: sentId });
         } catch (err) {
             allOk = false;
             results.push({ to: jid, ok: false, error: String(err?.message || err) });

@@ -172,6 +172,27 @@ class WhatsappGatewayService
     }
 
     /**
+     * Detect Indonesian time-of-day greeting in message body.
+     */
+    public static function detectGreeting(string $body): ?string
+    {
+        $lower = mb_strtolower($body, 'UTF-8');
+        if (str_contains($lower, 'selamat pagi')) {
+            return 'pagi';
+        }
+        if (str_contains($lower, 'selamat siang')) {
+            return 'siang';
+        }
+        if (str_contains($lower, 'selamat sore')) {
+            return 'sore';
+        }
+        if (str_contains($lower, 'selamat malam')) {
+            return 'malam';
+        }
+        return null;
+    }
+
+    /**
      * Send WhatsApp text message through a connected device in this web app's WA Gateway.
      */
     public static function sendText(string $to, string $message, ?string $sessionId = null, ?string $sentBy = null): bool
@@ -210,13 +231,23 @@ class WhatsappGatewayService
                     ? WhatsappDevice::where('session_id', $usedSession)->first()
                     : null;
 
-                foreach (array_filter(array_map('trim', explode(',', $to))) as $target) {
+                $results = (array) $res->json('results', []);
+                $greetingType = self::detectGreeting($message);
+                $targets = array_values(array_filter(array_map('trim', explode(',', $to))));
+
+                foreach ($targets as $idx => $target) {
+                    $msgId = $results[$idx]['message_id'] ?? null;
                     WhatsappMessage::create([
+                        'event' => 'message.outgoing',
+                        'device_id' => $usedSession,
                         'from' => $target,
                         'body' => $message,
                         'payload' => [
                             'direction' => 'outgoing',
+                            'source' => 'web',
                             'status' => 'sent',
+                            'greeting_type' => $greetingType,
+                            'message_id' => $msgId,
                             'session_id' => $usedSession,
                             'device_name' => $device?->name,
                             'device_phone' => $devicePhone ?? $device?->phone,

@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\WhatsappDevice;
 use App\Models\WhatsappMessage;
+use App\Services\WhatsappGatewayService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,53 +17,83 @@ class WhatsappMessageController extends Controller
     public function index(Request $request): Response
     {
         $search = trim((string) $request->input('search', ''));
-        $range = (string) $request->input('range', '3d');
+        $range = (string) $request->input('range', '30d');
+        $direction = (string) $request->input('direction', 'all');
+        $greeting = (string) $request->input('greeting', 'all');
+        $device = trim((string) $request->input('device', 'all'));
         $perPage = (int) $request->input('per_page', 10);
+
         if (! in_array($perPage, [10, 25, 50, 100], true)) {
             $perPage = 10;
         }
+        if (! in_array($direction, ['all', 'outgoing', 'incoming'], true)) {
+            $direction = 'all';
+        }
+        if (! in_array($greeting, ['all', 'any', 'pagi', 'siang', 'sore', 'malam'], true)) {
+            $greeting = 'all';
+        }
 
-        $query = WhatsappMessage::query()
-            ->whereRaw("coalesce(lower(json_extract(coalesce(payload, json('{}')), '$.direction')),'incoming') = 'incoming'")
-            ->where(function (Builder $q) {
-                $q->whereNull('device_id')
-                    ->orWhere(function (Builder $sub) {
-                        $sub->where('device_id', 'not like', '%@g.us')
-                            ->where('device_id', 'not like', '%status@broadcast%');
-                    });
-            })
+        $baseQuery = WhatsappMessage::query()
             ->where(function (Builder $q) {
                 $q->whereNull('from')
-                    ->orWhere(function (Builder $sub) {
-                        $sub->where('from', 'not like', '%@g.us')
-                            ->where('from', 'not like', '%status@broadcast%');
-                    });
-            })
-            ->where(function (Builder $q) {
-                $q->whereNull('device_id')
-                    ->orWhereNull('from')
-                    ->orWhereColumn('device_id', '!=', 'from');
-            })
-            ->where(function (Builder $q) {
-                $botNumber = explode(':', (string) env('GOWA_DEVICE_ID', ''))[0];
-                $botNumber = str_replace(['@s.whatsapp.net', '@lid'], '', $botNumber);
-                if (filled($botNumber)) {
-                    $q->where('from', '!=', $botNumber);
-                }
+                    ->orWhere('from', 'not like', '%status@broadcast%');
             });
 
-        if ($range === '3d') {
-            $query->whereBetween('created_at', [now()->utc()->subDays(3)->startOfDay(), now()->utc()->endOfDay()]);
+        if ($range === 'today') {
+            $baseQuery->whereDate('created_at', today());
+        } elseif ($range === '3d') {
+            $baseQuery->whereBetween('created_at', [now()->subDays(3)->startOfDay(), now()->endOfDay()]);
         } elseif ($range === '30d') {
-            $query->whereBetween('created_at', [now()->utc()->subDays(30)->startOfDay(), now()->utc()->endOfDay()]);
+            $baseQuery->whereBetween('created_at', [now()->subDays(30)->startOfDay(), now()->endOfDay()]);
+        }
+
+        if ($device !== '' && $device !== 'all') {
+            $baseQuery->where(function (Builder $q) use ($device) {
+                $q->where('device_id', $device)
+                    ->orWhere('payload->session_id', $device);
+            });
+        }
+
+        // Compute greeting KPI counts for outgoing messages (respecting range & device filter)
+        $outgoingBase = (clone $baseQuery)->where('payload->direction', 'outgoing');
+        $greetingStats = [
+            'pagi' => (clone $outgoingBase)->whereRaw('LOWER(body) LIKE ?', ['%selamat pagi%'])->count(),
+            'siang' => (clone $outgoingBase)->whereRaw('LOWER(body) LIKE ?', ['%selamat siang%'])->count(),
+            'sore' => (clone $outgoingBase)->whereRaw('LOWER(body) LIKE ?', ['%selamat sore%'])->count(),
+            'malam' => (clone $outgoingBase)->whereRaw('LOWER(body) LIKE ?', ['%selamat malam%'])->count(),
+        ];
+
+        $query = clone $baseQuery;
+
+        if ($direction === 'outgoing') {
+            $query->where('payload->direction', 'outgoing');
+        } elseif ($direction === 'incoming') {
+            $query->where(function (Builder $q) {
+                $q->whereNull('payload->direction')
+                    ->orWhere('payload->direction', '!=', 'outgoing');
+            });
+        }
+
+        if ($greeting === 'any') {
+            $query->where(function (Builder $q) {
+                $q->whereRaw('LOWER(body) LIKE ?', ['%selamat pagi%'])
+                    ->orWhereRaw('LOWER(body) LIKE ?', ['%selamat siang%'])
+                    ->orWhereRaw('LOWER(body) LIKE ?', ['%selamat sore%'])
+                    ->orWhereRaw('LOWER(body) LIKE ?', ['%selamat malam%']);
+            });
+        } elseif (in_array($greeting, ['pagi', 'siang', 'sore', 'malam'], true)) {
+            $query->whereRaw('LOWER(body) LIKE ?', ['%selamat ' . $greeting . '%']);
         }
 
         if ($search !== '') {
-            $query->where(function ($q) use ($search) {
+            $query->where(function (Builder $q) use ($search) {
                 $q->where('event', 'like', "%{$search}%")
                     ->orWhere('device_id', 'like', "%{$search}%")
                     ->orWhere('from', 'like', "%{$search}%")
-                    ->orWhere('body', 'like', "%{$search}%");
+                    ->orWhere('body', 'like', "%{$search}%")
+                    ->orWhere('payload->chat_name', 'like', "%{$search}%")
+                    ->orWhere('payload->device_name', 'like', "%{$search}%")
+                    ->orWhere('payload->push_name', 'like', "%{$search}%");
             });
         }
 
@@ -73,31 +105,57 @@ class WhatsappMessageController extends Controller
 
         $records->getCollection()->transform(function (WhatsappMessage $msg) {
             $payload = is_array($msg->payload) ? $msg->payload : [];
-            $sender = filled($payload['push_name'] ?? null)
-                ? $payload['push_name']
-                : (filled($payload['profile']['name'] ?? null)
-                    ? $payload['profile']['name']
-                    : (filled($payload['contact']['name'] ?? null)
-                        ? $payload['contact']['name']
-                        : ($msg->from ?? 'unknown')));
+            $dir = ($payload['direction'] ?? 'incoming') === 'outgoing' ? 'outgoing' : 'incoming';
+            $greetingType = $payload['greeting_type'] ?? WhatsappGatewayService::detectGreeting((string) $msg->body);
+
+            $contactLabel = $dir === 'outgoing'
+                ? (filled($payload['chat_name'] ?? null)
+                    ? $payload['chat_name']
+                    : ($msg->from ?? 'unknown'))
+                : (filled($payload['push_name'] ?? null)
+                    ? $payload['push_name']
+                    : (filled($payload['profile']['name'] ?? null)
+                        ? $payload['profile']['name']
+                        : (filled($payload['contact']['name'] ?? null)
+                            ? $payload['contact']['name']
+                            : ($msg->from ?? 'unknown'))));
 
             return [
                 'id' => $msg->id,
-                'created_at' => $msg->created_at?->toDateTimeString(),
+                'created_at' => ($msg->received_at ?? $msg->created_at)?->toDateTimeString(),
                 'event' => $msg->event,
+                'direction' => $dir,
+                'source' => $payload['source'] ?? ($dir === 'outgoing' ? 'web' : 'device'),
+                'greeting_type' => $greetingType,
                 'device_id' => $msg->device_id,
+                'device_name' => $payload['device_name'] ?? $msg->device_id ?? '-',
+                'is_group' => (bool) ($payload['is_group'] ?? str_contains((string) $msg->from, '@g.us')),
                 'from' => $msg->from,
-                'sender_name' => $sender,
+                'sender_name' => $contactLabel,
                 'body' => $msg->body,
                 'payload' => $payload,
             ];
         });
 
+        $devices = WhatsappDevice::query()
+            ->orderByDesc('is_default')
+            ->orderBy('name')
+            ->get(['session_id', 'name', 'phone', 'status'])
+            ->map(fn (WhatsappDevice $d) => [
+                'value' => $d->session_id,
+                'label' => $d->name . ($d->phone ? ' (+' . $d->phone . ')' : ''),
+            ]);
+
         return Inertia::render('Admin/WhatsappMessages', [
             'records' => $records,
+            'devices' => $devices,
+            'greetingStats' => $greetingStats,
             'filters' => [
                 'search' => $search,
                 'range' => $range,
+                'direction' => $direction,
+                'greeting' => $greeting,
+                'device' => $device,
                 'per_page' => $perPage,
             ],
         ]);
