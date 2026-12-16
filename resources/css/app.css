@@ -238,22 +238,46 @@ html.dark body {
     color-scheme: dark;
 }
 
-html.dark ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+/* Global thin, sleek scrollbars (Light & Dark) */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(148, 163, 184, 0.45) transparent;
 }
 
-html.dark ::-webkit-scrollbar-track {
-    background: #09090b;
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
 }
 
-html.dark ::-webkit-scrollbar-thumb {
-    background: #27272a;
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.45);
     border-radius: 9999px;
 }
 
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(100, 116, 139, 0.65);
+}
+
+::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+}
+
+html.dark * {
+    scrollbar-color: rgba(113, 113, 122, 0.45) transparent;
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+    background: rgba(113, 113, 122, 0.45);
+}
+
 html.dark ::-webkit-scrollbar-thumb:hover {
-    background: #3f3f46;
+    background: rgba(161, 161, 170, 0.65);
 }
 
 html.dark h1,
