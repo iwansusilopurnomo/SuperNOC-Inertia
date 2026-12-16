@@ -77,7 +77,7 @@ export default function Modal({
                 </div>
 
                 {/* Body */}
-                <div className="overflow-y-auto px-6 py-5 bg-[#f9fafb]/50">{children}</div>
+                <div className="overflow-y-auto no-scrollbar px-6 py-5 bg-[#f9fafb]/50">{children}</div>
 
                 {/* Optional Sticky Footer */}
                 {footer && (
