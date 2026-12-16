@@ -18,7 +18,6 @@ class WhatsappMessageController extends Controller
     {
         $search = trim((string) $request->input('search', ''));
         $range = (string) $request->input('range', '30d');
-        $direction = (string) $request->input('direction', 'all');
         $greeting = (string) $request->input('greeting', 'all');
         $device = trim((string) $request->input('device', 'all'));
         $perPage = (int) $request->input('per_page', 10);
@@ -26,14 +25,12 @@ class WhatsappMessageController extends Controller
         if (! in_array($perPage, [10, 25, 50, 100], true)) {
             $perPage = 10;
         }
-        if (! in_array($direction, ['all', 'outgoing', 'incoming'], true)) {
-            $direction = 'all';
-        }
         if (! in_array($greeting, ['all', 'any', 'pagi', 'siang', 'sore', 'malam'], true)) {
             $greeting = 'all';
         }
 
         $baseQuery = WhatsappMessage::query()
+            ->where('payload->direction', 'outgoing')
             ->where(function (Builder $q) {
                 $q->whereNull('from')
                     ->orWhere('from', 'not like', '%status@broadcast%');
@@ -55,24 +52,14 @@ class WhatsappMessageController extends Controller
         }
 
         // Compute greeting KPI counts for outgoing messages (respecting range & device filter)
-        $outgoingBase = (clone $baseQuery)->where('payload->direction', 'outgoing');
         $greetingStats = [
-            'pagi' => (clone $outgoingBase)->whereRaw('LOWER(body) LIKE ?', ['%selamat pagi%'])->count(),
-            'siang' => (clone $outgoingBase)->whereRaw('LOWER(body) LIKE ?', ['%selamat siang%'])->count(),
-            'sore' => (clone $outgoingBase)->whereRaw('LOWER(body) LIKE ?', ['%selamat sore%'])->count(),
-            'malam' => (clone $outgoingBase)->whereRaw('LOWER(body) LIKE ?', ['%selamat malam%'])->count(),
+            'pagi' => (clone $baseQuery)->whereRaw('LOWER(body) LIKE ?', ['%selamat pagi%'])->count(),
+            'siang' => (clone $baseQuery)->whereRaw('LOWER(body) LIKE ?', ['%selamat siang%'])->count(),
+            'sore' => (clone $baseQuery)->whereRaw('LOWER(body) LIKE ?', ['%selamat sore%'])->count(),
+            'malam' => (clone $baseQuery)->whereRaw('LOWER(body) LIKE ?', ['%selamat malam%'])->count(),
         ];
 
         $query = clone $baseQuery;
-
-        if ($direction === 'outgoing') {
-            $query->where('payload->direction', 'outgoing');
-        } elseif ($direction === 'incoming') {
-            $query->where(function (Builder $q) {
-                $q->whereNull('payload->direction')
-                    ->orWhere('payload->direction', '!=', 'outgoing');
-            });
-        }
 
         if ($greeting === 'any') {
             $query->where(function (Builder $q) {
@@ -113,7 +100,6 @@ class WhatsappMessageController extends Controller
 
         $records->getCollection()->transform(function (WhatsappMessage $msg) use ($directory) {
             $payload = is_array($msg->payload) ? $msg->payload : [];
-            $dir = ($payload['direction'] ?? 'incoming') === 'outgoing' ? 'outgoing' : 'incoming';
             $greetingType = $payload['greeting_type'] ?? WhatsappGatewayService::detectGreeting((string) $msg->body);
             $target = WhatsappGatewayService::resolveMessageTarget($msg, $directory);
 
@@ -121,8 +107,8 @@ class WhatsappMessageController extends Controller
                 'id' => $msg->id,
                 'created_at' => ($msg->received_at ?? $msg->created_at)?->toDateTimeString(),
                 'event' => $msg->event,
-                'direction' => $dir,
-                'source' => $payload['source'] ?? ($dir === 'outgoing' ? 'web' : 'device'),
+                'direction' => 'outgoing',
+                'source' => $payload['source'] ?? 'web',
                 'greeting_type' => $greetingType,
                 'device_id' => $msg->device_id,
                 'device_name' => $payload['device_name'] ?? $msg->device_id ?? '-',
@@ -153,7 +139,6 @@ class WhatsappMessageController extends Controller
             'filters' => [
                 'search' => $search,
                 'range' => $range,
-                'direction' => $direction,
                 'greeting' => $greeting,
                 'device' => $device,
                 'per_page' => $perPage,

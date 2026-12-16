@@ -43,7 +43,6 @@ interface Props {
     filters: {
         search: string;
         range: string;
-        direction: string;
         greeting: string;
         device: string;
         per_page: number;
@@ -100,7 +99,6 @@ export default function WhatsappMessages({ records, devices, greetingStats, filt
             {
                 search,
                 range: filters.range,
-                direction: filters.direction,
                 greeting: filters.greeting,
                 device: filters.device,
                 per_page: filters.per_page,
@@ -111,10 +109,10 @@ export default function WhatsappMessages({ records, devices, greetingStats, filt
     };
 
     const toggleGreetingCard = (key: 'pagi' | 'siang' | 'sore' | 'malam') => {
-        if (filters.greeting === key && filters.direction === 'outgoing') {
-            applyFilters({ greeting: 'all', direction: 'all' });
+        if (filters.greeting === key) {
+            applyFilters({ greeting: 'all' });
         } else {
-            applyFilters({ greeting: key, direction: 'outgoing' });
+            applyFilters({ greeting: key });
         }
     };
 
@@ -135,7 +133,6 @@ export default function WhatsappMessages({ records, devices, greetingStats, filt
 
     const hasActiveFilters =
         Boolean(filters.search) ||
-        filters.direction !== 'all' ||
         filters.greeting !== 'all' ||
         filters.device !== 'all';
 
@@ -152,7 +149,7 @@ export default function WhatsappMessages({ records, devices, greetingStats, filt
                         WhatsApp Messages & Rekap Sapaan
                     </h1>
                     <p className="text-[13px] text-[#4b5563] dark:text-[#a1a1aa] mt-0.5">
-                        Mencatat otomatis seluruh pesan keluar (termasuk dari HP/WA device yang terhubung) & pesan masuk, lengkap dengan filter sapaan Selamat Pagi, Siang, Sore, dan Malam.
+                        Mencatat otomatis seluruh pesan keluar (baik dari HP/WA device yang terhubung maupun dari web), lengkap dengan filter sapaan Selamat Pagi, Siang, Sore, dan Malam.
                     </p>
                 </div>
 
@@ -167,7 +164,7 @@ export default function WhatsappMessages({ records, devices, greetingStats, filt
                         ] as const
                     ).map((item) => {
                         const Icon = item.icon;
-                        const active = filters.greeting === item.key && filters.direction === 'outgoing';
+                        const active = filters.greeting === item.key;
                         return (
                             <button
                                 key={item.key}
@@ -246,19 +243,6 @@ export default function WhatsappMessages({ records, devices, greetingStats, filt
                         </form>
 
                         <div className="flex flex-wrap items-center gap-2">
-                            <div className="w-[145px]">
-                                <Select
-                                    size="sm"
-                                    searchable={false}
-                                    value={filters.direction}
-                                    onChange={(v) => applyFilters({ direction: v })}
-                                    options={[
-                                        { value: 'all', label: 'Semua Arah' },
-                                        { value: 'outgoing', label: 'Dikirim (Keluar)' },
-                                        { value: 'incoming', label: 'Diterima (Masuk)' },
-                                    ]}
-                                />
-                            </div>
                             <div className="w-[160px]">
                                 <Select
                                     size="sm"
@@ -311,7 +295,6 @@ export default function WhatsappMessages({ records, devices, greetingStats, filt
                                         setSearch('');
                                         applyFilters({
                                             search: '',
-                                            direction: 'all',
                                             greeting: 'all',
                                             device: 'all',
                                         });
@@ -340,7 +323,7 @@ export default function WhatsappMessages({ records, devices, greetingStats, filt
                                         />
                                     </th>
                                     <th className="px-3 py-3 text-center font-semibold">Waktu</th>
-                                    <th className="px-3 py-3 text-center font-semibold">Arah & Sapaan</th>
+                                    <th className="px-3 py-3 text-center font-semibold">Sumber & Sapaan</th>
                                     <th className="px-3 py-3 text-center font-semibold">Device</th>
                                     <th className="px-3 py-3 text-center font-semibold">Tujuan (Kontak / Grup)</th>
                                     <th className="px-3 py-3 text-center font-semibold">Pesan</th>
@@ -352,7 +335,7 @@ export default function WhatsappMessages({ records, devices, greetingStats, filt
                                     <tr>
                                         <td colSpan={7} className="px-4 py-12 text-center text-[#70747d]">
                                             <MessageSquare className="h-6 w-6 mx-auto mb-2 opacity-50" />
-                                            Belum ada pesan WhatsApp yang cocok dengan filter ini.
+                                            Belum ada pesan keluar yang cocok dengan filter ini.
                                         </td>
                                     </tr>
                                 ) : (
@@ -377,16 +360,10 @@ export default function WhatsappMessages({ records, devices, greetingStats, filt
                                             </td>
                                             <td className="px-3 py-3 text-center">
                                                 <div className="inline-flex flex-wrap items-center justify-center gap-1">
-                                                    {row.direction === 'outgoing' ? (
-                                                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 text-[10px] font-semibold dark:bg-emerald-500/15 dark:text-emerald-400 dark:border-emerald-500/30">
-                                                            <Send className="h-2.5 w-2.5" />
-                                                            {row.source === 'device' ? 'Keluar (HP)' : 'Keluar (Web)'}
-                                                        </span>
-                                                    ) : (
-                                                        <span className="inline-flex rounded-full bg-[#2142e7]/10 text-[#2142e7] px-2 py-0.5 text-[10px] font-semibold">
-                                                            Masuk
-                                                        </span>
-                                                    )}
+                                                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 text-[10px] font-semibold dark:bg-emerald-500/15 dark:text-emerald-400 dark:border-emerald-500/30">
+                                                        <Send className="h-2.5 w-2.5" />
+                                                        {row.source === 'device' ? 'Keluar (HP)' : 'Keluar (Web)'}
+                                                    </span>
                                                     {row.greeting_type && (
                                                         <span
                                                             className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ${GREETING_META[row.greeting_type].badgeClass}`}
