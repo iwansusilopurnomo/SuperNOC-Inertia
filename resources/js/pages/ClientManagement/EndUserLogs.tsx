@@ -75,6 +75,19 @@ function formatNocName(value: string[] | string | null | undefined): string {
     return value || '-';
 }
 
+function formatDate(val: string | null): string {
+    if (!val) return '-';
+    const d = new Date(val);
+    if (Number.isNaN(d.getTime())) return val;
+    return d.toLocaleString('id-ID', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+    });
+}
+
 function nowLocal(): string {
     const d = new Date();
     const p = (n: number) => String(n).padStart(2, '0');
@@ -355,6 +368,7 @@ export default function EndUserLogs({ logs, popOptions, kendalaOptions, mediaOpt
                                 <th className="px-4 py-3 font-semibold">POP / Daerah</th>
                                 <th className="px-4 py-3 font-semibold">Kendala</th>
                                 <th className="px-4 py-3 font-semibold">Nama NOC</th>
+                                <th className="px-4 py-3 font-semibold">Waktu Mulai</th>
                                 <th className="px-4 py-3 font-semibold">Durasi</th>
                                 <th className="px-4 py-3 font-semibold">Status</th>
                                 <th className="px-4 py-3 font-semibold text-center">Aksi</th>
@@ -363,7 +377,7 @@ export default function EndUserLogs({ logs, popOptions, kendalaOptions, mediaOpt
                         <tbody className="divide-y divide-[#e5e7eb]/70">
                             {logs.data.length === 0 ? (
                                 <tr>
-                                    <td colSpan={8} className="px-4 py-10 text-center text-[#70747d]">Belum ada data end user log.</td>
+                                    <td colSpan={9} className="px-4 py-10 text-center text-[#70747d]">Belum ada data end user log.</td>
                                 </tr>
                             ) : (
                                 logs.data.map((row) => (
@@ -382,6 +396,9 @@ export default function EndUserLogs({ logs, popOptions, kendalaOptions, mediaOpt
                                         </td>
                                         <td className="px-4 py-3 whitespace-nowrap text-[#111827] font-medium">
                                             {formatNocName(row.nama_noc)}
+                                        </td>
+                                        <td className="px-4 py-3 whitespace-nowrap text-[#4b5563]">
+                                            {formatDate(row.time_start)}
                                         </td>
                                         <td className="px-4 py-3 whitespace-nowrap text-[#4b5563]">{row.duration != null ? `${row.duration} mnt` : '-'}</td>
                                         <td className="px-4 py-3">
