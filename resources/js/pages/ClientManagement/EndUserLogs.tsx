@@ -68,6 +68,13 @@ function extractRepeater(items: RepeaterItem[] | null | undefined, key: string):
         .filter((s) => s.trim() !== '');
 }
 
+function formatNocName(value: string[] | string | null | undefined): string {
+    if (Array.isArray(value)) {
+        return value.join(', ') || '-';
+    }
+    return value || '-';
+}
+
 function nowLocal(): string {
     const d = new Date();
     const p = (n: number) => String(n).padStart(2, '0');
@@ -347,6 +354,7 @@ export default function EndUserLogs({ logs, popOptions, kendalaOptions, mediaOpt
                                 <th className="px-4 py-3 font-semibold">End User</th>
                                 <th className="px-4 py-3 font-semibold">POP / Daerah</th>
                                 <th className="px-4 py-3 font-semibold">Kendala</th>
+                                <th className="px-4 py-3 font-semibold">Nama NOC</th>
                                 <th className="px-4 py-3 font-semibold">Durasi</th>
                                 <th className="px-4 py-3 font-semibold">Status</th>
                                 <th className="px-4 py-3 font-semibold text-center">Aksi</th>
@@ -355,7 +363,7 @@ export default function EndUserLogs({ logs, popOptions, kendalaOptions, mediaOpt
                         <tbody className="divide-y divide-[#e5e7eb]/70">
                             {logs.data.length === 0 ? (
                                 <tr>
-                                    <td colSpan={7} className="px-4 py-10 text-center text-[#70747d]">Belum ada data end user log.</td>
+                                    <td colSpan={8} className="px-4 py-10 text-center text-[#70747d]">Belum ada data end user log.</td>
                                 </tr>
                             ) : (
                                 logs.data.map((row) => (
@@ -371,6 +379,9 @@ export default function EndUserLogs({ logs, popOptions, kendalaOptions, mediaOpt
                                         <td className="px-4 py-3 text-[#4b5563] max-w-xs truncate mx-auto">
                                             <div className="font-medium text-[#111827]">{row.kendala_enduser || '-'}</div>
                                             {row.detail_kendala && <div className="text-[11px] text-[#70747d] truncate">{row.detail_kendala}</div>}
+                                        </td>
+                                        <td className="px-4 py-3 whitespace-nowrap text-[#111827] font-medium">
+                                            {formatNocName(row.nama_noc)}
                                         </td>
                                         <td className="px-4 py-3 whitespace-nowrap text-[#4b5563]">{row.duration != null ? `${row.duration} mnt` : '-'}</td>
                                         <td className="px-4 py-3">
@@ -391,7 +402,12 @@ export default function EndUserLogs({ logs, popOptions, kendalaOptions, mediaOpt
                     </table>
                 </div>
 
-                <Pagination data={logs} />
+                <Pagination
+                    data={logs}
+                    perPage={filters.per_page}
+                    perPageOptions={[10, 25, 50, 100, 200]}
+                    onPerPageChange={(n) => applyFilters({ per_page: n, page: 1 })}
+                />
             </div>
 
             {/* 1:1 Filament EndUserLogForm Modal */}
@@ -561,7 +577,7 @@ export default function EndUserLogs({ logs, popOptions, kendalaOptions, mediaOpt
                             ['Detail Kendala', viewing.detail_kendala || '-'],
                             ['Analisa Kendala', viewing.analisa_kendala || '-'],
                             ['Detail Perbaikan', viewing.detail_perbaikan || '-'],
-                            ['Nama NOC', Array.isArray(viewing.nama_noc) ? viewing.nama_noc.join(', ') : (viewing.nama_noc || '-')],
+                            ['Nama NOC', formatNocName(viewing.nama_noc)],
                         ].map(([k, v]) => (
                             <div key={k} className="rounded-lg border border-[#e5e7eb] bg-[#f9fafb] px-3 py-2">
                                 <div className="text-[11px] text-[#70747d]">{k}</div>
