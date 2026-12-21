@@ -43,7 +43,8 @@ export default function ResellerPicker({
                 });
                 if (res.ok) {
                     const data = await res.json();
-                    setResults(Array.isArray(data) ? data : []);
+                    const options = Array.isArray(data?.options) ? data.options : Array.isArray(data) ? data : [];
+                    setResults(options);
                 }
             } catch {
                 // ignore abort
