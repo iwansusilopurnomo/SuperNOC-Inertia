@@ -5,6 +5,8 @@ export interface AuthUser {
     avatar_url?: string | null;
     department?: string | null;
     roles: string[];
+    permissions: string[];
+    is_super_admin?: boolean;
 }
 
 export interface BrandingSettings {

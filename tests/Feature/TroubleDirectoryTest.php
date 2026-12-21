@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Spatie\Permission\Models\Permission;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
@@ -17,6 +18,8 @@ test('guest diarahkan ke login saat mengakses direktori eskalasi', function () {
 
 test('user terautentikasi dapat melihat, memfilter, dan mencari direktori eskalasi & SOP', function () {
     $user = User::factory()->create(['is_active' => true]);
+    Permission::firstOrCreate(['name' => 'ViewAny:TroubleCompany', 'guard_name' => 'web']);
+    $user->givePermissionTo('ViewAny:TroubleCompany');
 
     $metro = TroubleCompany::create([
         'category' => TroubleCategory::Metro,
@@ -63,6 +66,10 @@ test('user terautentikasi dapat melihat, memfilter, dan mencari direktori eskala
 test('user dapat menambah, mengubah, dan menghapus vendor beserta kontak eskalasinya', function () {
     $this->withoutMiddleware(PreventRequestForgery::class);
     $user = User::factory()->create(['is_active' => true]);
+    foreach (['Create:TroubleCompany', 'Update:TroubleCompany', 'Delete:TroubleCompany'] as $perm) {
+        Permission::firstOrCreate(['name' => $perm, 'guard_name' => 'web']);
+    }
+    $user->givePermissionTo(['Create:TroubleCompany', 'Update:TroubleCompany', 'Delete:TroubleCompany']);
 
     actingAs($user)
         ->post('/trouble-directory/companies', [
@@ -112,6 +119,10 @@ test('user dapat menambah, mengubah, dan menghapus langkah SOP beserta lampiran 
     $this->withoutMiddleware(PreventRequestForgery::class);
     Storage::fake('public');
     $user = User::factory()->create(['is_active' => true]);
+    foreach (['Create:TroubleCompany', 'Update:TroubleCompany', 'Delete:TroubleCompany'] as $perm) {
+        Permission::firstOrCreate(['name' => $perm, 'guard_name' => 'web']);
+    }
+    $user->givePermissionTo(['Create:TroubleCompany', 'Update:TroubleCompany', 'Delete:TroubleCompany']);
 
     $company = TroubleCompany::create([
         'category' => TroubleCategory::Ix,

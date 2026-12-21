@@ -41,6 +41,10 @@ class HandleInertiaRequests extends Middleware
                     'avatar_url' => $user->avatar ? '/storage/' . $user->avatar : null,
                     'department' => $user->department ?? null,
                     'roles' => method_exists($user, 'getRoleNames') ? $user->getRoleNames()->values()->all() : [],
+                    'permissions' => method_exists($user, 'getAllPermissions')
+                        ? $user->getAllPermissions()->pluck('name')->values()->all()
+                        : [],
+                    'is_super_admin' => method_exists($user, 'hasRole') && $user->hasRole('super_admin'),
                 ] : null,
             ],
             'flash' => [

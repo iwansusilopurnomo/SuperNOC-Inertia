@@ -39,13 +39,15 @@ import {
     X,
 } from '@/components/icons';
 import Modal from '@/components/Modal';
-import type { SharedPageProps } from '@/types';
+import type { AuthUser, SharedPageProps } from '@/types';
 
 interface NavItem {
     label: string;
     href?: string;
     icon: React.ComponentType<{ className?: string }>;
     soon?: boolean;
+    permissions?: string[];
+    superAdminOnly?: boolean;
 }
 
 interface NavGroup {
@@ -58,70 +60,78 @@ const navGroups: NavGroup[] = [
         title: 'General',
         items: [
             { label: 'Dashboard', href: '/', icon: LayoutDashboard },
-            { label: 'WhatsApp Gateway', href: '/whatsapp-gateway', icon: Send },
-            { label: 'WhatsApp Messages', href: '/whatsapp-messages', icon: MessageSquare },
+            { label: 'WhatsApp Gateway', href: '/whatsapp-gateway', icon: Send, superAdminOnly: true },
+            { label: 'WhatsApp Messages', href: '/whatsapp-messages', icon: MessageSquare, permissions: ['ViewAny:WhatsappMessage', 'View:WhatsappMessage'] },
         ],
     },
     {
         title: 'Client Management',
         items: [
-            { label: 'Data Reseller', href: '/data-reseller', icon: Users },
-            { label: 'Reseller Logs', href: '/activity-logs', icon: Activity },
-            { label: 'Aktivasi Reseller', href: '/aktivasi-client', icon: UserCheck },
-            { label: 'End User Logs', href: '/end-user-logs', icon: Wrench },
-            { label: 'Pemasangan End User', href: '/pemasangan-end-user', icon: CheckCircle2 },
-            { label: 'Daftar Metro', href: '/daftar-metro', icon: Network },
-            { label: 'Daftar Vendor', href: '/daftar-vendor', icon: Building2 },
-            { label: 'Email', href: '/emails', icon: Mail },
-            { label: 'Reminder FU Metro', href: '/metro-reminders', icon: BellRing },
+            { label: 'Data Reseller', href: '/data-reseller', icon: Users, permissions: ['View:DaftarReseller'] },
+            { label: 'Reseller Logs', href: '/activity-logs', icon: Activity, permissions: ['ViewAny:ActivityLogs', 'View:ActivityLogs'] },
+            { label: 'Aktivasi Reseller', href: '/aktivasi-client', icon: UserCheck, permissions: ['ViewAny:DaftarAktivasiClient', 'View:DaftarAktivasiClient'] },
+            { label: 'End User Logs', href: '/end-user-logs', icon: Wrench, permissions: ['ViewAny:EndUserLog', 'View:EndUserLog'] },
+            { label: 'Pemasangan End User', href: '/pemasangan-end-user', icon: CheckCircle2, permissions: ['ViewAny:PemasanganEndUser', 'View:PemasanganEndUser'] },
+            { label: 'Daftar Metro', href: '/daftar-metro', icon: Network, permissions: ['ViewAny:DaftarMetro', 'View:DaftarMetro'] },
+            { label: 'Daftar Vendor', href: '/daftar-vendor', icon: Building2, permissions: ['ViewAny:DaftarVendor', 'View:DaftarVendor'] },
+            { label: 'Email', href: '/emails', icon: Mail, permissions: ['ViewAny:Email', 'View:Email'] },
+            { label: 'Reminder FU Metro', href: '/metro-reminders', icon: BellRing, permissions: ['ViewAny:MetroFollowUpReminder', 'View:MetroFollowUpReminder'] },
         ],
     },
     {
         title: 'Data Center',
         items: [
-            { label: 'Goods In', href: '/goods-in', icon: Download },
-            { label: 'Goods Out', href: '/goods-out', icon: Upload },
-            { label: 'Data Center Visit', href: '/data-center-visits', icon: Building2 },
-            { label: 'Data OTB', href: '/data-otb', icon: Server },
-            { label: 'Data Interkoneksi', href: '/data-interkoneksi', icon: ArrowSwapHorizontal },
-            { label: 'Konfirmasi Cross Connect', href: '/konfirmasi-cross-connect', icon: FileText },
+            { label: 'Goods In', href: '/goods-in', icon: Download, permissions: ['ViewAny:GoodsIn', 'View:GoodsIn'] },
+            { label: 'Goods Out', href: '/goods-out', icon: Upload, permissions: ['ViewAny:GoodsOut', 'View:GoodsOut'] },
+            { label: 'Data Center Visit', href: '/data-center-visits', icon: Building2, permissions: ['ViewAny:DataCenterVisit', 'View:DataCenterVisit'] },
+            { label: 'Data OTB', href: '/data-otb', icon: Server, permissions: ['ViewAny:DataOTB', 'View:DataOTB'] },
+            { label: 'Data Interkoneksi', href: '/data-interkoneksi', icon: ArrowSwapHorizontal, permissions: ['ViewAny:DataInterkoneksi', 'View:DataInterkoneksi'] },
+            { label: 'Konfirmasi Cross Connect', href: '/konfirmasi-cross-connect', icon: FileText, permissions: ['ViewAny:DataInterkoneksi', 'View:DataInterkoneksi'] },
         ],
     },
     {
         title: 'Data Inventory',
         items: [
-            { label: 'Barang Masuk', href: '/data-inventory', icon: HardDrive },
-            { label: 'Barang Keluar', href: '/data-barang-keluar', icon: ArrowUpRight },
+            { label: 'Barang Masuk', href: '/data-inventory', icon: HardDrive, permissions: ['ViewAny:DataInventory', 'View:DataInventory'] },
+            { label: 'Barang Keluar', href: '/data-barang-keluar', icon: ArrowUpRight, permissions: ['ViewAny:DataBarangKeluar', 'View:DataBarangKeluar'] },
         ],
     },
     {
         title: 'Request List',
         items: [
-            { label: 'Pemutusan Layanan', href: '/pemutusan-layanan', icon: AlertCircle },
-            { label: 'Purchase Order', href: '/purchase-orders', icon: FileSpreadsheet },
-            { label: 'Perubahan Data (FPDP)', href: '/perubahan-data-pelanggan', icon: UserCheck },
-            { label: 'Kunjungan Perusahaan', href: '/kunjungan-perusahaan', icon: Building2 },
-            { label: 'Invoice Penjualan', href: '/invoice-pembelian', icon: FileText },
-            { label: 'Kwitansi', href: '/kwitansi', icon: CheckCircle2 },
-            { label: 'Order Barang', href: '/order-barang', icon: HardDrive },
+            { label: 'Pemutusan Layanan', href: '/pemutusan-layanan', icon: AlertCircle, permissions: ['ViewAny:PemutusanLayananPelanggan', 'View:PemutusanLayananPelanggan'] },
+            { label: 'Purchase Order', href: '/purchase-orders', icon: FileSpreadsheet, permissions: ['ViewAny:PurchaseOrder', 'View:PurchaseOrder'] },
+            { label: 'Perubahan Data (FPDP)', href: '/perubahan-data-pelanggan', icon: UserCheck, permissions: ['ViewAny:PerubahanDataPelanggan', 'View:PerubahanDataPelanggan'] },
+            { label: 'Kunjungan Perusahaan', href: '/kunjungan-perusahaan', icon: Building2, permissions: ['ViewAny:KunjunganPerusahaan', 'View:KunjunganPerusahaan'] },
+            { label: 'Invoice Penjualan', href: '/invoice-pembelian', icon: FileText, permissions: ['ViewAny:InvoicePembelian', 'View:InvoicePembelian'] },
+            { label: 'Kwitansi', href: '/kwitansi', icon: CheckCircle2, permissions: ['ViewAny:Kwitansi', 'View:Kwitansi'] },
+            { label: 'Order Barang', href: '/order-barang', icon: HardDrive, permissions: ['ViewAny:OrderBarang', 'View:OrderBarang'] },
         ],
     },
     {
         title: 'Operational',
         items: [
-            { label: 'Eskalasi & SOP Gangguan', href: '/trouble-directory', icon: AlertCircle },
+            { label: 'Eskalasi & SOP Gangguan', href: '/trouble-directory', icon: AlertCircle, permissions: ['ViewAny:TroubleCompany', 'View:TroubleCompany'] },
         ],
     },
     {
         title: 'User Management',
         items: [
-            { label: 'Users', href: '/users', icon: Users },
-            { label: 'Roles', href: '/roles', icon: Shield },
-            { label: 'Audit Logs', href: '/audit-logs', icon: Clock },
-            { label: 'Settings', href: '/settings', icon: Settings },
+            { label: 'Users', href: '/users', icon: Users, permissions: ['ViewAny:User', 'View:User'] },
+            { label: 'Roles', href: '/roles', icon: Shield, permissions: ['ViewAny:Role', 'View:Role'] },
+            { label: 'Audit Logs', href: '/audit-logs', icon: Clock, permissions: ['ViewAny:Activity', 'View:Activity'] },
+            { label: 'Settings', href: '/settings', icon: Settings, superAdminOnly: true },
         ],
     },
 ];
+
+function canAccessNavItem(item: NavItem, user: AuthUser | null | undefined, userPerms: Set<string>): boolean {
+    if (!user) return false;
+    if (user.is_super_admin || user.roles?.includes('super_admin')) return true;
+    if (item.superAdminOnly) return false;
+    if (!item.permissions || item.permissions.length === 0) return true;
+    return item.permissions.some((permission) => userPerms.has(permission));
+}
 
 interface SearchResult {
     group: string;
@@ -139,6 +149,13 @@ export default function AppLayout({
 }) {
     const { url, props } = usePage<SharedPageProps>();
     const user = props.auth?.user;
+    const userPerms = new Set(user?.permissions ?? []);
+    const visibleNavGroups = navGroups
+        .map((group) => ({
+            ...group,
+            items: group.items.filter((item) => canAccessNavItem(item, user, userPerms)),
+        }))
+        .filter((group) => group.items.length > 0);
     const flash = props.flash;
     const branding = props.branding;
     const brandName = branding?.brand_name || props.appName || 'SuperNOC';
@@ -391,7 +408,7 @@ export default function AppLayout({
                     }}
                     className="flex-1 overflow-y-auto no-scrollbar px-3 py-4 space-y-5"
                 >
-                    {navGroups.map((group) => {
+                    {visibleNavGroups.map((group) => {
                         const isGeneral = group.title === 'General';
                         const isClientManagement = group.title === 'Client Management';
                         const isCollapsed = isGeneral || isClientManagement ? false : Boolean(collapsedGroups[group.title]);

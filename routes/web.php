@@ -39,6 +39,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\MetroFollowUpController;
 use App\Http\Controllers\PurchaseOrderAttachmentController;
 use App\Http\Controllers\SsoRedirectController;
+use App\Http\Middleware\EnforceRoutePermission;
 use App\Models\PemutusanLayananPelanggan;
 use App\Models\PerubahanDataPelanggan;
 use App\Models\PurchaseOrder;
@@ -67,7 +68,7 @@ Route::post('/logout', [LoginController::class, 'destroy'])
 // =========================================================================
 // Authenticated App Routes (Inertia + React — Phase 1: Dashboard & Client Management)
 // =========================================================================
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', EnforceRoutePermission::class])->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/api-web/global-search', GlobalSearchController::class)->name('global-search');
     Route::get('/api-web/resellers/search', [ActivityLogController::class, 'searchResellers'])->name('resellers.search');
