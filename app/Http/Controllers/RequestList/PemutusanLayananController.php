@@ -7,6 +7,7 @@ use App\Models\DaftarVendor;
 use App\Models\PemutusanLayananPelanggan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -62,6 +63,10 @@ class PemutusanLayananController extends Controller
         $validated['tempat_surat'] = $validated['tempat_surat'] ?? 'Sukoharjo';
         $validated['tanggal_surat'] = $validated['tanggal_surat'] ?? now()->toDateString();
 
+        if (empty(trim((string) ($validated['no_surat'] ?? '')))) {
+            $validated['no_surat'] = $this->generateNoSurat($validated['tanggal_surat']);
+        }
+
         PemutusanLayananPelanggan::create($validated);
 
         return back()->with('success', 'Form Pemutusan Layanan berhasil dibuat.');
@@ -70,6 +75,9 @@ class PemutusanLayananController extends Controller
     public function update(Request $request, PemutusanLayananPelanggan $pemutusanLayanan): RedirectResponse
     {
         $validated = $this->validatePayload($request);
+        if (empty(trim((string) ($validated['no_surat'] ?? '')))) {
+            unset($validated['no_surat']);
+        }
         $pemutusanLayanan->update($validated);
 
         return back()->with('success', 'Data Pemutusan Layanan berhasil diperbarui.');
@@ -92,6 +100,16 @@ class PemutusanLayananController extends Controller
         PemutusanLayananPelanggan::whereIn('id', $ids)->delete();
 
         return back()->with('success', count($ids) . ' data Pemutusan Layanan berhasil dihapus.');
+    }
+
+    private function generateNoSurat(string $tanggalSurat): string
+    {
+        $romanMonths = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+        $date = Carbon::parse($tanggalSurat);
+        $nextNumber = ((int) PemutusanLayananPelanggan::max('id')) + 1;
+        $romanMonth = $romanMonths[$date->month - 1];
+
+        return sprintf('%03d/SPL-GMDP/%s/%d', $nextNumber, $romanMonth, $date->year);
     }
 
     private function validatePayload(Request $request): array
