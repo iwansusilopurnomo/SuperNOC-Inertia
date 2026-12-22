@@ -16,6 +16,7 @@ use App\Http\Controllers\ClientManagement\EndUserLogController;
 use App\Http\Controllers\ClientManagement\MetroReminderController;
 use App\Http\Controllers\ClientManagement\PemasanganEndUserController;
 use App\Http\Controllers\ClientManagement\ResellerController;
+use App\Http\Controllers\ClientManagement\ResellerProfileController;
 use App\Http\Controllers\DataCenter\DataCenterVisitController;
 use App\Http\Controllers\DataCenter\DataInterkoneksiController;
 use App\Http\Controllers\DataCenter\DataOtbController;
@@ -80,6 +81,9 @@ Route::middleware(['auth', EnforceRoutePermission::class])->group(function () {
 
     // Client Management
     Route::get('/data-reseller', [ResellerController::class, 'index'])->name('resellers.index');
+    Route::get('/data-reseller/{reseller}', [ResellerProfileController::class, 'show'])
+        ->whereNumber('reseller')
+        ->name('resellers.show');
 
     Route::get('/activity-logs', [ActivityLogController::class, 'index'])->name('activity-logs.index');
     Route::post('/activity-logs', [ActivityLogController::class, 'store'])->name('activity-logs.store');

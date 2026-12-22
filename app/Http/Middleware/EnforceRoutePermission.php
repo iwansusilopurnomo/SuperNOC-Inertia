@@ -19,6 +19,7 @@ class EnforceRoutePermission
     private const ROUTE_PERMISSIONS = [
         // Client Management
         'resellers.index' => ['View:DaftarReseller'],
+        'resellers.show' => ['View:DaftarReseller'],
 
         'activity-logs.index' => ['ViewAny:ActivityLogs', 'View:ActivityLogs'],
         'activity-logs.export' => ['ViewAny:ActivityLogs', 'View:ActivityLogs'],

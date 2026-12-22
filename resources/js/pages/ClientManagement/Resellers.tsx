@@ -1,4 +1,4 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { AlertCircle, ArrowUpDown, RefreshCw, Search, Users } from '@/components/icons';
 import { useState } from 'react';
 import AppLayout from '@/layouts/AppLayout';
@@ -247,7 +247,13 @@ export default function Resellers({ resellers, filters, stats, lastSyncedAt, api
                                                 {row.code || '-'}
                                             </td>
                                             <td className="px-4 py-3 font-medium text-[#111827]">
-                                                {row.name || '-'}
+                                                <Link
+                                                    href={`/data-reseller/${row.id}`}
+                                                    className="hover:text-[#2142e7] hover:underline"
+                                                    title="Lihat Profil 360°"
+                                                >
+                                                    {row.name || '-'}
+                                                </Link>
                                             </td>
                                             <td className="px-4 py-3 text-[#4b5563]">
                                                 {row.owner_name || <span className="text-[#70747d]">Belum diisi</span>}
