@@ -132,6 +132,7 @@ export default function DataInterkoneksis({ records, otbs, customerOptions, filt
     const [editing, setEditing] = useState<InterkoneksiRow | null>(null);
     const [viewing, setViewing] = useState<InterkoneksiRow | null>(null);
     const [createAnother, setCreateAnother] = useState(false);
+    const [manualCustomer, setManualCustomer] = useState(false);
 
     const form = useForm(emptyForm());
 
@@ -228,6 +229,7 @@ export default function DataInterkoneksis({ records, otbs, customerOptions, filt
 
     const openCreate = () => {
         setEditing(null);
+        setManualCustomer(false);
         form.setData(emptyForm());
         form.clearErrors();
         setModalOpen(true);
@@ -235,10 +237,16 @@ export default function DataInterkoneksis({ records, otbs, customerOptions, filt
 
     const openEdit = (row: InterkoneksiRow) => {
         setEditing(row);
+        const value = row.nama_pelanggan || '';
+        const isKnown =
+            value === '' ||
+            value === 'Internal' ||
+            customerOptions.some((opt) => opt.value === value);
+        setManualCustomer(!isKnown);
         form.setData({
             label_interkoneksi: row.label_interkoneksi || '',
             tenant_interkoneksi: row.tenant_interkoneksi || '',
-            nama_pelanggan: row.nama_pelanggan || '',
+            nama_pelanggan: value,
             dest_interkoneksi: row.dest_interkoneksi || '',
             arah_interkoneksi: row.arah_interkoneksi || 'otb',
             tujuan_interkoneksi: String(row.tujuan_interkoneksi || ''),
@@ -270,6 +278,7 @@ export default function DataInterkoneksis({ records, otbs, customerOptions, filt
                 preserveScroll: true,
                 onSuccess: () => {
                     if (keepOpen) {
+                        setManualCustomer(false);
                         form.setData(emptyForm());
                         form.clearErrors();
                     } else {
@@ -627,28 +636,63 @@ export default function DataInterkoneksis({ records, otbs, customerOptions, filt
                             </div>
 
                             <div>
-                                <div className="flex items-center justify-between mb-1">
+                                <div className="flex items-center justify-between gap-1 mb-1">
                                     <label className="block text-xs font-medium text-[#374151]">Nama Pelanggan *</label>
-                                    <button
-                                        type="button"
-                                        onClick={() => form.setData('nama_pelanggan', 'Internal')}
-                                        className={`rounded-full px-2 py-0.5 text-[10px] font-semibold transition-colors ${
-                                            form.data.nama_pelanggan === 'Internal'
-                                                ? 'bg-indigo-600 text-white'
-                                                : 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100'
-                                        }`}
-                                    >
-                                        Internal
-                                    </button>
+                                    <div className="flex items-center gap-1">
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setManualCustomer((prev) => {
+                                                    const next = !prev;
+                                                    if (!next && form.data.nama_pelanggan && form.data.nama_pelanggan !== 'Internal' && !customerOptions.some((opt) => opt.value === form.data.nama_pelanggan)) {
+                                                        form.setData('nama_pelanggan', '');
+                                                    }
+                                                    return next;
+                                                });
+                                            }}
+                                            className={`rounded-full px-2 py-0.5 text-[10px] font-semibold transition-colors ${
+                                                manualCustomer
+                                                    ? 'bg-[#111827] text-white'
+                                                    : 'bg-[#f3f4f6] text-[#4b5563] hover:bg-[#e5e7eb]'
+                                            }`}
+                                        >
+                                            Manual
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setManualCustomer(false);
+                                                form.setData('nama_pelanggan', 'Internal');
+                                            }}
+                                            className={`rounded-full px-2 py-0.5 text-[10px] font-semibold transition-colors ${
+                                                !manualCustomer && form.data.nama_pelanggan === 'Internal'
+                                                    ? 'bg-indigo-600 text-white'
+                                                    : 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100'
+                                            }`}
+                                        >
+                                            Internal
+                                        </button>
+                                    </div>
                                 </div>
-                                <Select
-                                    searchable
-                                    required
-                                    value={form.data.nama_pelanggan}
-                                    onChange={(v) => form.setData('nama_pelanggan', v)}
-                                    placeholder="Pilih pelanggan atau Internal..."
-                                    options={namaPelangganOptions}
-                                />
+                                {manualCustomer ? (
+                                    <input
+                                        type="text"
+                                        required
+                                        value={form.data.nama_pelanggan}
+                                        onChange={(e) => form.setData('nama_pelanggan', e.target.value)}
+                                        placeholder="Ketik nama pelanggan..."
+                                        className="h-10 w-full rounded-[12px] border border-[#e5e7eb] bg-white px-3 text-xs text-[#111827] outline-none focus:border-[#2142e7]"
+                                    />
+                                ) : (
+                                    <Select
+                                        searchable
+                                        required
+                                        value={form.data.nama_pelanggan}
+                                        onChange={(v) => form.setData('nama_pelanggan', v)}
+                                        placeholder="Pilih pelanggan atau Internal..."
+                                        options={namaPelangganOptions}
+                                    />
+                                )}
                                 {form.errors.nama_pelanggan && (
                                     <p className="mt-1 text-[11px] text-rose-600">{form.errors.nama_pelanggan}</p>
                                 )}
