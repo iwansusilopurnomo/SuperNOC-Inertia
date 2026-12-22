@@ -39,6 +39,7 @@ export {
     Moon,
     Router as Network,
     Edit as Pencil,
+    Phone,
     Add as Plus,
     Refresh as RefreshCw,
     Search,

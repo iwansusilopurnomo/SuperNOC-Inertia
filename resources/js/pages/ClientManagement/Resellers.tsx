@@ -242,15 +242,20 @@ export default function Resellers({ resellers, filters, stats, lastSyncedAt, api
                                     </tr>
                                 ) : (
                                     resellers.data.map((row, idx) => (
-                                        <tr key={row.id ?? idx} className="hover:bg-[#f9fafb]/70">
+                                        <tr
+                                            key={row.id ?? idx}
+                                            onClick={() => router.visit(`/data-reseller/${row.id}`)}
+                                            className="cursor-pointer transition-colors hover:bg-[#f3f4f6]/80"
+                                            title="Klik untuk membuka Profil 360°"
+                                        >
                                             <td className="px-4 py-3 font-mono text-[11px] font-medium text-[#2142e7] whitespace-nowrap">
                                                 {row.code || '-'}
                                             </td>
                                             <td className="px-4 py-3 font-medium text-[#111827]">
                                                 <Link
                                                     href={`/data-reseller/${row.id}`}
+                                                    onClick={(e) => e.stopPropagation()}
                                                     className="hover:text-[#2142e7] hover:underline"
-                                                    title="Lihat Profil 360°"
                                                 >
                                                     {row.name || '-'}
                                                 </Link>

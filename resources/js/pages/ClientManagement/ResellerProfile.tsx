@@ -9,8 +9,8 @@ import {
     Clock,
     FileText,
     MapPin,
-    MessageSquare,
     Network,
+    Phone,
     User,
     Zap,
 } from '@/components/icons';
@@ -414,9 +414,22 @@ function Timeline({ events }: { events: TimelineEvent[] }) {
     );
 }
 
+function stripLeadingCode(value: string | null, code: string | null): string {
+    const raw = (value ?? '').trim();
+    const prefix = (code ?? '').trim();
+    if (!raw || !prefix) return raw;
+    const escaped = prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return raw.replace(new RegExp(`^${escaped}[\\s\\-–—_:]*`, 'i'), '').trim() || raw;
+}
+
 function IdentityCard({ reseller }: { reseller: Props['reseller'] }) {
     const [showLegal, setShowLegal] = useState(false);
-    const displayName = reseller.full_name || reseller.name || 'Tanpa Nama';
+    const cleanedFullName = stripLeadingCode(reseller.full_name, reseller.code);
+    const cleanedShortName = stripLeadingCode(reseller.name, reseller.code);
+    const displayName = cleanedFullName || cleanedShortName || 'Tanpa Nama';
+    const showAlias =
+        Boolean(cleanedShortName) &&
+        cleanedShortName.toLowerCase() !== displayName.toLowerCase();
     const initials = displayName
         .split(/\s+/)
         .filter(Boolean)
@@ -443,8 +456,8 @@ function IdentityCard({ reseller }: { reseller: Props['reseller'] }) {
                             <span className="rounded-full bg-[#f3f4f6] px-2.5 py-0.5 text-[11px] font-semibold text-[#4b5563]">{category}</span>
                         )}
                     </div>
-                    {reseller.full_name && reseller.name && reseller.full_name !== reseller.name && (
-                        <p className="mt-0.5 text-xs text-[#70747d]">Alias: {reseller.name}</p>
+                    {showAlias && (
+                        <p className="mt-0.5 text-xs text-[#70747d]">Alias: {cleanedShortName}</p>
                     )}
                     <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                         <div className="flex items-start gap-2">
@@ -455,7 +468,7 @@ function IdentityCard({ reseller }: { reseller: Props['reseller'] }) {
                             </div>
                         </div>
                         <div className="flex items-start gap-2">
-                            <MessageSquare className="h-3.5 w-3.5 mt-0.5 text-[#70747d]" />
+                            <Phone className="h-3.5 w-3.5 mt-0.5 text-[#70747d]" />
                             <div>
                                 <p className="text-[10px] text-[#70747d]">Telepon</p>
                                 <p className="font-medium text-[#111827]">{reseller.phone || '-'}</p>
