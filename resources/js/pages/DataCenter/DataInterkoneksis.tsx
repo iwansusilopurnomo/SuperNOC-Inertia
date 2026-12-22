@@ -27,10 +27,16 @@ interface OtbOption {
     used_mmr_ports: string[];
 }
 
+interface CustomerOption {
+    value: string;
+    label: string;
+}
+
 interface InterkoneksiRow {
     id: number;
     label_interkoneksi: string;
     tenant_interkoneksi: string;
+    nama_pelanggan: string | null;
     dest_interkoneksi: string;
     arah_interkoneksi: 'rack' | 'otb' | 'mmr';
     tujuan_interkoneksi: number;
@@ -51,6 +57,7 @@ interface InterkoneksiRow {
 interface Props {
     records: Paginated<InterkoneksiRow>;
     otbs: OtbOption[];
+    customerOptions: CustomerOption[];
     filters: {
         search: string;
         arah_interkoneksi: string;
@@ -63,6 +70,7 @@ interface Props {
 const emptyForm = () => ({
     label_interkoneksi: '',
     tenant_interkoneksi: '',
+    nama_pelanggan: '',
     dest_interkoneksi: '',
     arah_interkoneksi: '' as '' | 'rack' | 'otb' | 'mmr',
     tujuan_interkoneksi: '',
@@ -117,7 +125,7 @@ const arahBadgeClass = (arah: string) => {
     }
 };
 
-export default function DataInterkoneksis({ records, otbs, filters }: Props) {
+export default function DataInterkoneksis({ records, otbs, customerOptions, filters }: Props) {
     const [search, setSearch] = useState(filters.search);
     const [selectedIds, setSelectedIds] = useState<number[]>([]);
     const [modalOpen, setModalOpen] = useState(false);
@@ -126,6 +134,18 @@ export default function DataInterkoneksis({ records, otbs, filters }: Props) {
     const [createAnother, setCreateAnother] = useState(false);
 
     const form = useForm(emptyForm());
+
+    const namaPelangganOptions = useMemo<CustomerOption[]>(() => {
+        const list: CustomerOption[] = [
+            { value: 'Internal', label: 'Internal (Antar Rack Internal)' },
+            ...customerOptions,
+        ];
+        const current = form.data.nama_pelanggan?.trim();
+        if (current && !list.some((opt) => opt.value === current)) {
+            list.splice(1, 0, { value: current, label: current });
+        }
+        return list;
+    }, [customerOptions, form.data.nama_pelanggan]);
 
     // Filter OTBs by arah_interkoneksi (1:1 parity with Filament)
     const filteredOtbs = useMemo(() => {
@@ -218,6 +238,7 @@ export default function DataInterkoneksis({ records, otbs, filters }: Props) {
         form.setData({
             label_interkoneksi: row.label_interkoneksi || '',
             tenant_interkoneksi: row.tenant_interkoneksi || '',
+            nama_pelanggan: row.nama_pelanggan || '',
             dest_interkoneksi: row.dest_interkoneksi || '',
             arah_interkoneksi: row.arah_interkoneksi || 'otb',
             tujuan_interkoneksi: String(row.tujuan_interkoneksi || ''),
@@ -333,7 +354,7 @@ export default function DataInterkoneksis({ records, otbs, filters }: Props) {
                                     type="text"
                                     value={search}
                                     onChange={(e) => setSearch(e.target.value)}
-                                    placeholder="Cari label, tenant, destinasi, port..."
+                                    placeholder="Cari label, tenant, pelanggan, destinasi, port..."
                                     className="h-9 w-full rounded-[10px] border border-[#e5e7eb] bg-white pl-9 pr-3 text-xs text-[#111827] placeholder:text-[#70747d] outline-none focus:border-[#2142e7]"
                                 />
                             </div>
@@ -413,6 +434,7 @@ export default function DataInterkoneksis({ records, otbs, filters }: Props) {
                                     </th>
                                     <th className="px-3 py-3 text-center font-semibold">Label</th>
                                     <th className="px-3 py-3 text-center font-semibold">Nama Tenant</th>
+                                    <th className="px-3 py-3 text-center font-semibold">Nama Pelanggan</th>
                                     <th className="px-3 py-3 text-center font-semibold">Destinasi</th>
                                     <th className="px-3 py-3 text-center font-semibold">Tempat</th>
                                     <th className="px-3 py-3 text-center font-semibold">Perangkat</th>
@@ -425,7 +447,7 @@ export default function DataInterkoneksis({ records, otbs, filters }: Props) {
                             <tbody className="divide-y divide-[#e5e7eb]">
                                 {records.data.length === 0 ? (
                                     <tr>
-                                        <td colSpan={10} className="px-4 py-12 text-center text-[#70747d]">
+                                        <td colSpan={11} className="px-4 py-12 text-center text-[#70747d]">
                                             Belum ada data interkoneksi.
                                         </td>
                                     </tr>
@@ -451,6 +473,15 @@ export default function DataInterkoneksis({ records, otbs, filters }: Props) {
                                             </td>
                                             <td className="px-3 py-3 text-center font-medium text-[#111827]">
                                                 {row.tenant_interkoneksi}
+                                            </td>
+                                            <td className="px-3 py-3 text-center text-[#111827]">
+                                                {row.nama_pelanggan === 'Internal' ? (
+                                                    <span className="inline-flex rounded-full bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 text-[10px] font-semibold text-indigo-700">
+                                                        Internal
+                                                    </span>
+                                                ) : (
+                                                    row.nama_pelanggan || '-'
+                                                )}
                                             </td>
                                             <td className="px-3 py-3 text-center text-[#4b5563]">
                                                 {row.dest_interkoneksi}
@@ -593,6 +624,34 @@ export default function DataInterkoneksis({ records, otbs, filters }: Props) {
                                     placeholder="Nama tenant atau pelanggan"
                                     className="h-10 w-full rounded-[12px] border border-[#e5e7eb] bg-white px-3 text-xs text-[#111827] outline-none focus:border-[#2142e7]"
                                 />
+                            </div>
+
+                            <div>
+                                <div className="flex items-center justify-between mb-1">
+                                    <label className="block text-xs font-medium text-[#374151]">Nama Pelanggan *</label>
+                                    <button
+                                        type="button"
+                                        onClick={() => form.setData('nama_pelanggan', 'Internal')}
+                                        className={`rounded-full px-2 py-0.5 text-[10px] font-semibold transition-colors ${
+                                            form.data.nama_pelanggan === 'Internal'
+                                                ? 'bg-indigo-600 text-white'
+                                                : 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100'
+                                        }`}
+                                    >
+                                        Internal
+                                    </button>
+                                </div>
+                                <Select
+                                    searchable
+                                    required
+                                    value={form.data.nama_pelanggan}
+                                    onChange={(v) => form.setData('nama_pelanggan', v)}
+                                    placeholder="Pilih pelanggan atau Internal..."
+                                    options={namaPelangganOptions}
+                                />
+                                {form.errors.nama_pelanggan && (
+                                    <p className="mt-1 text-[11px] text-rose-600">{form.errors.nama_pelanggan}</p>
+                                )}
                             </div>
 
                             <div>
@@ -869,6 +928,18 @@ export default function DataInterkoneksis({ records, otbs, filters }: Props) {
 
                         <div className="rounded-[14px] border border-[#e5e7eb] bg-white overflow-hidden">
                             <dl className="divide-y divide-[#e5e7eb] text-xs">
+                                <div className="grid grid-cols-3 px-4 py-2.5">
+                                    <dt className="text-[#70747d]">Nama Pelanggan</dt>
+                                    <dd className="col-span-2 font-medium text-[#111827]">
+                                        {viewing.nama_pelanggan === 'Internal' ? (
+                                            <span className="inline-flex rounded-full bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 text-[10px] font-semibold text-indigo-700">
+                                                Internal (Antar Rack Internal)
+                                            </span>
+                                        ) : (
+                                            viewing.nama_pelanggan || '-'
+                                        )}
+                                    </dd>
+                                </div>
                                 <div className="grid grid-cols-3 px-4 py-2.5">
                                     <dt className="text-[#70747d]">Perangkat</dt>
                                     <dd className="col-span-2 font-medium text-[#111827]">{getOtbName(viewing)}</dd>

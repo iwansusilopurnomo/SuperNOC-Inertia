@@ -5,6 +5,7 @@ namespace App\Http\Controllers\DataCenter;
 use App\Http\Controllers\Controller;
 use App\Models\DataInterkoneksi;
 use App\Models\DataOTB;
+use App\Models\Reseller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -29,6 +30,7 @@ class DataInterkoneksiController extends Controller
             $query->where(function ($q) use ($search) {
                 $q->where('label_interkoneksi', 'like', "%{$search}%")
                     ->orWhere('tenant_interkoneksi', 'like', "%{$search}%")
+                    ->orWhere('nama_pelanggan', 'like', "%{$search}%")
                     ->orWhere('dest_interkoneksi', 'like', "%{$search}%")
                     ->orWhere('port_otb', 'like', "%{$search}%")
                     ->orWhere('port_mmr', 'like', "%{$search}%")
@@ -88,9 +90,22 @@ class DataInterkoneksiController extends Controller
             })
             ->values();
 
+        $customerOptions = Reseller::query()
+            ->select(['name', 'full_name'])
+            ->orderBy('name')
+            ->get()
+            ->map(function ($item) {
+                $label = trim((string) ($item->full_name ?: $item->name));
+                return ['value' => $label, 'label' => $label];
+            })
+            ->filter(fn ($opt) => $opt['value'] !== '')
+            ->unique('value')
+            ->values();
+
         return Inertia::render('DataCenter/DataInterkoneksis', [
             'records' => $records,
             'otbs' => $otbs,
+            'customerOptions' => $customerOptions,
             'filters' => [
                 'search' => $search,
                 'arah_interkoneksi' => $arah,
@@ -144,6 +159,7 @@ class DataInterkoneksiController extends Controller
         $data = $request->validate([
             'label_interkoneksi' => ['required', 'string', 'max:255'],
             'tenant_interkoneksi' => ['required', 'string', 'max:255'],
+            'nama_pelanggan' => ['required', 'string', 'max:255'],
             'dest_interkoneksi' => ['required', 'string', 'max:255'],
             'arah_interkoneksi' => ['required', 'in:rack,otb,mmr'],
             'tujuan_interkoneksi' => ['required', 'integer', 'exists:data_o_t_b_s,id'],

@@ -9,6 +9,7 @@ class DataInterkoneksi extends Model
     protected $fillable = [
         'label_interkoneksi',
         'tenant_interkoneksi',
+        'nama_pelanggan',
         'dest_interkoneksi',
         'arah_interkoneksi',
         'tujuan_interkoneksi',
