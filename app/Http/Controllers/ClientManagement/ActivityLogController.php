@@ -219,8 +219,23 @@ class ActivityLogController extends Controller
     public function exportMetroKendala(Request $request): BinaryFileResponse|RedirectResponse
     {
         $metro = (string) $request->input('nama_metro', 'all');
-        $bulan = (int) $request->input('bulan', now()->month);
-        $tahun = (int) $request->input('tahun', now()->year);
+        $defaultBulan = max(1, min(12, (int) $request->input('bulan', now()->month)));
+        $defaultTahun = (int) $request->input('tahun', now()->year);
+
+        $bulanMulai = max(1, min(12, (int) $request->input('bulan_mulai', $defaultBulan)));
+        $tahunMulai = (int) $request->input('tahun_mulai', $defaultTahun);
+        $bulanSelesai = max(1, min(12, (int) $request->input('bulan_selesai', $defaultBulan)));
+        $tahunSelesai = (int) $request->input('tahun_selesai', $defaultTahun);
+
+        $start = Carbon::create($tahunMulai, $bulanMulai, 1, 0, 0, 0);
+        $end = Carbon::create($tahunSelesai, $bulanSelesai, 1, 0, 0, 0)->endOfMonth();
+
+        if ($start->gt($end)) {
+            [$bulanMulai, $bulanSelesai] = [$bulanSelesai, $bulanMulai];
+            [$tahunMulai, $tahunSelesai] = [$tahunSelesai, $tahunMulai];
+            $start = Carbon::create($tahunMulai, $bulanMulai, 1, 0, 0, 0);
+            $end = Carbon::create($tahunSelesai, $bulanSelesai, 1, 0, 0, 0)->endOfMonth();
+        }
 
         $query = ActivityLogs::query()->where(function (Builder $q) {
             $q->where('issue_category', 'Metro-E')
@@ -233,8 +248,7 @@ class ActivityLogController extends Controller
             $this->applyMetroFilter($query, $metro);
         }
 
-        $start = Carbon::create($tahun, $bulan, 1, 0, 0, 0);
-        $query->whereBetween('time_start', [$start->toDateTimeString(), $start->copy()->endOfMonth()->toDateTimeString()])
+        $query->whereBetween('time_start', [$start->toDateTimeString(), $end->toDateTimeString()])
             ->orderBy('time_start', 'asc');
 
         $records = $query->get();
@@ -244,38 +258,99 @@ class ActivityLogController extends Controller
             5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
             9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
         ];
-        $monthName = $monthNames[$bulan] ?? "Bulan-{$bulan}";
+        $startLabel = ($monthNames[$bulanMulai] ?? "Bulan-{$bulanMulai}") . " {$tahunMulai}";
+        $endLabel = ($monthNames[$bulanSelesai] ?? "Bulan-{$bulanSelesai}") . " {$tahunSelesai}";
+        $isSameMonth = $bulanMulai === $bulanSelesai && $tahunMulai === $tahunSelesai;
+        $periodText = $isSameMonth ? $startLabel : "{$startLabel} s/d {$endLabel}";
 
         if ($records->isEmpty()) {
-            return back()->with('error', "Tidak ada data kendala Metro-E untuk {$metroLabel} pada {$monthName} {$tahun}.");
+            return back()->with('error', "Tidak ada data kendala Metro-E untuk {$metroLabel} pada periode {$periodText}.");
         }
 
         $extract = fn ($val) => $this->extractRepeater($val);
 
-        $rows = $records->values()->map(fn ($item, $idx) => [
-            'No' => $idx + 1,
-            'Nama Pelanggan' => (string) ($item->nama_pelanggan ?? ''),
-            'Nomor Ticket' => (string) ($item->nomor_ticket ?? ''),
-            'Kategori' => (string) ($item->issue_category ?? ''),
-            'Nama Metro' => ActivityLogs::normalizeNamaMetro($item->nama_metro) ?: (string) ($item->nama_metro ?? ''),
-            'Site Metro' => $extract($item->site_metro),
-            'Deskripsi Kendala' => (string) ($item->issue_description ?? ''),
-            'Waktu Mulai' => $item->time_start?->format('Y-m-d H:i:s') ?? '',
-            'Waktu Selesai' => $item->time_resolved?->format('Y-m-d H:i:s') ?? '',
-            'Durasi (Menit)' => (string) ($item->duration ?? ''),
-            'Waktu RFO Vendor Dikirim' => $item->rfo_sent_at?->format('Y-m-d H:i:s') ?? '',
-            'Tindakan Perbaikan' => (string) ($item->action_repair ?? ''),
-            'Analisa Kendala' => $extract($item->analysis),
-            'Nama Router' => $extract($item->nama_router),
-            'IP Router' => $extract($item->ip_router),
-            'Detail Perubahan' => $extract($item->detail_perubahan),
-            'Nama NOC' => $extract($item->nama_noc),
-            'Status' => $item->status_report ?? '',
-        ])->toArray();
+        $totalDuration = 0;
+        $rows = $records->values()->map(function ($item, $idx) use ($extract, &$totalDuration) {
+            $duration = $item->duration !== null ? (int) $item->duration : null;
+            if ($duration === null && $item->time_start && $item->time_resolved) {
+                $duration = (int) floor($item->time_start->diffInSeconds($item->time_resolved) / 60);
+            }
+            if ($duration !== null && $duration > 0) {
+                $totalDuration += $duration;
+            }
 
-        $fileName = 'kendala-metro-' . Str::slug($metroLabel) . '-' . strtolower($monthName) . "-{$tahun}.xlsx";
+            return [
+                'No' => $idx + 1,
+                'Nama Pelanggan' => (string) ($item->nama_pelanggan ?? ''),
+                'Nomor Ticket' => (string) ($item->nomor_ticket ?? ''),
+                'Kategori' => (string) ($item->issue_category ?? ''),
+                'Nama Metro' => ActivityLogs::normalizeNamaMetro($item->nama_metro) ?: (string) ($item->nama_metro ?? ''),
+                'Site Metro' => $extract($item->site_metro),
+                'Deskripsi Kendala' => (string) ($item->issue_description ?? ''),
+                'Waktu Mulai' => $item->time_start?->format('Y-m-d H:i:s') ?? '',
+                'Waktu Selesai' => $item->time_resolved?->format('Y-m-d H:i:s') ?? '',
+                'Durasi (Menit)' => $duration ?? '',
+                'Waktu RFO Vendor Dikirim' => $item->rfo_sent_at?->format('Y-m-d H:i:s') ?? '',
+                'Tindakan Perbaikan' => (string) ($item->action_repair ?? ''),
+                'Analisa Kendala' => $extract($item->analysis),
+                'Nama Router' => $extract($item->nama_router),
+                'IP Router' => $extract($item->ip_router),
+                'Detail Perubahan' => $extract($item->detail_perubahan),
+                'Nama NOC' => $extract($item->nama_noc),
+                'Status' => $item->status_report ?? '',
+            ];
+        })->toArray();
+
+        $rows[] = [
+            'No' => '',
+            'Nama Pelanggan' => 'TOTAL DURASI',
+            'Nomor Ticket' => $records->count() . ' kejadian',
+            'Kategori' => '',
+            'Nama Metro' => $metroLabel,
+            'Site Metro' => '',
+            'Deskripsi Kendala' => 'Total: ' . $this->formatDurationText($totalDuration),
+            'Waktu Mulai' => $start->format('Y-m-d'),
+            'Waktu Selesai' => $end->format('Y-m-d'),
+            'Durasi (Menit)' => $totalDuration,
+            'Waktu RFO Vendor Dikirim' => '',
+            'Tindakan Perbaikan' => '',
+            'Analisa Kendala' => '',
+            'Nama Router' => '',
+            'IP Router' => '',
+            'Detail Perubahan' => '',
+            'Nama NOC' => '',
+            'Status' => '',
+        ];
+
+        $periodSlug = $isSameMonth
+            ? Str::slug($startLabel)
+            : Str::slug($startLabel) . '-sd-' . Str::slug($endLabel);
+
+        $fileName = 'kendala-metro-' . Str::slug($metroLabel) . "-{$periodSlug}.xlsx";
 
         return $this->downloadXlsx($rows, $fileName);
+    }
+
+    private function formatDurationText(int $minutes): string
+    {
+        if ($minutes < 60) {
+            return "{$minutes} menit";
+        }
+        $hours = intdiv($minutes, 60);
+        $restMinutes = $minutes % 60;
+        if ($hours < 24) {
+            return $restMinutes > 0 ? "{$hours} jam {$restMinutes} menit" : "{$hours} jam";
+        }
+        $days = intdiv($hours, 24);
+        $restHours = $hours % 24;
+        $parts = ["{$days} hari"];
+        if ($restHours > 0) {
+            $parts[] = "{$restHours} jam";
+        }
+        if ($restMinutes > 0) {
+            $parts[] = "{$restMinutes} menit";
+        }
+        return implode(' ', $parts);
     }
 
     public function downloadImportTemplate(): BinaryFileResponse

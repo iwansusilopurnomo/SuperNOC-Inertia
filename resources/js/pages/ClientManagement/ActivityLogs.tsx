@@ -178,8 +178,10 @@ export default function ActivityLogs({
     const [metroExportOpen, setMetroExportOpen] = useState(false);
     const [metroExportParams, setMetroExportParams] = useState({
         nama_metro: filters.nama_metro || 'all',
-        bulan: String(new Date().getMonth() + 1),
-        tahun: String(new Date().getFullYear()),
+        bulan_mulai: String(new Date().getMonth() + 1),
+        tahun_mulai: String(new Date().getFullYear()),
+        bulan_selesai: String(new Date().getMonth() + 1),
+        tahun_selesai: String(new Date().getFullYear()),
     });
     const importForm = useForm<{ file: File | null }>({ file: null });
 
@@ -1669,7 +1671,7 @@ export default function ActivityLogs({
                 open={metroExportOpen}
                 onClose={() => setMetroExportOpen(false)}
                 title="Export Kendala Metro (Metro-E)"
-                subtitle="Pilih vendor metro, bulan, dan tahun untuk mengekspor ke Excel."
+                subtitle="Pilih vendor metro dan rentang bulan untuk mengekspor ke Excel lengkap dengan total durasi."
                 maxWidth="md"
             >
                 <div className="space-y-4 text-xs">
@@ -1686,29 +1688,49 @@ export default function ActivityLogs({
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                         <div>
-                            <label className="block font-medium text-[#374151] mb-1">Bulan</label>
+                            <label className="block font-medium text-[#374151] mb-1">Dari Bulan</label>
                             <Select
-                                value={metroExportParams.bulan}
-                                onChange={(val) => setMetroExportParams((p) => ({ ...p, bulan: val }))}
+                                value={metroExportParams.bulan_mulai}
+                                onChange={(val) => setMetroExportParams((p) => ({ ...p, bulan_mulai: val }))}
                                 options={monthTabs.filter((t) => t.key !== 'all').map((t) => ({ value: t.key, label: t.label }))}
                             />
                         </div>
                         <div>
-                            <label className="block font-medium text-[#374151] mb-1">Tahun</label>
+                            <label className="block font-medium text-[#374151] mb-1">Tahun Mulai</label>
                             <input
                                 type="number"
-                                value={metroExportParams.tahun}
-                                onChange={(e) => setMetroExportParams((p) => ({ ...p, tahun: e.target.value }))}
-                                className="w-full rounded-[12px] border border-[#e5e7eb] bg-white px-3 py-2"
+                                value={metroExportParams.tahun_mulai}
+                                onChange={(e) => setMetroExportParams((p) => ({ ...p, tahun_mulai: e.target.value }))}
+                                className="h-10 w-full rounded-[12px] border border-[#e5e7eb] bg-white px-3 text-xs text-[#111827] outline-none focus:border-[#2142e7]"
+                            />
+                        </div>
+                        <div>
+                            <label className="block font-medium text-[#374151] mb-1">Sampai Bulan</label>
+                            <Select
+                                value={metroExportParams.bulan_selesai}
+                                onChange={(val) => setMetroExportParams((p) => ({ ...p, bulan_selesai: val }))}
+                                options={monthTabs.filter((t) => t.key !== 'all').map((t) => ({ value: t.key, label: t.label }))}
+                            />
+                        </div>
+                        <div>
+                            <label className="block font-medium text-[#374151] mb-1">Tahun Selesai</label>
+                            <input
+                                type="number"
+                                value={metroExportParams.tahun_selesai}
+                                onChange={(e) => setMetroExportParams((p) => ({ ...p, tahun_selesai: e.target.value }))}
+                                className="h-10 w-full rounded-[12px] border border-[#e5e7eb] bg-white px-3 text-xs text-[#111827] outline-none focus:border-[#2142e7]"
                             />
                         </div>
                     </div>
+                    <p className="rounded-[10px] border border-[#e5e7eb] bg-[#f9fafb] px-3 py-2 text-[11px] text-[#4b5563]">
+                        Baris paling bawah file Excel otomatis berisi jumlah kejadian dan <strong>total durasi</strong> (menit & jam/menit).
+                    </p>
                     <div className="flex justify-end gap-2">
                         <button type="button" onClick={() => setMetroExportOpen(false)} className="arcade-btn-ghost px-4 py-2 text-xs">
                             Batal
                         </button>
                         <a
-                            href={`/activity-logs/export-metro?nama_metro=${encodeURIComponent(metroExportParams.nama_metro)}&bulan=${metroExportParams.bulan}&tahun=${metroExportParams.tahun}`}
+                            href={`/activity-logs/export-metro?nama_metro=${encodeURIComponent(metroExportParams.nama_metro)}&bulan_mulai=${metroExportParams.bulan_mulai}&tahun_mulai=${metroExportParams.tahun_mulai}&bulan_selesai=${metroExportParams.bulan_selesai}&tahun_selesai=${metroExportParams.tahun_selesai}`}
                             onClick={() => setMetroExportOpen(false)}
                             className="arcade-btn-primary px-4 py-2 text-xs"
                         >
