@@ -113,7 +113,7 @@ function CompactDropdown({
 
             {open && (
                 <div
-                    className={`arcade-floating absolute z-[90] max-h-44 overflow-y-auto p-1 ${menuWidthClass} ${
+                    className={`arcade-floating absolute z-[90] max-h-44 overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden p-1 ${menuWidthClass} ${
                         placement === 'up' ? 'bottom-full mb-1 right-0' : 'top-full mt-1 left-0'
                     }`}
                 >
