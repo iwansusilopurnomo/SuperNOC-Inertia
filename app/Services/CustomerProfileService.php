@@ -26,7 +26,7 @@ class CustomerProfileService
 {
     private const ROW_LIMIT = 50;
 
-    private const TIMELINE_LIMIT = 20;
+    private const TIMELINE_LIMIT = 8;
 
     private const MIN_TERM_LENGTH = 3;
 
