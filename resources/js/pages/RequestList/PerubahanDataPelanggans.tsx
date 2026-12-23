@@ -105,9 +105,20 @@ const normalizeRepeater = (raw: unknown): RepeaterItem[] => {
     return [{ item: '' }];
 };
 
+const formatRibuan = (raw: string): string => {
+    const digits = raw.replace(/\D/g, '');
+    if (!digits) return '';
+    return Number(digits).toLocaleString('id-ID');
+};
+
+const normalizeNumericRepeater = (raw: unknown): RepeaterItem[] =>
+    normalizeRepeater(raw).map((entry) => ({
+        item: entry.item ? formatRibuan(entry.item) : '',
+    }));
+
 const formatKecepatan = (raw: unknown): string => {
     const items = normalizeRepeater(raw).map((x) => x.item.replace(/\D/g, '')).filter(Boolean);
-    return items.length ? items.map((v) => `${v} Mbps`).join(', ') : '-';
+    return items.length ? items.map((v) => `${Number(v).toLocaleString('id-ID')} Mbps`).join(', ') : '-';
 };
 
 const formatBiaya = (raw: unknown): string => {
@@ -286,9 +297,9 @@ export default function PerubahanDataPelanggans({ records, filters, filterOption
             email_lama: row.email_lama || '',
             media_lama: row.media_lama || 'FO',
             layanan_lama: normalizeRepeater(row.layanan_lama),
-            kecepatan_lama: normalizeRepeater(row.kecepatan_lama),
-            biaya_instalasi_lama: normalizeRepeater(row.biaya_instalasi_lama),
-            biaya_bulanan_lama: normalizeRepeater(row.biaya_bulanan_lama),
+            kecepatan_lama: normalizeNumericRepeater(row.kecepatan_lama),
+            biaya_instalasi_lama: normalizeNumericRepeater(row.biaya_instalasi_lama),
+            biaya_bulanan_lama: normalizeNumericRepeater(row.biaya_bulanan_lama),
 
             id_pelanggan_baru: row.id_pelanggan_baru || '',
             nama_pelanggan_baru: row.nama_pelanggan_baru || '',
@@ -303,9 +314,9 @@ export default function PerubahanDataPelanggans({ records, filters, filterOption
             email_baru: row.email_baru || '',
             media_baru: row.media_baru || 'FO',
             layanan_baru: normalizeRepeater(row.layanan_baru),
-            kecepatan_baru: normalizeRepeater(row.kecepatan_baru),
-            biaya_instalasi_baru: normalizeRepeater(row.biaya_instalasi_baru),
-            biaya_bulanan_baru: normalizeRepeater(row.biaya_bulanan_baru),
+            kecepatan_baru: normalizeNumericRepeater(row.kecepatan_baru),
+            biaya_instalasi_baru: normalizeNumericRepeater(row.biaya_instalasi_baru),
+            biaya_bulanan_baru: normalizeNumericRepeater(row.biaya_bulanan_baru),
 
             catatan_lain: row.catatan_lain || '',
             tanggal_efektif: row.tanggal_efektif ? row.tanggal_efektif.slice(0, 10) : '',
@@ -367,6 +378,7 @@ export default function PerubahanDataPelanggans({ records, filters, filterOption
         placeholder: string,
         prefix?: string
     ) => {
+        const isNumeric = prefix === 'Mbps' || prefix === 'Rp';
         const list = form.data[key];
         return (
             <div className="space-y-1.5">
@@ -391,15 +403,18 @@ export default function PerubahanDataPelanggans({ records, filters, filterOption
                                 )}
                                 <input
                                     type="text"
-                                    value={entry.item}
+                                    inputMode={isNumeric ? 'numeric' : undefined}
+                                    value={isNumeric ? formatRibuan(entry.item) : entry.item}
                                     onChange={(e) => {
                                         const copy = [...list];
-                                        copy[idx] = { item: e.target.value };
+                                        copy[idx] = {
+                                            item: isNumeric ? formatRibuan(e.target.value) : e.target.value,
+                                        };
                                         form.setData(key, copy);
                                     }}
                                     placeholder={placeholder}
                                     className={`h-9 w-full rounded-[10px] border border-[#e5e7eb] bg-white pr-3 text-xs text-[#111827] outline-none focus:border-[#2142e7] ${
-                                        prefix ? 'pl-11' : 'pl-3'
+                                        prefix === 'Mbps' ? 'pl-12' : prefix ? 'pl-10' : 'pl-3'
                                     }`}
                                 />
                             </div>
@@ -784,9 +799,9 @@ export default function PerubahanDataPelanggans({ records, filters, filterOption
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[#e5e7eb]">
                             {renderRepeater('Jenis Layanan Lama', 'layanan_lama', 'Contoh: MIX')}
-                            {renderRepeater('Kecepatan Lama', 'kecepatan_lama', 'Contoh: 30', 'Mbps')}
-                            {renderRepeater('Biaya Instalasi Lama', 'biaya_instalasi_lama', 'Contoh: 500000', 'Rp')}
-                            {renderRepeater('Biaya Bulanan Lama', 'biaya_bulanan_lama', 'Contoh: 300000', 'Rp')}
+                            {renderRepeater('Kecepatan Lama', 'kecepatan_lama', 'Contoh: 2.500', 'Mbps')}
+                            {renderRepeater('Biaya Instalasi Lama', 'biaya_instalasi_lama', 'Contoh: 500.000', 'Rp')}
+                            {renderRepeater('Biaya Bulanan Lama', 'biaya_bulanan_lama', 'Contoh: 300.000', 'Rp')}
                         </div>
                     </div>
 
@@ -830,9 +845,9 @@ export default function PerubahanDataPelanggans({ records, filters, filterOption
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[#e5e7eb]">
                             {renderRepeater('Jenis Layanan Baru', 'layanan_baru', 'Contoh: MIX')}
-                            {renderRepeater('Kecepatan Baru', 'kecepatan_baru', 'Contoh: 100', 'Mbps')}
-                            {renderRepeater('Biaya Instalasi Baru', 'biaya_instalasi_baru', 'Contoh: 500000', 'Rp')}
-                            {renderRepeater('Biaya Bulanan Baru', 'biaya_bulanan_baru', 'Contoh: 500000', 'Rp')}
+                            {renderRepeater('Kecepatan Baru', 'kecepatan_baru', 'Contoh: 2.500', 'Mbps')}
+                            {renderRepeater('Biaya Instalasi Baru', 'biaya_instalasi_baru', 'Contoh: 500.000', 'Rp')}
+                            {renderRepeater('Biaya Bulanan Baru', 'biaya_bulanan_baru', 'Contoh: 500.000', 'Rp')}
                         </div>
                     </div>
 
