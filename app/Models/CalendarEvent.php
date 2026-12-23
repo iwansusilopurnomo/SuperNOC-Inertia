@@ -76,34 +76,53 @@ class CalendarEvent extends Model
         ))));
     }
 
+    private function categoryEmoji(): string
+    {
+        return match ($this->category) {
+            'Aktivasi' => '🟢',
+            'Upgrade' => '⬆️',
+            'Downgrade' => '⬇️',
+            'Off Layanan' => '🔴',
+            'Maintenance' => '🛠️',
+            'Meeting' => '👥',
+            'Instalasi' => '📡',
+            default => '📌',
+        };
+    }
+
     public function buildWhatsappMessage(bool $isTest = false): string
     {
         $dateText = $this->event_date
             ? Carbon::parse($this->event_date)->translatedFormat('d F Y')
             : '-';
 
+        $category = $this->category ?: 'Umum';
+        $emoji = $this->categoryEmoji();
+        $timeText = $this->event_time ? "{$this->event_time} WIB" : '-';
+
         $header = $isTest
-            ? '🧪 *[TEST] REMINDER KALENDER OPERASIONAL*'
-            : '⏰ *REMINDER KALENDER OPERASIONAL*';
+            ? '🧪 *[TEST] REMINDER KALENDER OPERASIONAL* 🧪'
+            : '⏰ *REMINDER KALENDER OPERASIONAL* ⏰';
 
         $lines = [
             $header,
-            '────────────────────',
-            "Event     : {$this->title}",
-            'Kategori  : ' . ($this->category ?: 'Umum'),
-            "Tanggal   : {$dateText}",
-            'Jam       : ' . ($this->event_time ?: '-') . ' WIB',
+            '',
+            "📌 *Event:* {$this->title}",
+            "{$emoji} *Kategori:* {$category}",
+            "📅 *Tanggal:* {$dateText}",
+            "🕒 *Jam:* {$timeText}",
+            '⏱️ *Pengingat:* 5 menit sebelum jadwal',
         ];
 
         if (filled($this->description)) {
             $lines[] = '';
-            $lines[] = "Keterangan: {$this->description}";
+            $lines[] = "📝 *Keterangan:* {$this->description}";
         }
 
         $lines[] = '';
         $lines[] = $isTest
-            ? '_Ini adalah pesan uji coba reminder dari Kalender Operasional SuperNOC._'
-            : '_Pengingat otomatis 5 menit sebelum jadwal._';
+            ? '📊 *Status:* 🧪 Pesan Uji Coba (Test Reminder)'
+            : '📊 *Status:* ⏳ Segera Dimulai (Persiapan Tim)';
 
         return implode("\n", $lines);
     }
