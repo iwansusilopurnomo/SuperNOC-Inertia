@@ -7,7 +7,6 @@ import {
     Download,
     Eye,
     FileSpreadsheet,
-    FileText,
     MapPin,
     Pencil,
     Plus,
@@ -824,18 +823,26 @@ export default function ActivityLogs({
                                                         target="_blank"
                                                         rel="noreferrer"
                                                         title="Preview RFO GMDP"
-                                                        className="rounded-md p-1.5 text-[#70747d] hover:bg-[#f3f4f6] hover:text-[#2142e7]"
+                                                        className="inline-flex items-center justify-center rounded-md p-1.5 hover:bg-[#f3f4f6]"
                                                     >
-                                                        <FileText className="h-3.5 w-3.5" />
+                                                        <img
+                                                            src="/images/icon-gmdp.png"
+                                                            alt="GMDP"
+                                                            className="h-4 w-4 object-contain"
+                                                        />
                                                     </a>
                                                     <a
                                                         href={`/print-datakom/${row.id}`}
                                                         target="_blank"
                                                         rel="noreferrer"
                                                         title="Preview RFO Datakom"
-                                                        className="rounded-md px-1.5 py-1 text-[10px] font-semibold text-[#70747d] hover:bg-[#f3f4f6] hover:text-[#111827]"
+                                                        className="inline-flex items-center justify-center rounded-md p-1.5 hover:bg-[#f3f4f6]"
                                                     >
-                                                        DK
+                                                        <img
+                                                            src="/images/icon-datakom.png"
+                                                            alt="Datakom"
+                                                            className="h-4 w-4 object-contain"
+                                                        />
                                                     </a>
                                                     <button
                                                         type="button"
@@ -1402,7 +1409,11 @@ export default function ActivityLogs({
                                     rel="noreferrer"
                                     className="arcade-btn-ghost h-9 px-3.5 text-xs inline-flex items-center gap-1.5"
                                 >
-                                    <FileText className="h-3.5 w-3.5 text-[#2142e7]" />
+                                    <img
+                                        src="/images/icon-gmdp.png"
+                                        alt="GMDP"
+                                        className="h-4 w-4 object-contain"
+                                    />
                                     Preview RFO GMDP
                                 </a>
                                 <a
@@ -1411,7 +1422,11 @@ export default function ActivityLogs({
                                     rel="noreferrer"
                                     className="arcade-btn-ghost h-9 px-3.5 text-xs inline-flex items-center gap-1.5"
                                 >
-                                    <FileText className="h-3.5 w-3.5 text-[#4b5563]" />
+                                    <img
+                                        src="/images/icon-datakom.png"
+                                        alt="Datakom"
+                                        className="h-4 w-4 object-contain"
+                                    />
                                     Preview RFO Datakom
                                 </a>
                                 <button
