@@ -383,8 +383,29 @@ class WhatsappGatewayService
 
                 foreach ($recent as $row) {
                     $p = is_array($row->payload) ? $row->payload : [];
-                    $chatJid = $p['chat_jid'] ?? $p['chat_id'] ?? null;
-                    $fromJid = $p['from_jid'] ?? null;
+                    $rawPayload = is_array($p['raw_data']['payload'] ?? null) ? $p['raw_data']['payload'] : [];
+                    $chatJid = $p['chat_jid'] ?? $p['chat_id'] ?? ($rawPayload['chat_id'] ?? null);
+                    $fromJid = $p['from_jid'] ?? ($rawPayload['from'] ?? null);
+
+                    // Harvest LID -> phone mappings from historical webhook payloads
+                    $lidPairs = [
+                        [$rawPayload['chat_lid'] ?? null, $rawPayload['chat_id'] ?? null],
+                        [$rawPayload['from_lid'] ?? null, $rawPayload['from'] ?? null],
+                    ];
+                    foreach ($lidPairs as [$lid, $phoneJid]) {
+                        if (filled($lid) && filled($phoneJid) && ! str_contains((string) $phoneJid, '@lid')) {
+                            $normLidPhone = self::normalizePhoneDigits((string) $phoneJid);
+                            if ($normLidPhone) {
+                                $lidStr = (string) $lid;
+                                $lidBare = explode(':', explode('@', $lidStr)[0])[0];
+                                $lidToPhone[$lidStr] ??= $normLidPhone;
+                                if ($lidBare !== '') {
+                                    $lidToPhone[$lidBare] ??= $normLidPhone;
+                                }
+                            }
+                        }
+                    }
+
                     $isGroup = (bool) ($p['is_group'] ?? str_contains((string) ($chatJid ?: $row->from), '@g.us'));
 
                     if ($isGroup && filled($chatJid)) {
@@ -547,17 +568,23 @@ class WhatsappGatewayService
             $identifier = $chatJid !== '' ? $chatJid : ($rawFrom !== '' ? $rawFrom : null);
         } else {
             $idSource = $dir === 'outgoing' ? ($chatJid ?: $rawFrom) : ($fromJid ?: $rawFrom);
+            $isLid = str_contains($idSource, '@lid') || str_contains($rawFrom, '@lid');
             $bare = $idSource !== '' ? explode(':', explode('@', $idSource)[0])[0] : '';
-            $mappedPhone = $lidToPhone[$idSource] ?? ($bare !== '' ? ($lidToPhone[$bare] ?? null) : null);
+            $rawBare = $rawFrom !== '' ? explode(':', explode('@', $rawFrom)[0])[0] : '';
+            $mappedPhone =
+                $lidToPhone[$idSource]
+                ?? ($bare !== '' ? ($lidToPhone[$bare] ?? null) : null)
+                ?? ($rawBare !== '' ? ($lidToPhone[$rawBare] ?? null) : null);
+
             if ($mappedPhone) {
                 $identifier = '+' . ltrim($mappedPhone, '+');
-            } elseif ($rawFrom !== '' && ! str_contains($rawFrom, '@lid')) {
+            } elseif ($isLid) {
+                $identifier = $bare !== '' ? ('LID: ' . $bare) : ($rawFrom !== '' ? ('LID: ' . $rawFrom) : null);
+            } elseif ($rawFrom !== '') {
                 $digits = self::normalizePhoneDigits($rawFrom);
                 $identifier = ($digits && strlen($digits) >= 9 && strlen($digits) <= 15)
                     ? ('+' . $digits)
                     : $rawFrom;
-            } elseif ($rawFrom !== '') {
-                $identifier = $rawFrom;
             }
         }
 

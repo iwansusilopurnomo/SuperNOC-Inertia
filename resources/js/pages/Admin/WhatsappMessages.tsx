@@ -378,10 +378,10 @@ export default function WhatsappMessages({ records, devices, greetingStats, filt
                                                     {row.device_name || '-'}
                                                 </span>
                                             </td>
-                                            <td className="px-3 py-3 text-left font-medium text-[#111827] max-w-[230px]">
+                                            <td className="px-3 py-3 text-center font-medium text-[#111827] max-w-[230px]">
                                                 {row.is_group ? (
-                                                    <div className="space-y-0.5">
-                                                        <div className="flex items-center gap-1.5 min-w-0">
+                                                    <div className="flex flex-col items-center gap-0.5">
+                                                        <div className="flex items-center justify-center gap-1.5 min-w-0 max-w-full">
                                                             <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-violet-50 text-violet-700 border border-violet-200 px-1.5 py-0.5 text-[10px] font-semibold dark:bg-violet-500/15 dark:text-violet-300 dark:border-violet-500/30">
                                                                 <Users className="h-2.5 w-2.5" />
                                                                 Grup
@@ -394,15 +394,15 @@ export default function WhatsappMessages({ records, devices, greetingStats, filt
                                                             </span>
                                                         </div>
                                                         {row.contact_name && row.contact_name !== (row.group_name || row.sender_name) && (
-                                                            <div className="flex items-center gap-1 text-[11px] font-normal text-[#6b7280] dark:text-[#a1a1aa] truncate">
+                                                            <div className="flex items-center justify-center gap-1 text-[11px] font-normal text-[#6b7280] dark:text-[#a1a1aa] truncate max-w-full">
                                                                 <User className="h-3 w-3 shrink-0 opacity-75" />
                                                                 <span className="truncate">{row.contact_name}</span>
                                                             </div>
                                                         )}
                                                     </div>
                                                 ) : (
-                                                    <div className="space-y-0.5">
-                                                        <div className="flex items-center gap-1.5 min-w-0">
+                                                    <div className="flex flex-col items-center gap-0.5">
+                                                        <div className="flex items-center justify-center gap-1.5 min-w-0 max-w-full">
                                                             <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-sky-50 text-sky-700 border border-sky-200 px-1.5 py-0.5 text-[10px] font-semibold dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/30">
                                                                 <User className="h-2.5 w-2.5" />
                                                                 Kontak
@@ -416,7 +416,7 @@ export default function WhatsappMessages({ records, devices, greetingStats, filt
                                                         </div>
                                                         {row.target_identifier &&
                                                             row.target_identifier !== (row.contact_name || row.sender_name) && (
-                                                                <div className="text-[10px] font-mono font-normal text-[#70747d] truncate">
+                                                                <div className="text-[10px] font-mono font-normal text-[#70747d] truncate max-w-full">
                                                                     {row.target_identifier}
                                                                 </div>
                                                             )}
