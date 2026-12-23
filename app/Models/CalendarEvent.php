@@ -9,6 +9,10 @@ class CalendarEvent extends Model
 {
     public const CATEGORIES = [
         'Umum',
+        'Aktivasi',
+        'Upgrade',
+        'Downgrade',
+        'Off Layanan',
         'Maintenance',
         'Meeting',
         'Instalasi',
