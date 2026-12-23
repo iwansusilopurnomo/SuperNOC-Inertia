@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Operational;
 
 use App\Http\Controllers\Controller;
 use App\Models\CalendarEvent;
+use App\Services\GoWAClient;
 use App\Services\OperationalCalendarService;
+use App\Services\WhatsappGatewayService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -59,6 +61,52 @@ class CalendarController extends Controller
         $calendarEvent->delete();
 
         return back()->with('success', 'Event kalender berhasil dihapus.');
+    }
+
+    public function testWhatsapp(CalendarEvent $calendarEvent): RedirectResponse
+    {
+        $recipients = array_values(array_filter(array_map(
+            fn ($p) => CalendarEvent::normalizePhone((string) $p),
+            (array) ($calendarEvent->wa_recipients ?? [])
+        )));
+
+        if ($recipients === []) {
+            return back()->with('error', 'Event ini belum memiliki nomor WhatsApp tujuan reminder.');
+        }
+
+        $dateText = $calendarEvent->event_date
+            ? $calendarEvent->event_date->translatedFormat('d F Y')
+            : '-';
+
+        $lines = [
+            "🧪 *[TEST] REMINDER KALENDER OPERASIONAL*",
+            "────────────────────",
+            "Event     : {$calendarEvent->title}",
+            "Kategori  : " . ($calendarEvent->category ?: 'Umum'),
+            "Tanggal   : {$dateText}",
+            "Jam       : " . ($calendarEvent->event_time ?: '-') . " WIB",
+        ];
+
+        if (filled($calendarEvent->description)) {
+            $lines[] = '';
+            $lines[] = "Keterangan: {$calendarEvent->description}";
+        }
+
+        $lines[] = '';
+        $lines[] = '_Ini adalah pesan uji coba reminder dari Kalender Operasional SuperNOC._';
+
+        $sent = GoWAClient::sendText($recipients, implode("\n", $lines));
+
+        if (! $sent) {
+            $detail = WhatsappGatewayService::$lastError;
+            $msg = $detail
+                ? "Gagal mengirim test WA: {$detail}"
+                : 'Gagal mengirim test WA. Pastikan device WA Gateway berstatus Terhubung.';
+
+            return back()->with('error', $msg);
+        }
+
+        return back()->with('success', 'Test reminder WhatsApp berhasil dikirim ke ' . count($recipients) . ' nomor.');
     }
 
     private function validateEvent(Request $request): array

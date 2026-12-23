@@ -8,6 +8,7 @@ import {
     Clock,
     Pencil,
     Plus,
+    Send,
     Trash2,
     X,
 } from '@/components/icons';
@@ -118,6 +119,7 @@ export default function Calendar({ month, events, counts, sources, categories, p
     const [formOpen, setFormOpen] = useState(false);
     const [editingId, setEditingId] = useState<number | null>(null);
     const [manualPhone, setManualPhone] = useState('');
+    const [testingWa, setTestingWa] = useState(false);
 
     const form = useForm({
         title: '',
@@ -233,6 +235,19 @@ export default function Calendar({ month, events, counts, sources, categories, p
             preserveScroll: true,
             onSuccess: () => setSelectedEvent(null),
         });
+    };
+
+    const handleTestWa = (ev: CalendarEvent) => {
+        if (!ev.raw_id || testingWa) return;
+        setTestingWa(true);
+        router.post(
+            `/calendar/events/${ev.raw_id}/test-wa`,
+            {},
+            {
+                preserveScroll: true,
+                onFinish: () => setTestingWa(false),
+            }
+        );
     };
 
     const filteredEvents = useMemo(
@@ -706,6 +721,17 @@ export default function Calendar({ month, events, counts, sources, categories, p
                                 )}
                             </div>
                             <div className="flex items-center gap-2">
+                                {selectedEvent.editable && (selectedEvent.wa_recipients?.length ?? 0) > 0 && (
+                                    <button
+                                        type="button"
+                                        disabled={testingWa}
+                                        onClick={() => handleTestWa(selectedEvent)}
+                                        className="h-9 px-3.5 rounded-[10px] border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-60"
+                                    >
+                                        <Send className="h-3.5 w-3.5" />
+                                        {testingWa ? 'Mengirim...' : 'Test Kirim WA'}
+                                    </button>
+                                )}
                                 {selectedEvent.editable ? (
                                     <button
                                         type="button"
