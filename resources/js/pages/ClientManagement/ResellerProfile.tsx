@@ -307,9 +307,13 @@ const SECTIONS: Record<SectionKey, SectionConfig> = {
     },
 };
 
+const RECENT_TICKETS_LIMIT = 5;
+
 function SectionTable({ sectionKey, section, searchTerm }: { sectionKey: SectionKey; section: Section; searchTerm: string }) {
     const config = SECTIONS[sectionKey];
     const Icon = config.icon;
+    const displayedRows =
+        sectionKey === 'tickets' ? section.rows.slice(0, RECENT_TICKETS_LIMIT) : section.rows;
 
     return (
         <div className="arcade-card">
@@ -340,14 +344,14 @@ function SectionTable({ sectionKey, section, searchTerm }: { sectionKey: Section
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-[#e5e7eb]">
-                        {section.rows.length === 0 ? (
+                        {displayedRows.length === 0 ? (
                             <tr>
                                 <td colSpan={config.columns.length} className="px-4 py-8 text-center text-[#70747d]">
                                     Belum ada data terkait pelanggan ini.
                                 </td>
                             </tr>
                         ) : (
-                            section.rows.map((row) => (
+                            displayedRows.map((row) => (
                                 <tr key={String(row.id)} className="hover:bg-[#f9fafb]">
                                     {config.columns.map((col) => (
                                         <td key={col.key} className="px-3 py-2.5 text-[#374151]">
@@ -360,9 +364,9 @@ function SectionTable({ sectionKey, section, searchTerm }: { sectionKey: Section
                     </tbody>
                 </table>
             </div>
-            {section.total > section.rows.length && (
+            {section.total > displayedRows.length && (
                 <p className="px-5 py-2.5 border-t border-[#e5e7eb] text-[11px] text-[#70747d]">
-                    Menampilkan {section.rows.length} dari {section.total} data terbaru.
+                    Menampilkan {displayedRows.length} dari {section.total} data terbaru.
                 </p>
             )}
         </div>
@@ -534,11 +538,7 @@ export default function ResellerProfile({ reseller, profile }: Props) {
                         <div className="xl:col-span-2 space-y-4">
                             {sections.metros && <SectionTable sectionKey="metros" section={sections.metros} searchTerm={searchTerm} />}
                             {sections.tickets && (
-                                <SectionTable
-                                    sectionKey="tickets"
-                                    section={{ total: sections.tickets.total, rows: sections.tickets.rows.slice(0, 5) }}
-                                    searchTerm={searchTerm}
-                                />
+                                <SectionTable sectionKey="tickets" section={sections.tickets} searchTerm={searchTerm} />
                             )}
                         </div>
                         <Timeline events={timeline} />
