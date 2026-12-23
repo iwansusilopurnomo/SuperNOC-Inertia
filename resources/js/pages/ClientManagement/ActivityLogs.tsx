@@ -1687,7 +1687,7 @@ export default function ActivityLogs({
                             ]}
                         />
                     </div>
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label className="block font-medium text-[#374151] mb-1">Dari Bulan</label>
                             <Select

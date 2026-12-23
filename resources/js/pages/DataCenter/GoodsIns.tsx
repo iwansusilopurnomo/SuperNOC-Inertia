@@ -992,6 +992,7 @@ export default function GoodsIns({ records, filters, filterOptions }: Props) {
                             <div className="px-4 py-2.5 bg-[#f9fafb] border-b border-[#e5e7eb] text-xs font-semibold text-[#111827]">
                                 Daftar Perangkat ({resolveRowItems(viewing).length} item)
                             </div>
+                            <div className="overflow-x-auto">
                             <table className="w-full text-xs">
                                 <thead className="bg-[#f9fafb]/60 border-b border-[#e5e7eb] text-[#4b5563]">
                                     <tr>
@@ -1016,6 +1017,7 @@ export default function GoodsIns({ records, filters, filterOptions }: Props) {
                                     ))}
                                 </tbody>
                             </table>
+                            </div>
                         </div>
 
                         <div className="rounded-[14px] border border-[#e5e7eb] bg-white overflow-hidden">

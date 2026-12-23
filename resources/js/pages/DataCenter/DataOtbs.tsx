@@ -713,7 +713,7 @@ export default function DataOtbs({ records, filters, filterOptions }: Props) {
             >
                 {viewing && (
                     <div className="space-y-4">
-                        <div className="grid grid-cols-3 gap-2.5">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                             <div className="rounded-[12px] border border-[#e5e7eb] bg-[#f9fafb] p-3 text-center">
                                 <div className="text-[11px] text-[#70747d]">Kapasitas</div>
                                 <div className="mt-1 font-mono text-base font-bold text-[#111827]">{viewing.kapasitas_otb}</div>

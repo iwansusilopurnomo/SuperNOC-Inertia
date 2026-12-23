@@ -45,7 +45,7 @@ export default function Modal({
     if (!open) return null;
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6">
             <div
                 className="fixed inset-0 bg-[#111827]/40 backdrop-blur-[3px] transition-opacity"
                 onClick={onClose}
@@ -54,7 +54,7 @@ export default function Modal({
                 className={`relative z-10 w-full ${widthMap[maxWidth]} max-h-[90vh] flex flex-col arcade-floating overflow-hidden`}
             >
                 {/* Header */}
-                <div className="flex items-start justify-between gap-4 border-b border-[#e5e7eb] bg-white px-6 py-4">
+                <div className="flex items-start justify-between gap-3 sm:gap-4 border-b border-[#e5e7eb] bg-white px-4 sm:px-6 py-3.5 sm:py-4">
                     <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2.5">
                             <h3 className="text-[17px] font-bold text-[#111827] tracking-[-0.02em] truncate">
@@ -77,11 +77,11 @@ export default function Modal({
                 </div>
 
                 {/* Body */}
-                <div className="overflow-y-auto no-scrollbar px-6 py-5 bg-[#f9fafb]/50">{children}</div>
+                <div className="overflow-y-auto no-scrollbar px-4 sm:px-6 py-4 sm:py-5 bg-[#f9fafb]/50">{children}</div>
 
                 {/* Optional Sticky Footer */}
                 {footer && (
-                    <div className="border-t border-[#e5e7eb] bg-white px-6 py-3.5 flex flex-wrap items-center justify-between gap-2">
+                    <div className="border-t border-[#e5e7eb] bg-white px-4 sm:px-6 py-3 sm:py-3.5 flex flex-wrap items-center justify-between gap-2">
                         {footer}
                     </div>
                 )}

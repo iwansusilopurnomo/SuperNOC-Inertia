@@ -954,7 +954,7 @@ export default function DataInterkoneksis({ records, otbs, customerOptions, filt
             >
                 {viewing && (
                     <div className="space-y-4">
-                        <div className="grid grid-cols-3 gap-2.5">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                             <div className="rounded-[12px] border border-[#e5e7eb] bg-[#f9fafb] p-3">
                                 <div className="text-[11px] text-[#70747d]">Arah</div>
                                 <div className="mt-1 text-xs font-bold uppercase text-[#111827]">{viewing.arah_interkoneksi}</div>

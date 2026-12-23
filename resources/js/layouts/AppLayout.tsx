@@ -659,7 +659,7 @@ export default function AppLayout({
                     }}
                 />
 
-                <main className="flex-1 p-5 lg:p-8 max-w-[1400px] w-full mx-auto">
+                <main className="flex-1 p-3.5 sm:p-5 lg:p-8 max-w-[1400px] w-full mx-auto">
                     {children}
                 </main>
             </div>

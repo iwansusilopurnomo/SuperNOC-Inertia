@@ -774,6 +774,7 @@ export default function OrderBarangs({ records, nextNomorSurat, filters }: Props
                 {viewing && (
                     <div className="space-y-4">
                         <div className="rounded-[14px] border border-[#e5e7eb] bg-white overflow-hidden">
+                            <div className="overflow-x-auto">
                             <table className="w-full text-xs">
                                 <thead className="bg-[#f9fafb] border-b border-[#e5e7eb]">
                                     <tr>
@@ -796,6 +797,7 @@ export default function OrderBarangs({ records, nextNomorSurat, filters }: Props
                                     ))}
                                 </tbody>
                             </table>
+                            </div>
                         </div>
 
                         {Array.isArray(viewing.approval_data) && viewing.approval_data.length > 0 && (

@@ -580,7 +580,7 @@ export default function DataBarangKeluars({ records, inventories, filters }: Pro
             >
                 {viewing && (
                     <div className="space-y-4">
-                        <div className="grid grid-cols-3 gap-2.5">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                             <div className="rounded-[12px] border border-[#e5e7eb] bg-[#f9fafb] p-3 text-center">
                                 <div className="text-[11px] text-[#70747d]">Jumlah Keluar</div>
                                 <div className="mt-1 font-mono text-base font-bold text-[#2142e7]">{viewing.jumlah_keluar}</div>

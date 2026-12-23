@@ -673,7 +673,7 @@ export default function InvoicePembelians({ records, filters }: Props) {
                                     ))}
                                 </div>
                             </div>
-                            <div className="grid grid-cols-3 gap-2.5">
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                                 <div className="rounded-[12px] border border-[#e5e7eb] bg-white p-3 text-center">
                                     <div className="text-[11px] text-[#70747d]">Subtotal</div>
                                     <div className="mt-1 font-mono text-xs font-bold text-[#111827]">{formatRp(totals.subtotal)}</div>
@@ -733,7 +733,7 @@ export default function InvoicePembelians({ records, filters }: Props) {
             >
                 {viewing && (
                     <div className="space-y-4">
-                        <div className="grid grid-cols-3 gap-2.5">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                             <div className="rounded-[12px] border border-[#e5e7eb] bg-[#f9fafb] p-3 text-center">
                                 <div className="text-[11px] text-[#70747d]">Subtotal</div>
                                 <div className="mt-1 font-mono text-xs font-bold text-[#111827]">{formatRp(viewing.total_pembelian)}</div>
@@ -749,6 +749,7 @@ export default function InvoicePembelians({ records, filters }: Props) {
                         </div>
 
                         <div className="rounded-[14px] border border-[#e5e7eb] bg-white overflow-hidden">
+                            <div className="overflow-x-auto">
                             <table className="w-full text-xs">
                                 <thead className="bg-[#f9fafb] border-b border-[#e5e7eb]">
                                     <tr>
@@ -771,6 +772,7 @@ export default function InvoicePembelians({ records, filters }: Props) {
                                     ))}
                                 </tbody>
                             </table>
+                            </div>
                         </div>
                     </div>
                 )}

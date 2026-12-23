@@ -455,14 +455,16 @@ export default function Calendar({ month, events, counts, sources, categories, p
 
                 {/* Calendar Grid */}
                 <div className="arcade-card overflow-hidden">
-                    <div className="grid grid-cols-7 bg-[#f9fafb] border-b border-[#e5e7eb]">
-                        {DAY_HEADERS.map((d) => (
-                            <div key={d} className="px-2 py-2.5 text-center text-[11px] font-semibold text-[#4b5563]">
-                                {d}
+                    <div className="overflow-x-auto no-scrollbar">
+                        <div className="min-w-[640px]">
+                            <div className="grid grid-cols-7 bg-[#f9fafb] border-b border-[#e5e7eb]">
+                                {DAY_HEADERS.map((d) => (
+                                    <div key={d} className="px-2 py-2.5 text-center text-[11px] font-semibold text-[#4b5563]">
+                                        {d}
+                                    </div>
+                                ))}
                             </div>
-                        ))}
-                    </div>
-                    <div className="grid grid-cols-7 divide-x divide-y divide-[#e5e7eb]">
+                            <div className="grid grid-cols-7 divide-x divide-y divide-[#e5e7eb]">
                         {cells.map((cell) => {
                             const dayEvents = eventsByDate[cell.date] ?? [];
                             const isToday = cell.date === todayStr;
@@ -521,6 +523,8 @@ export default function Calendar({ month, events, counts, sources, categories, p
                                 </div>
                             );
                         })}
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -606,7 +610,7 @@ export default function Calendar({ month, events, counts, sources, categories, p
                         {form.errors.title && <p className="mt-1 text-[11px] text-rose-600">{form.errors.title}</p>}
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label className="block font-medium text-[#374151] mb-1">Tanggal *</label>
                             <DatePicker
@@ -811,7 +815,7 @@ export default function Calendar({ month, events, counts, sources, categories, p
                 maxWidth="md"
                 footer={
                     selectedEvent && (
-                        <div className="flex items-center justify-between gap-2 w-full">
+                        <div className="flex flex-wrap items-center justify-between gap-2 w-full">
                             <div>
                                 {selectedEvent.editable && (
                                     <button
@@ -823,7 +827,7 @@ export default function Calendar({ month, events, counts, sources, categories, p
                                     </button>
                                 )}
                             </div>
-                            <div className="flex items-center gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
                                 {selectedEvent.editable && (selectedEvent.wa_recipients?.length ?? 0) > 0 && (
                                     <button
                                         type="button"

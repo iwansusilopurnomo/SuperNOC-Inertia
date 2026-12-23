@@ -265,7 +265,7 @@ export default function AuditLogs({ records, subjectOptions, filters }: Props) {
             >
                 {viewing && (
                     <div className="space-y-4">
-                        <div className="grid grid-cols-3 gap-2.5">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                             <div className="rounded-[12px] border border-[#e5e7eb] bg-[#f9fafb] p-3">
                                 <div className="text-[11px] text-[#70747d]">Modul / Model</div>
                                 <div className="mt-1 font-mono text-xs font-semibold text-[#111827]">{viewing.model_label}</div>

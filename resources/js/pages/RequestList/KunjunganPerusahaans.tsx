@@ -563,7 +563,7 @@ export default function KunjunganPerusahaans({ records, filters }: Props) {
                             </dl>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div className="rounded-[12px] border border-[#e5e7eb] bg-white p-3 text-center">
                                 <div className="text-[11px] font-medium text-[#70747d] mb-2">Paraf Teknisi</div>
                                 {viewing.paraf_teknisi ? (
