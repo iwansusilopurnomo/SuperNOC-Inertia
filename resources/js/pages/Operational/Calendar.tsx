@@ -96,6 +96,64 @@ const SOURCE_META: Record<
     },
 };
 
+const CATEGORY_META: Record<
+    string,
+    { chip: string; dot: string; badge: string }
+> = {
+    Umum: {
+        chip: 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100',
+        dot: 'bg-slate-500',
+        badge: 'bg-slate-50 text-slate-700 border-slate-200',
+    },
+    Aktivasi: {
+        chip: 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100',
+        dot: 'bg-emerald-500',
+        badge: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    },
+    Upgrade: {
+        chip: 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100',
+        dot: 'bg-blue-500',
+        badge: 'bg-blue-50 text-blue-700 border-blue-200',
+    },
+    Downgrade: {
+        chip: 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100',
+        dot: 'bg-amber-500',
+        badge: 'bg-amber-50 text-amber-800 border-amber-200',
+    },
+    'Off Layanan': {
+        chip: 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100',
+        dot: 'bg-rose-500',
+        badge: 'bg-rose-50 text-rose-700 border-rose-200',
+    },
+    Maintenance: {
+        chip: 'bg-orange-50 text-orange-700 border-orange-200 hover:bg-orange-100',
+        dot: 'bg-orange-500',
+        badge: 'bg-orange-50 text-orange-700 border-orange-200',
+    },
+    Meeting: {
+        chip: 'bg-violet-50 text-violet-700 border-violet-200 hover:bg-violet-100',
+        dot: 'bg-violet-500',
+        badge: 'bg-violet-50 text-violet-700 border-violet-200',
+    },
+    Instalasi: {
+        chip: 'bg-cyan-50 text-cyan-800 border-cyan-200 hover:bg-cyan-100',
+        dot: 'bg-cyan-500',
+        badge: 'bg-cyan-50 text-cyan-800 border-cyan-200',
+    },
+    Lainnya: {
+        chip: 'bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200 hover:bg-fuchsia-100',
+        dot: 'bg-fuchsia-500',
+        badge: 'bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200',
+    },
+};
+
+function getEventVisual(ev: CalendarEvent): { chip: string; dot: string; badge: string } {
+    if (ev.source === 'manual' && ev.category && CATEGORY_META[ev.category]) {
+        return CATEGORY_META[ev.category];
+    }
+    return SOURCE_META[ev.source];
+}
+
 const MONTH_NAMES = [
     'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
     'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
@@ -430,8 +488,8 @@ export default function Calendar({ month, events, counts, sources, categories, p
                                                     e.stopPropagation();
                                                     setSelectedEvent(ev);
                                                 }}
-                                                className={`w-full rounded-[6px] border px-1.5 py-0.5 text-left text-[10px] font-medium truncate block transition-colors ${SOURCE_META[ev.source].chip}`}
-                                                title={ev.title}
+                                                className={`w-full rounded-[6px] border px-1.5 py-0.5 text-left text-[10px] font-medium truncate block transition-colors ${getEventVisual(ev).chip}`}
+                                                title={ev.category ? `[${ev.category}] ${ev.title}` : ev.title}
                                             >
                                                 {ev.time ? `${ev.time} ` : ''}
                                                 {ev.title}
@@ -477,11 +535,11 @@ export default function Calendar({ month, events, counts, sources, categories, p
                                     className="w-full px-5 py-3 text-left hover:bg-[#f9fafb] transition-colors flex flex-wrap items-center justify-between gap-2"
                                 >
                                     <div className="flex items-center gap-3 min-w-0">
-                                        <span className={`h-2.5 w-2.5 rounded-full shrink-0 ${SOURCE_META[ev.source].dot}`} />
+                                        <span className={`h-2.5 w-2.5 rounded-full shrink-0 ${getEventVisual(ev).dot}`} />
                                         <div className="min-w-0">
                                             <div className="text-xs font-semibold text-[#111827] truncate">{ev.title}</div>
                                             <div className="text-[11px] text-[#70747d] truncate">
-                                                {SOURCE_META[ev.source].label}
+                                                {ev.source === 'manual' && ev.category ? ev.category : SOURCE_META[ev.source].label}
                                                 {ev.subtitle ? ` · ${ev.subtitle}` : ''}
                                             </div>
                                         </div>
@@ -700,7 +758,7 @@ export default function Calendar({ month, events, counts, sources, categories, p
                 subtitle={selectedEvent ? SOURCE_META[selectedEvent.source].label : ''}
                 headerBadge={
                     selectedEvent?.status ? (
-                        <span className="rounded-full border border-[#e5e7eb] bg-[#f3f4f6] px-2.5 py-0.5 text-[10px] font-semibold text-[#374151] capitalize">
+                        <span className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold capitalize ${getEventVisual(selectedEvent).badge}`}>
                             {selectedEvent.status}
                         </span>
                     ) : undefined
