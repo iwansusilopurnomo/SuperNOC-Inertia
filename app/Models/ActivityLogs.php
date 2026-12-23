@@ -47,8 +47,8 @@ class ActivityLogs extends Model
     {
         return [
             'iForte' => [
-                'regex'  => '/iforte/i',
-                'search' => ['%iforte%', '%iForte%', '%IFORTE%'],
+                'regex'  => '/i\s*forte/i',
+                'search' => ['%iforte%', '%i forte%', '%iForte%', '%IFORTE%'],
             ],
             'FiberStar' => [
                 'regex'  => '/mega\s*akses|persada|fiber\s*star|fiberstar|\bfs\b/i',

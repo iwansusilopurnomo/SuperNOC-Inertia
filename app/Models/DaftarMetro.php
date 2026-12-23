@@ -32,8 +32,8 @@ class DaftarMetro extends Model
             ],
             'PT iForte Solusi Infotek' => [
                 'short'  => 'iForte',
-                'regex'  => '/iforte/i',
-                'search' => ['%iforte%'],
+                'regex'  => '/i\s*forte/i',
+                'search' => ['%iforte%', '%i forte%'],
             ],
             'PT Mega Akses Persada' => [
                 'short'  => 'FiberStar / Rising8',
