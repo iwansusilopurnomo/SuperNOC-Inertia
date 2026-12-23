@@ -28,6 +28,22 @@ const DAY_HEADERS = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 
 const pad = (n: number): string => String(n).padStart(2, '0');
 
+/**
+ * Converts an ISO timestamp (including UTC `...Z` strings serialized by Laravel)
+ * into a local `YYYY-MM-DDTHH:mm` string while leaving naive timestamps untouched.
+ */
+export function toLocalDateTimeInput(raw: string | null | undefined): string {
+    const str = String(raw ?? '').trim();
+    if (!str) return '';
+    if (/[zZ]|[+-]\d{2}:?\d{2}$/.test(str)) {
+        const d = new Date(str);
+        if (!Number.isNaN(d.getTime())) {
+            return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        }
+    }
+    return str.replace(' ', 'T').slice(0, 16);
+}
+
 interface ParsedValue {
     year: number;
     month: number; // 0-11
@@ -37,7 +53,7 @@ interface ParsedValue {
 }
 
 function parseValue(raw: string | null | undefined): ParsedValue | null {
-    const str = String(raw ?? '').trim();
+    const str = toLocalDateTimeInput(raw);
     if (!str) return null;
     const match = str.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T\s](\d{2}):(\d{2}))?/);
     if (!match) return null;

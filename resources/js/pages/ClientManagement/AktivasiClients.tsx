@@ -14,7 +14,7 @@ import {
 } from '@/components/icons';
 import { useState, type FormEvent } from 'react';
 import AppLayout from '@/layouts/AppLayout';
-import DatePicker from '@/components/DatePicker';
+import DatePicker, { toLocalDateTimeInput } from '@/components/DatePicker';
 import Modal from '@/components/Modal';
 import Pagination from '@/components/Pagination';
 import type { Paginated } from '@/types';
@@ -148,7 +148,7 @@ export default function AktivasiClients({ records, filters }: Props) {
             password_mrtg: row.password_mrtg ?? '',
             screenshot_the_dude: null,
             screenshot_mrtg: null,
-            activation_date: row.activation_date ? row.activation_date.replace(' ', 'T').slice(0, 16) : '',
+            activation_date: toLocalDateTimeInput(row.activation_date),
             keterangan_lainnya: row.keterangan_lainnya ?? '',
         });
         setModalOpen(true);

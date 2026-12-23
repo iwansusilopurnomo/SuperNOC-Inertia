@@ -3,7 +3,7 @@ import { confirmAction } from '@/components/ConfirmDialog';
 import { Copy, Eye, MapPin, Pencil, Plus, Search, Trash2, User, Zap } from '@/components/icons';
 import { useState, type FormEvent } from 'react';
 import AppLayout from '@/layouts/AppLayout';
-import DatePicker from '@/components/DatePicker';
+import DatePicker, { toLocalDateTimeInput } from '@/components/DatePicker';
 import Modal from '@/components/Modal';
 import Pagination from '@/components/Pagination';
 import Select from '@/components/Select';
@@ -109,7 +109,7 @@ export default function DaftarMetros({ records, knownMetros, filters }: Props) {
             id_metro: row.id_metro ?? '',
             alamat_originate: row.alamat_originate ?? '',
             alamat_terminate: row.alamat_terminate ?? '',
-            aktivasi_metro: row.aktivasi_metro ? row.aktivasi_metro.replace(' ', 'T').slice(0, 16) : '',
+            aktivasi_metro: toLocalDateTimeInput(row.aktivasi_metro),
             status_metro: (row.status_metro ?? 'aktif').toLowerCase(),
         });
         setModalOpen(true);

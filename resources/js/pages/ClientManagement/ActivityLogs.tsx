@@ -22,7 +22,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import { copyTextToClipboard, formatResellerWaReport } from '@/lib/waReportTemplate';
 import AppLayout from '@/layouts/AppLayout';
-import DatePicker from '@/components/DatePicker';
+import DatePicker, { toLocalDateTimeInput } from '@/components/DatePicker';
 import Modal from '@/components/Modal';
 import Pagination from '@/components/Pagination';
 import Select from '@/components/Select';
@@ -134,8 +134,7 @@ function extractRepeaterStrings(items: RepeaterItem[] | null | undefined, key: s
 }
 
 function toInputDateTime(val: string | null): string {
-    if (!val) return '';
-    return val.replace(' ', 'T').slice(0, 16);
+    return toLocalDateTimeInput(val);
 }
 
 function computeDurationMinutes(start: string, end: string): string {

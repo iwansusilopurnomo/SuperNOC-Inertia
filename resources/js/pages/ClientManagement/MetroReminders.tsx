@@ -13,7 +13,7 @@ import {
 } from '@/components/icons';
 import { useState, type FormEvent } from 'react';
 import AppLayout from '@/layouts/AppLayout';
-import DatePicker from '@/components/DatePicker';
+import DatePicker, { toLocalDateTimeInput } from '@/components/DatePicker';
 import Modal from '@/components/Modal';
 import Pagination from '@/components/Pagination';
 import Select from '@/components/Select';
@@ -149,7 +149,7 @@ export default function MetroReminders({
             id_metro: row.id_metro ?? '',
             site_metro: row.site_metro ?? '',
             nomor_tiket: row.nomor_tiket ?? '',
-            started_at: row.started_at ? row.started_at.replace(' ', 'T').slice(0, 16) : '',
+            started_at: toLocalDateTimeInput(row.started_at),
             deskripsi_kendala: row.deskripsi_kendala ?? '',
             interval_minutes: row.interval_minutes || 30,
             status: row.status.toLowerCase() === 'closed' ? 'closed' : 'open',

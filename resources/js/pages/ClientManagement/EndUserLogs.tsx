@@ -20,7 +20,7 @@ import { useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import { copyTextToClipboard, formatEndUserWaReport } from '@/lib/waReportTemplate';
 import AppLayout from '@/layouts/AppLayout';
-import DatePicker from '@/components/DatePicker';
+import DatePicker, { toLocalDateTimeInput } from '@/components/DatePicker';
 import Modal from '@/components/Modal';
 import Pagination from '@/components/Pagination';
 import Select from '@/components/Select';
@@ -160,8 +160,8 @@ export default function EndUserLogs({ logs, popOptions, kendalaOptions, mediaOpt
             kendala_enduser: row.kendala_enduser ?? 'Internet Down',
             media_enduser: row.media_enduser ?? '',
             detail_kendala: row.detail_kendala ?? '',
-            time_start: row.time_start ? row.time_start.replace(' ', 'T').slice(0, 16) : '',
-            time_resolved: row.time_resolved ? row.time_resolved.replace(' ', 'T').slice(0, 16) : '',
+            time_start: toLocalDateTimeInput(row.time_start),
+            time_resolved: toLocalDateTimeInput(row.time_resolved),
             has_change: Boolean(row.has_change),
             nama_router: extractRepeater(row.nama_router, 'nama_router'),
             ip_router: extractRepeater(row.ip_router, 'ip_router'),

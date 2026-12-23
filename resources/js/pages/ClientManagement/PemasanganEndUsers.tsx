@@ -3,7 +3,7 @@ import { confirmAction } from '@/components/ConfirmDialog';
 import { Pencil, Plus, Search, Trash2 } from '@/components/icons';
 import { useState, type FormEvent } from 'react';
 import AppLayout from '@/layouts/AppLayout';
-import DatePicker from '@/components/DatePicker';
+import DatePicker, { toLocalDateTimeInput } from '@/components/DatePicker';
 import Modal from '@/components/Modal';
 import Pagination from '@/components/Pagination';
 import Select from '@/components/Select';
@@ -62,8 +62,8 @@ export default function PemasanganEndUsers({ records, paketOptions, filters }: P
             nama_enduser: row.nama_enduser ?? '',
             alamat_enduser: row.alamat_enduser ?? '',
             telp_enduser: row.telp_enduser ?? '',
-            request_enduser: row.request_enduser ? row.request_enduser.replace(' ', 'T').slice(0, 16) : '',
-            active_enduser: row.active_enduser ? row.active_enduser.replace(' ', 'T').slice(0, 16) : '',
+            request_enduser: toLocalDateTimeInput(row.request_enduser),
+            active_enduser: toLocalDateTimeInput(row.active_enduser),
             bulanan_enduser: row.bulanan_enduser ?? '',
             pemasangan_enduser: row.pemasangan_enduser ?? '',
         });
