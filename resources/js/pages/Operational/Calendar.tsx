@@ -162,6 +162,16 @@ const DAY_HEADERS = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
+const HOUR_OPTIONS = Array.from({ length: 24 }, (_, i) => {
+    const val = pad(i);
+    return { value: val, label: val };
+});
+
+const MINUTE_OPTIONS = Array.from({ length: 60 }, (_, i) => {
+    const val = pad(i);
+    return { value: val, label: val };
+});
+
 function normalizePhone(raw: string): string {
     let digits = raw.replace(/\D+/g, '');
     if (!digits) return '';
@@ -609,16 +619,45 @@ export default function Calendar({ month, events, counts, sources, categories, p
                             )}
                         </div>
                         <div>
-                            <label className="block font-medium text-[#374151] mb-1">Jam (WIB, Opsional)</label>
-                            <input
-                                type="text"
-                                inputMode="numeric"
-                                maxLength={5}
-                                value={form.data.event_time}
-                                onChange={(e) => form.setData('event_time', e.target.value)}
-                                placeholder="cth. 23:00"
-                                className="h-10 w-full rounded-[12px] border border-[#e5e7eb] bg-white px-3 font-mono text-xs text-[#111827] outline-none focus:border-[#2142e7]"
-                            />
+                            <div className="flex items-center justify-between mb-1">
+                                <label className="block font-medium text-[#374151]">Jam (WIB, Opsional)</label>
+                                {form.data.event_time && (
+                                    <button
+                                        type="button"
+                                        onClick={() => form.setData('event_time', '')}
+                                        className="text-[10px] font-medium text-[#70747d] hover:text-rose-600"
+                                    >
+                                        Hapus jam
+                                    </button>
+                                )}
+                            </div>
+                            {(() => {
+                                const [hh, mm] = form.data.event_time ? form.data.event_time.split(':') : ['', ''];
+                                const setTimePart = (part: 'hour' | 'minute', value: string) => {
+                                    const nextHour = part === 'hour' ? value : (hh || '00');
+                                    const nextMin = part === 'minute' ? value : (mm || '00');
+                                    form.setData('event_time', `${nextHour}:${nextMin}`);
+                                };
+                                return (
+                                    <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5">
+                                        <Select
+                                            searchable={false}
+                                            placeholder="Jam"
+                                            value={hh || ''}
+                                            onChange={(v) => setTimePart('hour', v)}
+                                            options={HOUR_OPTIONS}
+                                        />
+                                        <span className="font-mono font-semibold text-[#70747d]">:</span>
+                                        <Select
+                                            searchable={false}
+                                            placeholder="Mnt"
+                                            value={mm || ''}
+                                            onChange={(v) => setTimePart('minute', v)}
+                                            options={MINUTE_OPTIONS}
+                                        />
+                                    </div>
+                                );
+                            })()}
                             {form.errors.event_time && (
                                 <p className="mt-1 text-[11px] text-rose-600">{form.errors.event_time}</p>
                             )}
