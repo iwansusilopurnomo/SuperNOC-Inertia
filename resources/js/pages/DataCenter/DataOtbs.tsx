@@ -1,6 +1,7 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import { confirmAction } from '@/components/ConfirmDialog';
 import {
+    CableLink,
     Cpu,
     Eye,
     Pencil,
@@ -336,8 +337,13 @@ export default function DataOtbs({ records, filters, filterOptions }: Props) {
                                     </tr>
                                 ) : (
                                     records.data.map((row) => (
-                                        <tr key={row.id} className="hover:bg-[#f9fafb] transition-colors">
-                                            <td className="px-4 py-3 text-center">
+                                        <tr
+                                            key={row.id}
+                                            onClick={() => router.visit(`/data-otb/${row.id}`)}
+                                            className="cursor-pointer hover:bg-[#f3f4f6]/80 transition-colors"
+                                            title="Klik untuk membuka visualisasi port OTB"
+                                        >
+                                            <td className="px-4 py-3 text-center" onClick={(e) => e.stopPropagation()}>
                                                 <input
                                                     type="checkbox"
                                                     checked={selectedIds.includes(row.id)}
@@ -394,8 +400,15 @@ export default function DataOtbs({ records, filters, filterOptions }: Props) {
                                             <td className="px-3 py-3 text-center text-[#4b5563]">
                                                 {row.tipe_perangkat || '-'}
                                             </td>
-                                            <td className="px-4 py-3 text-center">
+                                            <td className="px-4 py-3 text-center" onClick={(e) => e.stopPropagation()}>
                                                 <div className="inline-flex items-center justify-center gap-1">
+                                                    <Link
+                                                        href={`/data-otb/${row.id}`}
+                                                        title="Visualisasi & Edit Port"
+                                                        className="rounded-lg p-1.5 text-[#2142e7] hover:bg-[#2142e7]/10"
+                                                    >
+                                                        <CableLink className="h-3.5 w-3.5" />
+                                                    </Link>
                                                     <button
                                                         type="button"
                                                         onClick={() => setViewing(row)}
@@ -660,6 +673,13 @@ export default function DataOtbs({ records, filters, filterOptions }: Props) {
                 footer={
                     viewing && (
                         <div className="flex items-center justify-end gap-2">
+                            <Link
+                                href={`/data-otb/${viewing.id}`}
+                                className="arcade-btn-dark h-9 px-4 text-xs inline-flex items-center gap-1.5"
+                            >
+                                <CableLink className="h-3.5 w-3.5" />
+                                Visualisasi Port
+                            </Link>
                             <button
                                 type="button"
                                 onClick={() => {

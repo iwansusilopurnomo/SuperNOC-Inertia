@@ -37,9 +37,7 @@ class DataInterkoneksi extends Model
         $otb = DataOTB::find($otbId);
         if (! $otb) return;
 
-        $terpakai = static::where('tujuan_interkoneksi', $otbId)->count();
-        $otb->terpakai_otb = $terpakai;
-        $otb->save();
+        $otb->recalculateUsage();
     }
 
     protected static function booted()

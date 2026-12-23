@@ -101,6 +101,9 @@ class EnforceRoutePermission
         'data-center-visits.bulk-destroy' => ['DeleteAny:DataCenterVisit', 'Delete:DataCenterVisit'],
 
         'data-otb.index' => ['ViewAny:DataOTB', 'View:DataOTB'],
+        'data-otb.show' => ['ViewAny:DataOTB', 'View:DataOTB'],
+        'data-otb.ports.update' => ['Update:DataOTB', 'Create:DataOTB'],
+        'data-otb.ports.destroy' => ['Update:DataOTB', 'Delete:DataOTB'],
         'data-otb.store' => ['Create:DataOTB'],
         'data-otb.update' => ['Update:DataOTB'],
         'data-otb.destroy' => ['Delete:DataOTB'],

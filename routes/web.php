@@ -167,6 +167,9 @@ Route::middleware(['auth', EnforceRoutePermission::class])->group(function () {
     Route::get('/data-otb', [DataOtbController::class, 'index'])->name('data-otb.index');
     Route::post('/data-otb', [DataOtbController::class, 'store'])->name('data-otb.store');
     Route::post('/data-otb/bulk-delete', [DataOtbController::class, 'bulkDestroy'])->name('data-otb.bulk-destroy');
+    Route::get('/data-otb/{dataOtb}', [DataOtbController::class, 'show'])->whereNumber('dataOtb')->name('data-otb.show');
+    Route::put('/data-otb/{dataOtb}/ports/{portNumber}', [DataOtbController::class, 'updatePort'])->whereNumber(['dataOtb', 'portNumber'])->name('data-otb.ports.update');
+    Route::delete('/data-otb/{dataOtb}/ports/{portNumber}', [DataOtbController::class, 'destroyPort'])->whereNumber(['dataOtb', 'portNumber'])->name('data-otb.ports.destroy');
     Route::put('/data-otb/{dataOtb}', [DataOtbController::class, 'update'])->name('data-otb.update');
     Route::delete('/data-otb/{dataOtb}', [DataOtbController::class, 'destroy'])->name('data-otb.destroy');
 

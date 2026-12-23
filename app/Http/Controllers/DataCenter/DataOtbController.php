@@ -4,8 +4,10 @@ namespace App\Http\Controllers\DataCenter;
 
 use App\Http\Controllers\Controller;
 use App\Models\DataOTB;
+use App\Models\DataOtbPort;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -77,6 +79,145 @@ class DataOtbController extends Controller
                 'locations' => DataOTB::query()->whereNotNull('lokasi_otb')->distinct()->orderBy('lokasi_otb')->pluck('lokasi_otb')->values()->all(),
             ],
         ]);
+    }
+
+    public function show(DataOTB $dataOtb): Response
+    {
+        $capacity = max(0, (int) $dataOtb->kapasitas_otb);
+        $manualPorts = $dataOtb->ports()->get()->keyBy('port_number');
+
+        $interkoneksiByPort = [];
+        $interkoneksis = $dataOtb->dataInterkoneksis()->get([
+            'id',
+            'label_interkoneksi',
+            'tenant_interkoneksi',
+            'nama_pelanggan',
+            'dest_interkoneksi',
+            'arah_interkoneksi',
+            'port_otb',
+            'port_mmr',
+            'port_switch',
+            'kabel_interkoneksi',
+            'sfp_interkoneksi',
+            'tipe_sfp',
+            'kapasitas_interkoneksi',
+            'status_interkoneksi',
+            'keterangan_interkoneksi',
+        ]);
+
+        foreach ($interkoneksis as $ikn) {
+            $raw = $ikn->port_otb ?: $ikn->port_mmr;
+            if (! $raw || ! preg_match('/(\d+)/', $raw, $m)) {
+                continue;
+            }
+            $num = (int) $m[1];
+            $interkoneksiByPort[$num] = [
+                'id' => $ikn->id,
+                'label_interkoneksi' => $ikn->label_interkoneksi,
+                'tenant_interkoneksi' => $ikn->tenant_interkoneksi,
+                'nama_pelanggan' => $ikn->nama_pelanggan,
+                'dest_interkoneksi' => $ikn->dest_interkoneksi,
+                'arah_interkoneksi' => $ikn->arah_interkoneksi,
+                'port_label' => $raw,
+                'port_switch' => $ikn->port_switch,
+                'kabel_interkoneksi' => $ikn->kabel_interkoneksi,
+                'sfp_interkoneksi' => $ikn->sfp_interkoneksi,
+                'tipe_sfp' => $ikn->tipe_sfp,
+                'kapasitas_interkoneksi' => $ikn->kapasitas_interkoneksi,
+                'status_interkoneksi' => $ikn->status_interkoneksi,
+                'keterangan_interkoneksi' => $ikn->keterangan_interkoneksi,
+            ];
+        }
+
+        $ports = [];
+        for ($i = 1; $i <= $capacity; $i++) {
+            /** @var DataOtbPort|null $manual */
+            $manual = $manualPorts->get($i);
+            $ikn = $interkoneksiByPort[$i] ?? null;
+
+            $status = $manual?->status;
+            if (! $status) {
+                $status = $ikn ? $this->mapInterkoneksiStatus($ikn['status_interkoneksi']) : 'kosong';
+            }
+
+            $ports[] = [
+                'port_number' => $i,
+                'status' => $status,
+                'deskripsi' => $manual?->deskripsi ?? '',
+                'keterangan' => $manual?->keterangan ?? '',
+                'has_manual' => $manual !== null,
+                'interkoneksi' => $ikn,
+            ];
+        }
+
+        return Inertia::render('DataCenter/DataOtbPorts', [
+            'otb' => [
+                'id' => $dataOtb->id,
+                'nama_otb' => $dataOtb->nama_otb,
+                'nama_rack' => $dataOtb->nama_rack ?? [],
+                'lokasi_otb' => $dataOtb->lokasi_otb,
+                'jenis_perangkat' => $dataOtb->jenis_perangkat,
+                'tipe_perangkat' => $dataOtb->tipe_perangkat,
+                'vendor_perangkat' => $dataOtb->vendor_perangkat,
+                'kabel_otb' => $dataOtb->kabel_otb,
+                'sn_perangkat' => $dataOtb->sn_perangkat,
+                'kapasitas_otb' => $capacity,
+                'terpakai_otb' => (int) $dataOtb->terpakai_otb,
+                'sisa_otb' => (int) $dataOtb->sisa_otb,
+            ],
+            'ports' => $ports,
+        ]);
+    }
+
+    public function updatePort(Request $request, DataOTB $dataOtb, int $portNumber): RedirectResponse
+    {
+        $maxPort = max(1, (int) $dataOtb->kapasitas_otb);
+        if ($portNumber < 1 || $portNumber > $maxPort) {
+            abort(404);
+        }
+
+        $validated = $request->validate([
+            'status' => ['required', Rule::in(DataOtbPort::STATUSES)],
+            'deskripsi' => ['nullable', 'string', 'max:255'],
+            'keterangan' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $deskripsi = trim((string) ($validated['deskripsi'] ?? ''));
+        $keterangan = trim((string) ($validated['keterangan'] ?? ''));
+
+        if ($validated['status'] === 'kosong' && $deskripsi === '' && $keterangan === '') {
+            $dataOtb->ports()->where('port_number', $portNumber)->delete();
+        } else {
+            $dataOtb->ports()->updateOrCreate(
+                ['port_number' => $portNumber],
+                [
+                    'status' => $validated['status'],
+                    'deskripsi' => $deskripsi !== '' ? $deskripsi : null,
+                    'keterangan' => $keterangan !== '' ? $keterangan : null,
+                ]
+            );
+        }
+
+        $dataOtb->recalculateUsage();
+
+        return back()->with('success', "Port {$portNumber} berhasil diperbarui.");
+    }
+
+    public function destroyPort(DataOTB $dataOtb, int $portNumber): RedirectResponse
+    {
+        $dataOtb->ports()->where('port_number', $portNumber)->delete();
+        $dataOtb->recalculateUsage();
+
+        return back()->with('success', "Data manual Port {$portNumber} berhasil dikosongkan.");
+    }
+
+    private function mapInterkoneksiStatus(?string $status): string
+    {
+        return match (strtolower((string) $status)) {
+            'progress' => 'progress',
+            'dismantle' => 'kosong',
+            default => 'terpakai',
+        };
     }
 
     public function store(Request $request): RedirectResponse
