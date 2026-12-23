@@ -3,6 +3,7 @@ import { confirmAction } from '@/components/ConfirmDialog';
 import {
     ChevronDown,
     Clock,
+    Copy,
     Download,
     Eye,
     FileSpreadsheet,
@@ -19,6 +20,8 @@ import {
     X,
 } from '@/components/icons';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { toast } from 'sonner';
+import { copyTextToClipboard, formatResellerWaReport } from '@/lib/waReportTemplate';
 import AppLayout from '@/layouts/AppLayout';
 import Modal from '@/components/Modal';
 import Pagination from '@/components/Pagination';
@@ -396,6 +399,15 @@ export default function ActivityLogs({
                     }
                 },
             });
+        }
+    };
+
+    const handleCopyWa = async (row: ActivityLogRow) => {
+        const ok = await copyTextToClipboard(formatResellerWaReport(row));
+        if (ok) {
+            toast.success('Laporan WA berhasil disalin.');
+        } else {
+            toast.error('Gagal menyalin laporan WA.');
         }
     };
 
@@ -798,6 +810,14 @@ export default function ActivityLogs({
                                                         className="rounded-md p-1.5 text-[#70747d] hover:bg-[#f3f4f6] hover:text-[#111827]"
                                                     >
                                                         <Eye className="h-3.5 w-3.5" />
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleCopyWa(row)}
+                                                        title="Copy Laporan WA"
+                                                        className="rounded-md p-1.5 text-[#70747d] hover:bg-emerald-50 hover:text-emerald-700"
+                                                    >
+                                                        <Copy className="h-3.5 w-3.5" />
                                                     </button>
                                                     <a
                                                         href={`/print-gmdp/${row.id}`}
@@ -1394,6 +1414,14 @@ export default function ActivityLogs({
                                     <FileText className="h-3.5 w-3.5 text-[#4b5563]" />
                                     Preview RFO Datakom
                                 </a>
+                                <button
+                                    type="button"
+                                    onClick={() => handleCopyWa(viewing)}
+                                    className="arcade-btn-ghost h-9 px-3.5 text-xs inline-flex items-center gap-1.5 text-emerald-700 border-emerald-200 hover:bg-emerald-50"
+                                >
+                                    <Copy className="h-3.5 w-3.5" />
+                                    Copy Laporan WA
+                                </button>
                             </div>
                             <div className="flex items-center gap-2">
                                 <button

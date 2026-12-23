@@ -3,6 +3,7 @@ import { confirmAction } from '@/components/ConfirmDialog';
 import {
     ChevronDown,
     Clock,
+    Copy,
     Download,
     Eye,
     MapPin,
@@ -16,6 +17,8 @@ import {
     X,
 } from '@/components/icons';
 import { useState, type FormEvent } from 'react';
+import { toast } from 'sonner';
+import { copyTextToClipboard, formatEndUserWaReport } from '@/lib/waReportTemplate';
 import AppLayout from '@/layouts/AppLayout';
 import Modal from '@/components/Modal';
 import Pagination from '@/components/Pagination';
@@ -203,6 +206,15 @@ export default function EndUserLogs({ logs, popOptions, kendalaOptions, mediaOpt
         filters.from,
         filters.until,
     ].filter(Boolean).length;
+
+    const handleCopyWa = async (row: EndUserLogRow) => {
+        const ok = await copyTextToClipboard(formatEndUserWaReport(row));
+        if (ok) {
+            toast.success('Laporan WA berhasil disalin.');
+        } else {
+            toast.error('Gagal menyalin laporan WA.');
+        }
+    };
 
     return (
         <AppLayout title="End User Logs">
@@ -408,7 +420,8 @@ export default function EndUserLogs({ logs, popOptions, kendalaOptions, mediaOpt
                                             </span>
                                         </td>
                                         <td className="px-4 py-3 text-center whitespace-nowrap">
-                                            <button type="button" onClick={() => setViewing(row)} className="rounded-md p-1.5 text-[#70747d] hover:bg-[#f3f4f6] hover:text-[#111827]"><Eye className="h-3.5 w-3.5" /></button>
+                                            <button type="button" onClick={() => setViewing(row)} title="Lihat Detail" className="rounded-md p-1.5 text-[#70747d] hover:bg-[#f3f4f6] hover:text-[#111827]"><Eye className="h-3.5 w-3.5" /></button>
+                                            <button type="button" onClick={() => handleCopyWa(row)} title="Copy Laporan WA" className="rounded-md p-1.5 text-[#70747d] hover:bg-emerald-50 hover:text-emerald-700"><Copy className="h-3.5 w-3.5" /></button>
                                             <button type="button" onClick={() => openEdit(row)} className="rounded-md p-1.5 text-[#70747d] hover:bg-[#f3f4f6] hover:text-[#111827]"><Pencil className="h-3.5 w-3.5" /></button>
                                             <button type="button" onClick={async () => { if ((await confirmAction(`Hapus log "${row.nama_enduser}"?`))) router.delete(`/end-user-logs/${row.id}`, { preserveScroll: true }); }} className="rounded-md p-1.5 text-[#70747d] hover:bg-[#f3f4f6] hover:text-[#111827]"><Trash2 className="h-3.5 w-3.5" /></button>
                                         </td>
@@ -583,7 +596,34 @@ export default function EndUserLogs({ logs, popOptions, kendalaOptions, mediaOpt
                 </form>
             </Modal>
 
-            <Modal open={Boolean(viewing)} onClose={() => setViewing(null)} title="Detail End User Log" subtitle={viewing?.nama_enduser} maxWidth="lg">
+            <Modal
+                open={Boolean(viewing)}
+                onClose={() => setViewing(null)}
+                title="Detail End User Log"
+                subtitle={viewing?.nama_enduser}
+                maxWidth="lg"
+                footer={
+                    viewing && (
+                        <div className="flex items-center justify-end gap-2">
+                            <button
+                                type="button"
+                                onClick={() => handleCopyWa(viewing)}
+                                className="arcade-btn-ghost h-9 px-3.5 text-xs inline-flex items-center gap-1.5 text-emerald-700 border-emerald-200 hover:bg-emerald-50"
+                            >
+                                <Copy className="h-3.5 w-3.5" />
+                                Copy Laporan WA
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setViewing(null)}
+                                className="arcade-btn-ghost h-9 px-4 text-xs"
+                            >
+                                Tutup
+                            </button>
+                        </div>
+                    )
+                }
+            >
                 {viewing && (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                         {[
