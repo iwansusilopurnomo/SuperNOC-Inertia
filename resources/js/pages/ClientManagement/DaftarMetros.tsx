@@ -3,6 +3,7 @@ import { confirmAction } from '@/components/ConfirmDialog';
 import { Copy, Eye, MapPin, Pencil, Plus, Search, Trash2, User, Zap } from '@/components/icons';
 import { useState, type FormEvent } from 'react';
 import AppLayout from '@/layouts/AppLayout';
+import DatePicker from '@/components/DatePicker';
 import Modal from '@/components/Modal';
 import Pagination from '@/components/Pagination';
 import Select from '@/components/Select';
@@ -348,7 +349,7 @@ export default function DaftarMetros({ records, knownMetros, filters }: Props) {
                             </div>
                             <div>
                                 <label className="block font-medium text-[#374151] mb-1">Tanggal Aktivasi Metro *</label>
-                                <input type="datetime-local" required value={form.data.aktivasi_metro} onChange={(e) => form.setData('aktivasi_metro', e.target.value)} className="w-full rounded-[12px] border border-[#e5e7eb] bg-white px-3 py-2 outline-none focus:border-[#2142e7]" />
+                                <DatePicker mode="datetime" required value={form.data.aktivasi_metro} onChange={(v) => form.setData('aktivasi_metro', v)} />
                             </div>
                             <div>
                                 <label className="block font-medium text-[#374151] mb-1">Status Metro *</label>

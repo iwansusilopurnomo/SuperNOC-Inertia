@@ -13,6 +13,7 @@ import {
 } from '@/components/icons';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import AppLayout from '@/layouts/AppLayout';
+import DatePicker from '@/components/DatePicker';
 import Modal from '@/components/Modal';
 import Pagination from '@/components/Pagination';
 import Select from '@/components/Select';
@@ -511,11 +512,11 @@ export default function InvoicePembelians({ records, filters }: Props) {
                             </div>
                             <div>
                                 <label className="block text-xs font-medium text-[#374151] mb-1">Tanggal Pembelian *</label>
-                                <input type="date" required value={form.data.tanggal_pembelian} onChange={(e) => form.setData('tanggal_pembelian', e.target.value)} className="h-10 w-full rounded-[12px] border border-[#e5e7eb] bg-white px-3 text-xs text-[#111827] outline-none focus:border-[#2142e7]" />
+                                <DatePicker required value={form.data.tanggal_pembelian} onChange={(v) => form.setData('tanggal_pembelian', v)} />
                             </div>
                             <div>
                                 <label className="block text-xs font-medium text-[#374151] mb-1">Tanggal Jatuh Tempo *</label>
-                                <input type="date" required value={form.data.tempo_pembelian} onChange={(e) => form.setData('tempo_pembelian', e.target.value)} className="h-10 w-full rounded-[12px] border border-[#e5e7eb] bg-white px-3 text-xs text-[#111827] outline-none focus:border-[#2142e7]" />
+                                <DatePicker required value={form.data.tempo_pembelian} onChange={(v) => form.setData('tempo_pembelian', v)} />
                             </div>
                             <div className="sm:col-span-2">
                                 <label className="block text-xs font-medium text-[#374151] mb-1">Status Pembayaran *</label>

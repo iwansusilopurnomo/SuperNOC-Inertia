@@ -11,6 +11,7 @@ import {
 } from '@/components/icons';
 import { useState, type FormEvent } from 'react';
 import AppLayout from '@/layouts/AppLayout';
+import DatePicker from '@/components/DatePicker';
 import Modal from '@/components/Modal';
 import Pagination from '@/components/Pagination';
 import Select from '@/components/Select';
@@ -433,7 +434,7 @@ export default function Kwitansis({ records, nextNomor, filters }: Props) {
                         </div>
                         <div>
                             <label className="block text-xs font-medium text-[#374151] mb-1">Tanggal Kwitansi *</label>
-                            <input type="date" required value={form.data.tanggal} onChange={(e) => form.setData('tanggal', e.target.value)} className="h-10 w-full rounded-[12px] border border-[#e5e7eb] bg-white px-3 text-xs text-[#111827] outline-none focus:border-[#2142e7]" />
+                            <DatePicker required value={form.data.tanggal} onChange={(v) => form.setData('tanggal', v)} />
                         </div>
                         <div>
                             <label className="block text-xs font-medium text-[#374151] mb-1">Kota / Tempat *</label>

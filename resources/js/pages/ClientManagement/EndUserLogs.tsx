@@ -20,6 +20,7 @@ import { useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import { copyTextToClipboard, formatEndUserWaReport } from '@/lib/waReportTemplate';
 import AppLayout from '@/layouts/AppLayout';
+import DatePicker from '@/components/DatePicker';
 import Modal from '@/components/Modal';
 import Pagination from '@/components/Pagination';
 import Select from '@/components/Select';
@@ -349,20 +350,20 @@ export default function EndUserLogs({ logs, popOptions, kendalaOptions, mediaOpt
                             </div>
                             <div>
                                 <label className="block text-[11px] font-medium text-[#70747d] mb-1">Dari Tanggal</label>
-                                <input
-                                    type="date"
+                                <DatePicker
+                                    size="sm"
                                     value={filters.from}
-                                    onChange={(e) => applyFilters({ from: e.target.value, page: 1 })}
-                                    className="h-9 w-full rounded-[10px] border border-[#e5e7eb] bg-white px-2.5 text-xs text-[#374151] outline-none focus:border-[#2142e7]"
+                                    onChange={(v) => applyFilters({ from: v, page: 1 })}
+                                    placeholder="Pilih tanggal..."
                                 />
                             </div>
                             <div>
                                 <label className="block text-[11px] font-medium text-[#70747d] mb-1">Sampai Tanggal</label>
-                                <input
-                                    type="date"
+                                <DatePicker
+                                    size="sm"
                                     value={filters.until}
-                                    onChange={(e) => applyFilters({ until: e.target.value, page: 1 })}
-                                    className="h-9 w-full rounded-[10px] border border-[#e5e7eb] bg-white px-2.5 text-xs text-[#374151] outline-none focus:border-[#2142e7]"
+                                    onChange={(v) => applyFilters({ until: v, page: 1 })}
+                                    placeholder="Pilih tanggal..."
                                 />
                             </div>
                         </div>
@@ -493,11 +494,11 @@ export default function EndUserLogs({ logs, popOptions, kendalaOptions, mediaOpt
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             <div>
                                 <label className="block font-medium text-[#374151] mb-1">Waktu Mulai *</label>
-                                <input type="datetime-local" required value={form.data.time_start} onChange={(e) => form.setData('time_start', e.target.value)} className="w-full rounded-[12px] border border-[#e5e7eb] bg-white px-3 py-2" />
+                                <DatePicker mode="datetime" required value={form.data.time_start} onChange={(v) => form.setData('time_start', v)} />
                             </div>
                             <div>
                                 <label className="block font-medium text-[#374151] mb-1">Waktu Selesai</label>
-                                <input type="datetime-local" value={form.data.time_resolved} onChange={(e) => form.setData('time_resolved', e.target.value)} className="w-full rounded-[12px] border border-[#e5e7eb] bg-white px-3 py-2" />
+                                <DatePicker mode="datetime" value={form.data.time_resolved} onChange={(v) => form.setData('time_resolved', v)} />
                             </div>
                             <div>
                                 <label className="block font-medium text-[#374151] mb-1">Durasi (Menit)</label>

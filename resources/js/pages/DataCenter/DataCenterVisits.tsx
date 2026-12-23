@@ -14,6 +14,7 @@ import {
 } from '@/components/icons';
 import { useState, type FormEvent } from 'react';
 import AppLayout from '@/layouts/AppLayout';
+import DatePicker from '@/components/DatePicker';
 import Modal from '@/components/Modal';
 import MultiSelect from '@/components/MultiSelect';
 import Pagination from '@/components/Pagination';
@@ -594,12 +595,10 @@ export default function DataCenterVisits({ records, filters }: Props) {
 
                             <div>
                                 <label className="block text-xs font-medium text-[#374151] mb-1">Tanggal Kunjungan *</label>
-                                <input
-                                    type="date"
+                                <DatePicker
                                     required
                                     value={form.data.tanggal_kunjungan}
-                                    onChange={(e) => form.setData('tanggal_kunjungan', e.target.value)}
-                                    className="h-10 w-full rounded-[12px] border border-[#e5e7eb] bg-white px-3 text-xs text-[#111827] outline-none focus:border-[#2142e7]"
+                                    onChange={(v) => form.setData('tanggal_kunjungan', v)}
                                 />
                             </div>
 

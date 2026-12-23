@@ -13,6 +13,7 @@ import {
 } from '@/components/icons';
 import { useState, type FormEvent } from 'react';
 import AppLayout from '@/layouts/AppLayout';
+import DatePicker from '@/components/DatePicker';
 import Modal from '@/components/Modal';
 import MultiSelect from '@/components/MultiSelect';
 import Pagination from '@/components/Pagination';
@@ -650,11 +651,9 @@ export default function DataOtbs({ records, filters, filterOptions }: Props) {
                             </div>
                             <div>
                                 <label className="block text-xs font-medium text-[#374151] mb-1">Tanggal Perangkat</label>
-                                <input
-                                    type="date"
+                                <DatePicker
                                     value={form.data.tanggal_perangkat}
-                                    onChange={(e) => form.setData('tanggal_perangkat', e.target.value)}
-                                    className="h-10 w-full rounded-[12px] border border-[#e5e7eb] bg-white px-3 text-xs text-[#111827] outline-none focus:border-[#2142e7]"
+                                    onChange={(v) => form.setData('tanggal_perangkat', v)}
                                 />
                             </div>
                         </div>

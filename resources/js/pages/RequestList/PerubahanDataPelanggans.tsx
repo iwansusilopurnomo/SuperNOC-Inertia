@@ -14,6 +14,7 @@ import {
 } from '@/components/icons';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import AppLayout from '@/layouts/AppLayout';
+import DatePicker from '@/components/DatePicker';
 import Modal from '@/components/Modal';
 import Pagination from '@/components/Pagination';
 import Select from '@/components/Select';
@@ -860,7 +861,7 @@ export default function PerubahanDataPelanggans({ records, filters, filterOption
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             <div>
                                 <label className="block text-xs font-medium text-[#374151] mb-1">Tanggal Efektif *</label>
-                                <input type="date" required value={form.data.tanggal_efektif} onChange={(e) => form.setData('tanggal_efektif', e.target.value)} className={inputCls} />
+                                <DatePicker size="sm" required value={form.data.tanggal_efektif} onChange={(v) => form.setData('tanggal_efektif', v)} />
                             </div>
                             <div>
                                 <label className="block text-xs font-medium text-[#374151] mb-1">Status *</label>

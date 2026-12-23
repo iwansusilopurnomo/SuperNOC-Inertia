@@ -13,6 +13,7 @@ import {
 } from '@/components/icons';
 import { useState, type FormEvent } from 'react';
 import AppLayout from '@/layouts/AppLayout';
+import DatePicker from '@/components/DatePicker';
 import Modal from '@/components/Modal';
 import Pagination from '@/components/Pagination';
 import Select from '@/components/Select';
@@ -271,20 +272,20 @@ export default function KunjunganPerusahaans({ records, filters }: Props) {
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-2 border-t border-[#e5e7eb]">
                                 <div>
                                     <label className="block text-[11px] font-medium text-[#70747d] mb-1">Dari Tanggal</label>
-                                    <input
-                                        type="date"
+                                    <DatePicker
+                                        size="sm"
                                         value={filters.dari_tanggal}
-                                        onChange={(e) => applyFilters({ dari_tanggal: e.target.value })}
-                                        className="h-9 w-full rounded-[10px] border border-[#e5e7eb] bg-white px-3 text-xs text-[#111827] outline-none focus:border-[#2142e7]"
+                                        onChange={(v) => applyFilters({ dari_tanggal: v })}
+                                        placeholder="Pilih tanggal..."
                                     />
                                 </div>
                                 <div>
                                     <label className="block text-[11px] font-medium text-[#70747d] mb-1">Sampai Tanggal</label>
-                                    <input
-                                        type="date"
+                                    <DatePicker
+                                        size="sm"
                                         value={filters.sampai_tanggal}
-                                        onChange={(e) => applyFilters({ sampai_tanggal: e.target.value })}
-                                        className="h-9 w-full rounded-[10px] border border-[#e5e7eb] bg-white px-3 text-xs text-[#111827] outline-none focus:border-[#2142e7]"
+                                        onChange={(v) => applyFilters({ sampai_tanggal: v })}
+                                        placeholder="Pilih tanggal..."
                                     />
                                 </div>
                                 <div>
@@ -460,7 +461,7 @@ export default function KunjunganPerusahaans({ records, filters }: Props) {
                             </div>
                             <div>
                                 <label className="block text-xs font-medium text-[#374151] mb-1">Tanggal Kunjungan *</label>
-                                <input type="date" required value={form.data.tanggal_kunjungan} onChange={(e) => form.setData('tanggal_kunjungan', e.target.value)} className="h-10 w-full rounded-[12px] border border-[#e5e7eb] bg-white px-3 text-xs text-[#111827] outline-none focus:border-[#2142e7]" />
+                                <DatePicker required value={form.data.tanggal_kunjungan} onChange={(v) => form.setData('tanggal_kunjungan', v)} />
                             </div>
                         </div>
                     </div>

@@ -3,6 +3,7 @@ import { confirmAction } from '@/components/ConfirmDialog';
 import { Pencil, Plus, Search, Trash2 } from '@/components/icons';
 import { useState, type FormEvent } from 'react';
 import AppLayout from '@/layouts/AppLayout';
+import DatePicker from '@/components/DatePicker';
 import Modal from '@/components/Modal';
 import Pagination from '@/components/Pagination';
 import Select from '@/components/Select';
@@ -224,11 +225,11 @@ export default function PemasanganEndUsers({ records, paketOptions, filters }: P
                         </div>
                         <div>
                             <label className="block font-medium text-[#374151] mb-1">Tanggal Request</label>
-                            <input type="datetime-local" value={form.data.request_enduser} onChange={(e) => form.setData('request_enduser', e.target.value)} className="w-full rounded-[12px] border border-[#e5e7eb] px-3 py-2 outline-none focus:border-[#2142e7]" />
+                            <DatePicker mode="datetime" value={form.data.request_enduser} onChange={(v) => form.setData('request_enduser', v)} />
                         </div>
                         <div>
                             <label className="block font-medium text-[#374151] mb-1">Tanggal Aktif</label>
-                            <input type="datetime-local" value={form.data.active_enduser} onChange={(e) => form.setData('active_enduser', e.target.value)} className="w-full rounded-[12px] border border-[#e5e7eb] px-3 py-2 outline-none focus:border-[#2142e7]" />
+                            <DatePicker mode="datetime" value={form.data.active_enduser} onChange={(v) => form.setData('active_enduser', v)} />
                         </div>
                     </div>
                     <div className="flex justify-end gap-2 pt-3 border-t border-[#e5e7eb]">

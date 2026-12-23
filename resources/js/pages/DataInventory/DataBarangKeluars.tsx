@@ -12,6 +12,7 @@ import {
 } from '@/components/icons';
 import { useMemo, useState, type FormEvent } from 'react';
 import AppLayout from '@/layouts/AppLayout';
+import DatePicker from '@/components/DatePicker';
 import Modal from '@/components/Modal';
 import Pagination from '@/components/Pagination';
 import Select from '@/components/Select';
@@ -477,12 +478,10 @@ export default function DataBarangKeluars({ records, inventories, filters }: Pro
 
                             <div>
                                 <label className="block text-xs font-medium text-[#374151] mb-1">Tanggal Keluar *</label>
-                                <input
-                                    type="date"
+                                <DatePicker
                                     required
                                     value={form.data.tanggal_keluar}
-                                    onChange={(e) => form.setData('tanggal_keluar', e.target.value)}
-                                    className="h-10 w-full rounded-[12px] border border-[#e5e7eb] bg-white px-3 text-xs text-[#111827] outline-none focus:border-[#2142e7]"
+                                    onChange={(v) => form.setData('tanggal_keluar', v)}
                                 />
                             </div>
 

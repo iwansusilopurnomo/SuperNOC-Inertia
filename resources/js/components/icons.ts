@@ -7,6 +7,7 @@ export {
     ArrowUpRight,
     BellRing,
     Building2,
+    Calendar,
     Camera,
     Check,
     CheckCircle as CheckCircle2,

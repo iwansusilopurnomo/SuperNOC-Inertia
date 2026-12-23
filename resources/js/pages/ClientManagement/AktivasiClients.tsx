@@ -14,6 +14,7 @@ import {
 } from '@/components/icons';
 import { useState, type FormEvent } from 'react';
 import AppLayout from '@/layouts/AppLayout';
+import DatePicker from '@/components/DatePicker';
 import Modal from '@/components/Modal';
 import Pagination from '@/components/Pagination';
 import type { Paginated } from '@/types';
@@ -547,7 +548,7 @@ export default function AktivasiClients({ records, filters }: Props) {
                         </div>
                         <div>
                             <label className="block font-medium text-[#374151] mb-1">Tanggal Aktivasi atau Layanan Aktif *</label>
-                            <input type="datetime-local" required value={form.data.activation_date} onChange={(e) => form.setData('activation_date', e.target.value)} className="w-full rounded-[12px] border border-[#e5e7eb] bg-white px-3 py-2 outline-none focus:border-[#2142e7]" />
+                            <DatePicker mode="datetime" required value={form.data.activation_date} onChange={(v) => form.setData('activation_date', v)} />
                         </div>
                         <div>
                             <label className="block font-medium text-[#374151] mb-1">Keterangan Lainnya</label>

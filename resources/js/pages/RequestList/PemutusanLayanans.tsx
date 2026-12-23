@@ -14,6 +14,7 @@ import {
 } from '@/components/icons';
 import { useState, type FormEvent } from 'react';
 import AppLayout from '@/layouts/AppLayout';
+import DatePicker from '@/components/DatePicker';
 import Modal from '@/components/Modal';
 import Pagination from '@/components/Pagination';
 import ResellerPicker from '@/components/ResellerPicker';
@@ -473,7 +474,7 @@ export default function PemutusanLayanans({ records, vendors, filters }: Props) 
                             </div>
                             <div>
                                 <label className="block text-xs font-medium text-[#374151] mb-1">Tanggal Berhenti (Terminate) *</label>
-                                <input type="date" required value={form.data.tanggal_terminate} onChange={(e) => form.setData('tanggal_terminate', e.target.value)} className="h-10 w-full rounded-[12px] border border-[#e5e7eb] bg-white px-3 text-xs text-[#111827] outline-none focus:border-[#2142e7]" />
+                                <DatePicker required value={form.data.tanggal_terminate} onChange={(v) => form.setData('tanggal_terminate', v)} />
                             </div>
                             <div>
                                 <label className="block text-xs font-medium text-[#374151] mb-1">Alasan Pemutusan *</label>
