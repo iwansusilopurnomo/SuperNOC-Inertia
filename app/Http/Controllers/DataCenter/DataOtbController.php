@@ -81,8 +81,12 @@ class DataOtbController extends Controller
         ]);
     }
 
-    public function show(DataOTB $dataOtb): Response
+    public function show(DataOTB $dataOtb): Response|RedirectResponse
     {
+        if (! $this->supportsPortVisualization($dataOtb)) {
+            return redirect('/data-otb')->with('error', 'Visualisasi port tidak tersedia untuk perangkat jenis Switch.');
+        }
+
         $capacity = max(0, (int) $dataOtb->kapasitas_otb);
         $manualPorts = $dataOtb->ports()->get()->keyBy('port_number');
 
@@ -171,6 +175,10 @@ class DataOtbController extends Controller
 
     public function updatePort(Request $request, DataOTB $dataOtb, int $portNumber): RedirectResponse
     {
+        if (! $this->supportsPortVisualization($dataOtb)) {
+            abort(404);
+        }
+
         $maxPort = max(1, (int) $dataOtb->kapasitas_otb);
         if ($portNumber < 1 || $portNumber > $maxPort) {
             abort(404);
@@ -205,10 +213,19 @@ class DataOtbController extends Controller
 
     public function destroyPort(DataOTB $dataOtb, int $portNumber): RedirectResponse
     {
+        if (! $this->supportsPortVisualization($dataOtb)) {
+            abort(404);
+        }
+
         $dataOtb->ports()->where('port_number', $portNumber)->delete();
         $dataOtb->recalculateUsage();
 
         return back()->with('success', "Data manual Port {$portNumber} berhasil dikosongkan.");
+    }
+
+    private function supportsPortVisualization(DataOTB $dataOtb): bool
+    {
+        return strtolower(trim((string) $dataOtb->jenis_perangkat)) !== 'switch';
     }
 
     private function mapInterkoneksiStatus(?string $status): string

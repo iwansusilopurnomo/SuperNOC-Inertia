@@ -84,6 +84,9 @@ const emptyForm = () => ({
     tanggal_perangkat: '',
 });
 
+const hasPortVisualization = (row: OtbRow) =>
+    (row.jenis_perangkat ?? '').trim().toLowerCase() !== 'switch';
+
 const sisaBadgeClass = (sisa: number) => {
     if (sisa <= 0) return 'bg-rose-50 text-rose-700 border border-rose-200';
     if (sisa <= 4) return 'bg-amber-50 text-amber-700 border border-amber-200';
@@ -336,12 +339,14 @@ export default function DataOtbs({ records, filters, filterOptions }: Props) {
                                         </td>
                                     </tr>
                                 ) : (
-                                    records.data.map((row) => (
+                                    records.data.map((row) => {
+                                        const canVisualize = hasPortVisualization(row);
+                                        return (
                                         <tr
                                             key={row.id}
-                                            onClick={() => router.visit(`/data-otb/${row.id}`)}
-                                            className="cursor-pointer hover:bg-[#f3f4f6]/80 transition-colors"
-                                            title="Klik untuk membuka visualisasi port OTB"
+                                            onClick={canVisualize ? () => router.visit(`/data-otb/${row.id}`) : undefined}
+                                            className={`${canVisualize ? 'cursor-pointer hover:bg-[#f3f4f6]/80' : 'hover:bg-[#f9fafb]'} transition-colors`}
+                                            title={canVisualize ? 'Klik untuk membuka visualisasi port OTB' : undefined}
                                         >
                                             <td className="px-4 py-3 text-center" onClick={(e) => e.stopPropagation()}>
                                                 <input
@@ -402,13 +407,15 @@ export default function DataOtbs({ records, filters, filterOptions }: Props) {
                                             </td>
                                             <td className="px-4 py-3 text-center" onClick={(e) => e.stopPropagation()}>
                                                 <div className="inline-flex items-center justify-center gap-1">
-                                                    <Link
-                                                        href={`/data-otb/${row.id}`}
-                                                        title="Visualisasi & Edit Port"
-                                                        className="rounded-lg p-1.5 text-[#2142e7] hover:bg-[#2142e7]/10"
-                                                    >
-                                                        <CableLink className="h-3.5 w-3.5" />
-                                                    </Link>
+                                                    {canVisualize && (
+                                                        <Link
+                                                            href={`/data-otb/${row.id}`}
+                                                            title="Visualisasi & Edit Port"
+                                                            className="rounded-lg p-1.5 text-[#2142e7] hover:bg-[#2142e7]/10"
+                                                        >
+                                                            <CableLink className="h-3.5 w-3.5" />
+                                                        </Link>
+                                                    )}
                                                     <button
                                                         type="button"
                                                         onClick={() => setViewing(row)}
@@ -436,7 +443,8 @@ export default function DataOtbs({ records, filters, filterOptions }: Props) {
                                                 </div>
                                             </td>
                                         </tr>
-                                    ))
+                                        );
+                                    })
                                 )}
                             </tbody>
                         </table>
@@ -673,13 +681,15 @@ export default function DataOtbs({ records, filters, filterOptions }: Props) {
                 footer={
                     viewing && (
                         <div className="flex items-center justify-end gap-2">
-                            <Link
-                                href={`/data-otb/${viewing.id}`}
-                                className="arcade-btn-dark h-9 px-4 text-xs inline-flex items-center gap-1.5"
-                            >
-                                <CableLink className="h-3.5 w-3.5" />
-                                Visualisasi Port
-                            </Link>
+                            {hasPortVisualization(viewing) && (
+                                <Link
+                                    href={`/data-otb/${viewing.id}`}
+                                    className="arcade-btn-dark h-9 px-4 text-xs inline-flex items-center gap-1.5"
+                                >
+                                    <CableLink className="h-3.5 w-3.5" />
+                                    Visualisasi Port
+                                </Link>
+                            )}
                             <button
                                 type="button"
                                 onClick={() => {

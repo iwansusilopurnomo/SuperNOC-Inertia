@@ -69,3 +69,21 @@ test('user tanpa permission DataOTB ditolak mengakses visualisasi port', functio
     actingAs($user)->get("/data-otb/{$otb->id}")->assertForbidden();
     actingAs($user)->put("/data-otb/{$otb->id}/ports/1", ['status' => 'terpakai'])->assertForbidden();
 });
+
+test('perangkat jenis Switch tidak membuka halaman visualisasi port', function () {
+    $admin = User::factory()->create(['is_active' => true]);
+    $admin->assignRole(Role::firstOrCreate(['name' => 'super_admin', 'guard_name' => 'web']));
+
+    $switch = DataOTB::create([
+        'nama_otb' => 'SW.GMDP.TEST',
+        'nama_rack' => ['Rack E7'],
+        'kapasitas_otb' => 48,
+        'terpakai_otb' => 1,
+        'lokasi_otb' => 'Cyber APJII',
+        'jenis_perangkat' => 'Switch',
+    ]);
+
+    actingAs($admin)->get("/data-otb/{$switch->id}")->assertRedirect('/data-otb');
+    actingAs($admin)->put("/data-otb/{$switch->id}/ports/1", ['status' => 'terpakai'])->assertNotFound();
+    actingAs($admin)->delete("/data-otb/{$switch->id}/ports/1")->assertNotFound();
+});
