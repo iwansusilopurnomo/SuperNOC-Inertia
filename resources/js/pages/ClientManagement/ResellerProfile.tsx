@@ -307,16 +307,6 @@ const SECTIONS: Record<SectionKey, SectionConfig> = {
     },
 };
 
-function StatCard({ label, value, hint, tone = 'text-[#111827]' }: { label: string; value: ReactNode; hint?: string; tone?: string }) {
-    return (
-        <div className="arcade-card p-4">
-            <p className="text-[11px] text-[#70747d]">{label}</p>
-            <p className={`mt-1 text-xl font-bold ${tone}`}>{value}</p>
-            {hint && <p className="mt-0.5 text-[10px] text-[#70747d]">{hint}</p>}
-        </div>
-    );
-}
-
 function SectionTable({ sectionKey, section, searchTerm }: { sectionKey: SectionKey; section: Section; searchTerm: string }) {
     const config = SECTIONS[sectionKey];
     const Icon = config.icon;
@@ -506,45 +496,23 @@ function IdentityCard({ reseller }: { reseller: Props['reseller'] }) {
 
 export default function ResellerProfile({ reseller, profile }: Props) {
     const [activeTab, setActiveTab] = useState<TabKey>('overview');
-    const { summary, sections, timeline, matchTerms } = profile;
+    const { sections, timeline } = profile;
     const searchTerm = reseller.full_name || reseller.name || reseller.code || '';
     const visibleTabs = TABS.filter((tab) => tab.key === 'overview' || tab.sections.some((key) => sections[key]));
     const activeSections = TABS.find((tab) => tab.key === activeTab)?.sections ?? [];
-    const valueOrLock = (value: number | null) => (value === null ? '—' : value);
 
     return (
         <AppLayout title="Profil 360° Pelanggan">
             <Head title={`Profil 360° · ${searchTerm || 'Pelanggan'}`} />
 
             <div className="space-y-4">
-                <div className="flex items-center justify-between gap-2">
+                <div>
                     <Link href="/data-reseller" className="inline-flex items-center gap-1 text-xs font-medium text-[#4b5563] hover:text-[#111827]">
                         <ChevronLeft className="h-3.5 w-3.5" /> Kembali ke Data Reseller
                     </Link>
-                    <p className="text-[11px] text-[#70747d]">
-                        Dicocokkan berdasarkan: {matchTerms.length ? matchTerms.join(', ') : 'tidak ada (nama/kode kosong)'}
-                    </p>
                 </div>
 
                 <IdentityCard reseller={reseller} />
-
-                <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
-                    <StatCard label="Link Metro" value={valueOrLock(summary.metro_links)} />
-                    <StatCard label="Aktivasi Layanan" value={valueOrLock(summary.aktivasi)} />
-                    <StatCard
-                        label="Gangguan Open"
-                        value={valueOrLock(summary.open_tickets)}
-                        tone={summary.open_tickets ? 'text-amber-600' : 'text-[#111827]'}
-                        hint={summary.total_tickets !== null ? `dari ${summary.total_tickets} total tiket` : undefined}
-                    />
-                    <StatCard label="MTTR (Closed)" value={formatDuration(summary.mttr_minutes)} hint="Rata-rata durasi perbaikan" />
-                    <StatCard
-                        label="Reminder Open"
-                        value={valueOrLock(summary.open_reminders)}
-                        tone={summary.open_reminders ? 'text-rose-600' : 'text-[#111827]'}
-                    />
-                    <StatCard label="Purchase Order" value={valueOrLock(summary.purchase_orders)} />
-                </div>
 
                 <div className="flex flex-wrap gap-1 rounded-[12px] bg-[#f3f4f6] p-1 w-fit">
                     {visibleTabs.map((tab) => (
