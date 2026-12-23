@@ -54,7 +54,7 @@ interface Props {
 const RACKS_BY_DC: Record<string, string[]> = {
     'IDC-3D': [
         'AU-126', 'AU-7167', 'AU-7168', 'SP-7153', 'SU-7350', 'SU-7351', 'SU-7352',
-        'SP-7145', 'WI-142', 'MMR GMDP IDC3D', 'MMR GMDP IDC#7',
+        'SP-7145', 'WI-142', 'WI-105', 'MMR GMDP IDC3D', 'MMR GMDP IDC#7',
         'MMR GMIS IDC3D', 'MMR GMIS IDC#7',
     ],
     'Cyber APJII': ['Rack E7', 'Rack C3', 'Rack Datakom L2'],
