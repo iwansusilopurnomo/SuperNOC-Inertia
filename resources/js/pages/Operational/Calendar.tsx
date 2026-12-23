@@ -642,6 +642,9 @@ export default function Calendar({ month, events, counts, sources, categories, p
                                     <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5">
                                         <Select
                                             searchable={false}
+                                            matchWidth
+                                            hideScrollbar
+                                            textAlign="center"
                                             placeholder="Jam"
                                             value={hh || ''}
                                             onChange={(v) => setTimePart('hour', v)}
@@ -650,6 +653,9 @@ export default function Calendar({ month, events, counts, sources, categories, p
                                         <span className="font-mono font-semibold text-[#70747d]">:</span>
                                         <Select
                                             searchable={false}
+                                            matchWidth
+                                            hideScrollbar
+                                            textAlign="center"
                                             placeholder="Mnt"
                                             value={mm || ''}
                                             onChange={(v) => setTimePart('minute', v)}

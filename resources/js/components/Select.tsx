@@ -19,6 +19,9 @@ interface SelectProps {
     size?: 'sm' | 'md';
     align?: 'left' | 'right';
     placement?: 'bottom' | 'top';
+    matchWidth?: boolean;
+    hideScrollbar?: boolean;
+    textAlign?: 'left' | 'center';
     className?: string;
 }
 
@@ -43,6 +46,9 @@ export default function Select({
     size = 'md',
     align = 'left',
     placement = 'bottom',
+    matchWidth = false,
+    hideScrollbar = false,
+    textAlign = 'left',
     className = '',
 }: SelectProps) {
     const [open, setOpen] = useState(false);
@@ -90,8 +96,8 @@ export default function Select({
             placement === 'top' ||
             (spaceBelow < Math.min(estimatedHeight, 220) && spaceAbove > spaceBelow);
 
-        const minWidth = Math.max(rect.width, 160);
-        const maxWidth = Math.min(Math.max(rect.width, 280), viewportW - margin * 2);
+        const minWidth = matchWidth ? rect.width : Math.max(rect.width, 160);
+        const maxWidth = matchWidth ? rect.width : Math.min(Math.max(rect.width, 280), viewportW - margin * 2);
 
         let left = align === 'right' ? rect.right - minWidth : rect.left;
         if (left + minWidth > viewportW - margin) {
@@ -120,7 +126,7 @@ export default function Select({
                       maxHeight: availableH,
                   }
         );
-    }, [align, placement, showSearch]);
+    }, [align, matchWidth, placement, showSearch]);
 
     useLayoutEffect(() => {
         if (!open) {
@@ -200,7 +206,7 @@ export default function Select({
                       )}
                       <div
                           style={{ maxHeight: menuPos.maxHeight }}
-                          className="overflow-y-auto p-1"
+                          className={`overflow-y-auto p-1${hideScrollbar ? ' no-scrollbar' : ''}`}
                       >
                           {filtered.length === 0 ? (
                               <div className="py-4 text-center text-xs text-[#70747d]">
@@ -218,14 +224,16 @@ export default function Select({
                                               setOpen(false);
                                               setQuery('');
                                           }}
-                                          className={`w-full flex items-center justify-between gap-2 rounded-[8px] px-2.5 py-2 text-left text-xs transition-colors ${
+                                          className={`w-full flex items-center gap-2 rounded-[8px] px-2.5 py-2 text-xs transition-colors ${
+                                              textAlign === 'center' ? 'justify-center text-center' : 'justify-between text-left'
+                                          } ${
                                               isSelected
                                                   ? 'bg-[#2142e7]/[0.08] text-[#2142e7] font-semibold'
                                                   : 'text-[#374151] hover:bg-[#f3f4f6] hover:text-[#111827]'
                                           }`}
                                       >
                                           <span className="truncate">{opt.label}</span>
-                                          {isSelected && (
+                                          {isSelected && textAlign !== 'center' && (
                                               <Check className="h-3.5 w-3.5 shrink-0 text-[#2142e7]" />
                                           )}
                                       </button>
