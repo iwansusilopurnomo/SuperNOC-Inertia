@@ -99,7 +99,7 @@ const metroNormalizers: Array<[RegExp, string]> = [
     [/indonesia\s*comnets|comnets|icon/i, 'ICON+'],
     [/trans\s*indonesia|superkoridor|\btis\b|^tis$/i, 'TIS'],
     [/telekomunikasi\s*indonesia|telekomunikasi|telkom/i, 'Telkom'],
-    [/aplikanusa|lintas\s*arta|lintasarta/i, 'LintasArta'],
+    [/aplikanusa|lintas\s*arta|lintasarta|\bla\b/i, 'LintasArta'],
     [/fiber\s*media|\bfmi\b|^fmi$/i, 'FMI'],
     [/indosat|\bisat\b/i, 'Indosat'],
     [/parsaoran|global\s*datatrans|\bhsp\b|^hsp/i, 'HSP'],
@@ -109,6 +109,7 @@ const metroNormalizers: Array<[RegExp, string]> = [
     [/nap\s*info|lintas\s*nusa|matrix/i, 'Matrix'],
     [/\bseax\b|^seax$/i, 'SEAX'],
     [/\bcbn\b|cyberindo/i, 'CBN'],
+    [/mv\s*net|\bmvnet\b|\bmv\b/i, 'MVNet'],
 ];
 
 function normalizeMetro(val: string): string {

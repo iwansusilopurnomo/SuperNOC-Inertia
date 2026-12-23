@@ -27,8 +27,8 @@ class DaftarMetro extends Model
         return [
             'PT Aplikanusa Lintasarta' => [
                 'short'  => 'LintasArta',
-                'regex'  => '/aplikanusa|lintas\s*arta|lintasarta/i',
-                'search' => ['%aplikanusa%', '%lintasarta%', '%lintas arta%', '%lintas%arta%'],
+                'regex'  => '/aplikanusa|lintas\s*arta|lintasarta|\bla\b/i',
+                'search' => ['%aplikanusa%', '%lintasarta%', '%lintas arta%', '%lintas%arta%', '%la%'],
             ],
             'PT iForte Solusi Infotek' => [
                 'short'  => 'iForte',
@@ -94,6 +94,11 @@ class DaftarMetro extends Model
                 'short'  => 'CBN',
                 'regex'  => '/\bcbn\b|cyberindo/i',
                 'search' => ['%cbn%', '%cyberindo%'],
+            ],
+            'MVNet' => [
+                'short'  => 'MVNet',
+                'regex'  => '/mv\s*net|\bmvnet\b|\bmv\b/i',
+                'search' => ['%mvnet%', '%mv net%', '%mv%'],
             ],
         ];
     }

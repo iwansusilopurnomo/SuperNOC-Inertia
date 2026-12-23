@@ -67,8 +67,8 @@ class ActivityLogs extends Model
                 'search' => ['%telkom%', '%TELKOM%', '%Telkom%'],
             ],
             'LintasArta' => [
-                'regex'  => '/aplikanusa|lintas\s*arta|lintasarta/i',
-                'search' => ['%lintasarta%', '%lintas arta%', '%lintas%arta%', '%LintasArta%', '%LINTASARTA%'],
+                'regex'  => '/aplikanusa|lintas\s*arta|lintasarta|\bla\b/i',
+                'search' => ['%lintasarta%', '%lintas arta%', '%lintas%arta%', '%LintasArta%', '%LINTASARTA%', '%la%'],
             ],
             'FMI' => [
                 'regex'  => '/fiber\s*media|\bfmi\b|^fmi$/i',
@@ -105,6 +105,10 @@ class ActivityLogs extends Model
             'CBN' => [
                 'regex'  => '/\bcbn\b|cyberindo/i',
                 'search' => ['%cbn%', '%CBN%', '%cyberindo%'],
+            ],
+            'MVNet' => [
+                'regex'  => '/mv\s*net|\bmvnet\b|\bmv\b/i',
+                'search' => ['%mvnet%', '%mv net%', '%MVNET%', '%MV%'],
             ],
         ];
     }
