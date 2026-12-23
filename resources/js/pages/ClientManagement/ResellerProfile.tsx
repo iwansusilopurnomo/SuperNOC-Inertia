@@ -108,14 +108,14 @@ const formatDuration = (minutes: number | null | undefined): string => {
 const statusTone = (status: string | number | null | undefined): string => {
     const value = String(status ?? '').toLowerCase();
     if (!value) return 'bg-[#f3f4f6] text-[#4b5563] border-[#e5e7eb]';
-    if (['closed', 'aktif', 'active', 'lunas', 'approved', 'selesai', 'done'].some((s) => value.includes(s))) {
-        return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+    if (['nonaktif', 'non-aktif', 'non aktif', 'inactive', 'dismantle', 'terminate', 'reject', 'batal', 'putus'].some((s) => value.includes(s))) {
+        return 'bg-rose-50 text-rose-700 border-rose-200';
     }
     if (['open', 'progress', 'pending', 'proses', 'belum'].some((s) => value.includes(s))) {
         return 'bg-amber-50 text-amber-700 border-amber-200';
     }
-    if (['dismantle', 'terminate', 'reject', 'batal', 'putus'].some((s) => value.includes(s))) {
-        return 'bg-rose-50 text-rose-700 border-rose-200';
+    if (['closed', 'aktif', 'active', 'lunas', 'approved', 'selesai', 'done'].some((s) => value.includes(s))) {
+        return 'bg-emerald-50 text-emerald-700 border-emerald-200';
     }
     return 'bg-sky-50 text-sky-700 border-sky-200';
 };
