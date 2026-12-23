@@ -9,6 +9,7 @@ import {
     ArrowUpRight,
     BellRing,
     Building2,
+    Calendar,
     Camera,
     CheckCircle2,
     ChevronDown,
@@ -111,6 +112,7 @@ const navGroups: NavGroup[] = [
     {
         title: 'Operational',
         items: [
+            { label: 'Kalender Operasional', href: '/calendar', icon: Calendar },
             { label: 'Eskalasi & SOP Gangguan', href: '/trouble-directory', icon: AlertCircle, permissions: ['ViewAny:TroubleCompany', 'View:TroubleCompany'] },
         ],
     },
@@ -120,6 +122,7 @@ const navGroups: NavGroup[] = [
             { label: 'Users', href: '/users', icon: Users, permissions: ['ViewAny:User', 'View:User'] },
             { label: 'Roles', href: '/roles', icon: Shield, permissions: ['ViewAny:Role', 'View:Role'] },
             { label: 'Audit Logs', href: '/audit-logs', icon: Clock, permissions: ['ViewAny:Activity', 'View:Activity'] },
+            { label: 'System Health', href: '/admin/system-health', icon: Activity, superAdminOnly: true },
             { label: 'Settings', href: '/settings', icon: Settings, superAdminOnly: true },
         ],
     },

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SettingController;
+use App\Http\Controllers\Admin\SystemHealthController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\WhatsappGatewayController;
 use App\Http\Controllers\Admin\WhatsappMessageController;
@@ -25,6 +26,7 @@ use App\Http\Controllers\DataCenter\GoodsOutController;
 use App\Http\Controllers\DataCenter\KonfirmasiCrossConnectController;
 use App\Http\Controllers\DataInventory\DataBarangKeluarController;
 use App\Http\Controllers\DataInventory\DataInventoryController;
+use App\Http\Controllers\Operational\CalendarController;
 use App\Http\Controllers\Operational\TroubleDirectoryController;
 use App\Http\Controllers\RequestList\InvoicePembelianController;
 use App\Http\Controllers\RequestList\KunjunganPerusahaanController;
@@ -263,6 +265,9 @@ Route::middleware(['auth', EnforceRoutePermission::class])->group(function () {
     Route::get('/settings', [SettingController::class, 'index'])->name('settings.index');
     Route::post('/settings', [SettingController::class, 'update'])->name('settings.update');
 
+    Route::get('/admin/system-health', [SystemHealthController::class, 'index'])->name('system-health.index');
+    Route::post('/admin/system-health/clear-cache', [SystemHealthController::class, 'clearCache'])->name('system-health.clear-cache');
+
     Route::get('/whatsapp-messages', [WhatsappMessageController::class, 'index'])->name('whatsapp-messages.index');
     Route::post('/whatsapp-messages/bulk-delete', [WhatsappMessageController::class, 'bulkDestroy'])->name('whatsapp-messages.bulk-destroy');
     Route::delete('/whatsapp-messages/{whatsappMessage}', [WhatsappMessageController::class, 'destroy'])->name('whatsapp-messages.destroy');
@@ -277,7 +282,8 @@ Route::middleware(['auth', EnforceRoutePermission::class])->group(function () {
     Route::delete('/whatsapp-gateway/devices/{device}', [WhatsappGatewayController::class, 'destroyDevice'])->name('whatsapp-gateway.devices.destroy');
     Route::post('/whatsapp-gateway/send', [WhatsappGatewayController::class, 'sendMessage'])->name('whatsapp-gateway.send');
 
-    // Operational: Direktori Eskalasi & SOP Gangguan
+    // Operational: Kalender Operasional & Direktori Eskalasi / SOP Gangguan
+    Route::get('/calendar', [CalendarController::class, 'index'])->name('calendar.index');
     Route::get('/trouble-directory', [TroubleDirectoryController::class, 'index'])->name('trouble-directory.index');
     Route::post('/trouble-directory/companies', [TroubleDirectoryController::class, 'storeCompany'])->name('trouble-directory.companies.store');
     Route::put('/trouble-directory/companies/{troubleCompany}', [TroubleDirectoryController::class, 'updateCompany'])->name('trouble-directory.companies.update');

@@ -197,6 +197,9 @@ class EnforceRoutePermission
         'settings.index' => [self::SUPER_ADMIN_ONLY],
         'settings.update' => [self::SUPER_ADMIN_ONLY],
 
+        'system-health.index' => [self::SUPER_ADMIN_ONLY],
+        'system-health.clear-cache' => [self::SUPER_ADMIN_ONLY],
+
         'whatsapp-messages.index' => ['ViewAny:WhatsappMessage', 'View:WhatsappMessage'],
         'whatsapp-messages.destroy' => ['Delete:WhatsappMessage'],
         'whatsapp-messages.bulk-destroy' => ['DeleteAny:WhatsappMessage', 'Delete:WhatsappMessage'],

@@ -1,0 +1,60 @@
+<?php
+
+use App\Models\DataCenterVisit;
+use App\Models\User;
+use Inertia\Testing\AssertableInertia as Assert;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+
+use function Pest\Laravel\actingAs;
+
+test('super_admin dapat melihat event di Kalender Operasional dan mengakses System Health', function () {
+    $admin = User::factory()->create(['is_active' => true]);
+    $admin->assignRole(Role::firstOrCreate(['name' => 'super_admin', 'guard_name' => 'web']));
+
+    DataCenterVisit::create([
+        'nama_perusahaan' => 'PT Nusantara DC',
+        'lokasi_datacenter' => 'IDC-3D',
+        'tujuan_kunjungan' => 'Maintenance Rack',
+        'tanggal_kunjungan' => '2026-12-15',
+        'status_kunjungan' => 'pending',
+    ]);
+
+    actingAs($admin)
+        ->get('/calendar?month=2026-12')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Operational/Calendar')
+            ->where('month', '2026-12')
+            ->where('counts.dc_visit', 1)
+            ->where('events.0.title', 'PT Nusantara DC')
+        );
+
+    actingAs($admin)
+        ->get('/admin/system-health')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Admin/SystemHealth')
+            ->where('database.connected', true)
+            ->has('schedulers', 2)
+        );
+});
+
+test('kalender hanya menampilkan sumber yang diizinkan dan system health ditolak untuk non-super_admin', function () {
+    Permission::firstOrCreate(['name' => 'ViewAny:DataCenterVisit', 'guard_name' => 'web']);
+    $role = Role::firstOrCreate(['name' => 'dc_viewer', 'guard_name' => 'web']);
+    $role->syncPermissions(['ViewAny:DataCenterVisit']);
+
+    $user = User::factory()->create(['is_active' => true]);
+    $user->assignRole($role);
+
+    actingAs($user)
+        ->get('/calendar?month=2026-12')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('sources', ['dc_visit'])
+        );
+
+    actingAs($user)->get('/admin/system-health')->assertForbidden();
+    actingAs($user)->post('/admin/system-health/clear-cache')->assertForbidden();
+});
