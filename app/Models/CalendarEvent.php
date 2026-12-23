@@ -23,7 +23,6 @@ class CalendarEvent extends Model
 
     public const PRESET_CONTACTS = [
         ['label' => 'NOC#1', 'phone' => '6281272727953', 'display' => '+62 812-7272-7953'],
-        ['label' => 'NOC#2', 'phone' => '62881082535549', 'display' => '+62 881-0825-35549'],
         ['label' => 'Kukuh', 'phone' => '6283806347718', 'display' => '+62 838-0634-7718'],
         ['label' => 'Palung', 'phone' => '6289509441945', 'display' => '+62 895-0944-1945'],
         ['label' => 'Iwan', 'phone' => '6285643111309', 'display' => '+62 856-4311-1309'],
