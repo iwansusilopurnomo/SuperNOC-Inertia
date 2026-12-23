@@ -51,8 +51,8 @@ class ActivityLogs extends Model
                 'search' => ['%iforte%', '%iForte%', '%IFORTE%'],
             ],
             'FiberStar' => [
-                'regex'  => '/mega\s*akses|persada|fiber\s*star|fiberstar/i',
-                'search' => ['%fiberstar%', '%fiber star%', '%fiber%star%', '%FiberStar%'],
+                'regex'  => '/mega\s*akses|persada|fiber\s*star|fiberstar|\bfs\b/i',
+                'search' => ['%fiberstar%', '%fiber star%', '%fiber%star%', '%FiberStar%', '%fs%'],
             ],
             'ICON+' => [
                 'regex'  => '/indonesia\s*comnets|comnets|icon/i',

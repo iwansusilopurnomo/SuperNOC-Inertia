@@ -153,15 +153,28 @@ class DashboardController extends Controller
                 ]);
             }
 
-            return $query
+            $rows = $query
                 ->selectRaw('TRIM(nama_metro) as name, COUNT(*) as total')
                 ->groupBy('name')
                 ->orderByDesc('total')
-                ->limit(15)
-                ->get()
-                ->map(fn ($r) => ['name' => $r->name, 'total' => (int) $r->total])
-                ->values()
-                ->all();
+                ->get();
+
+            $merged = [];
+            foreach ($rows as $row) {
+                $canonical = ActivityLogs::normalizeNamaMetro($row->name) ?: trim((string) $row->name);
+                if ($canonical === '') {
+                    continue;
+                }
+                $key = mb_strtolower($canonical);
+                if (! isset($merged[$key])) {
+                    $merged[$key] = ['name' => $canonical, 'total' => 0];
+                }
+                $merged[$key]['total'] += (int) $row->total;
+            }
+
+            usort($merged, fn (array $a, array $b) => $b['total'] <=> $a['total']);
+
+            return array_slice(array_values($merged), 0, 15);
         });
 
         // Log category & status distribution (single grouped query, cached 5 min)

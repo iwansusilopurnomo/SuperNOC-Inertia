@@ -95,7 +95,7 @@ const monthTabs = [
 
 const metroNormalizers: Array<[RegExp, string]> = [
     [/iforte/i, 'iForte'],
-    [/mega\s*akses|persada|fiber\s*star|fiberstar/i, 'FiberStar'],
+    [/mega\s*akses|persada|fiber\s*star|fiberstar|\bfs\b/i, 'FiberStar'],
     [/indonesia\s*comnets|comnets|icon/i, 'ICON+'],
     [/trans\s*indonesia|superkoridor|\btis\b|^tis$/i, 'TIS'],
     [/telekomunikasi\s*indonesia|telekomunikasi|telkom/i, 'Telkom'],
