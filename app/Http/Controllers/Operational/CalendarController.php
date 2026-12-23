@@ -4,9 +4,7 @@ namespace App\Http\Controllers\Operational;
 
 use App\Http\Controllers\Controller;
 use App\Models\CalendarEvent;
-use App\Services\GoWAClient;
 use App\Services\OperationalCalendarService;
-use App\Services\WhatsappGatewayService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -65,48 +63,29 @@ class CalendarController extends Controller
 
     public function testWhatsapp(CalendarEvent $calendarEvent): RedirectResponse
     {
-        $recipients = array_values(array_filter(array_map(
-            fn ($p) => CalendarEvent::normalizePhone((string) $p),
-            (array) ($calendarEvent->wa_recipients ?? [])
-        )));
-
-        if ($recipients === []) {
+        if ($calendarEvent->normalizedRecipients() === []) {
             return back()->with('error', 'Event ini belum memiliki nomor WhatsApp tujuan reminder.');
         }
 
-        $dateText = $calendarEvent->event_date
-            ? $calendarEvent->event_date->translatedFormat('d F Y')
-            : '-';
+        $result = $calendarEvent->sendWhatsappNotification(true);
 
-        $lines = [
-            "🧪 *[TEST] REMINDER KALENDER OPERASIONAL*",
-            "────────────────────",
-            "Event     : {$calendarEvent->title}",
-            "Kategori  : " . ($calendarEvent->category ?: 'Umum'),
-            "Tanggal   : {$dateText}",
-            "Jam       : " . ($calendarEvent->event_time ?: '-') . " WIB",
-        ];
-
-        if (filled($calendarEvent->description)) {
-            $lines[] = '';
-            $lines[] = "Keterangan: {$calendarEvent->description}";
-        }
-
-        $lines[] = '';
-        $lines[] = '_Ini adalah pesan uji coba reminder dari Kalender Operasional SuperNOC._';
-
-        $sent = GoWAClient::sendText($recipients, implode("\n", $lines));
-
-        if (! $sent) {
-            $detail = WhatsappGatewayService::$lastError;
-            $msg = $detail
+        if ($result['sent'] === 0) {
+            $detail = implode('; ', $result['errors']);
+            $msg = $detail !== ''
                 ? "Gagal mengirim test WA: {$detail}"
                 : 'Gagal mengirim test WA. Pastikan device WA Gateway berstatus Terhubung.';
 
             return back()->with('error', $msg);
         }
 
-        return back()->with('success', 'Test reminder WhatsApp berhasil dikirim ke ' . count($recipients) . ' nomor.');
+        if ($result['errors'] !== []) {
+            return back()->with(
+                'warning',
+                "Test reminder WA terkirim ke {$result['sent']}/{$result['total']} nomor. Gagal: " . implode('; ', $result['errors'])
+            );
+        }
+
+        return back()->with('success', "Test reminder WhatsApp berhasil dikirim ke {$result['sent']} nomor.");
     }
 
     private function validateEvent(Request $request): array

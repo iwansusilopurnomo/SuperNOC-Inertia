@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Services\GoWAClient;
+use App\Services\WhatsappGatewayService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -64,28 +65,34 @@ class CalendarEvent extends Model
         return $digits;
     }
 
-    public function sendReminderNotification(): bool
+    /**
+     * @return list<string>
+     */
+    public function normalizedRecipients(): array
     {
-        $recipients = array_values(array_filter(array_map(
+        return array_values(array_filter(array_unique(array_map(
             fn ($p) => static::normalizePhone((string) $p),
             (array) ($this->wa_recipients ?? [])
-        )));
+        ))));
+    }
 
-        if ($recipients === []) {
-            return false;
-        }
-
+    public function buildWhatsappMessage(bool $isTest = false): string
+    {
         $dateText = $this->event_date
             ? Carbon::parse($this->event_date)->translatedFormat('d F Y')
             : '-';
 
+        $header = $isTest
+            ? '🧪 *[TEST] REMINDER KALENDER OPERASIONAL*'
+            : '⏰ *REMINDER KALENDER OPERASIONAL*';
+
         $lines = [
-            "⏰ *REMINDER KALENDER OPERASIONAL*",
-            "────────────────────",
+            $header,
+            '────────────────────',
             "Event     : {$this->title}",
-            "Kategori  : " . ($this->category ?: 'Umum'),
+            'Kategori  : ' . ($this->category ?: 'Umum'),
             "Tanggal   : {$dateText}",
-            "Jam       : " . ($this->event_time ?: '-') . " WIB",
+            'Jam       : ' . ($this->event_time ?: '-') . ' WIB',
         ];
 
         if (filled($this->description)) {
@@ -94,14 +101,50 @@ class CalendarEvent extends Model
         }
 
         $lines[] = '';
-        $lines[] = '_Pengingat otomatis 5 menit sebelum jadwal._';
+        $lines[] = $isTest
+            ? '_Ini adalah pesan uji coba reminder dari Kalender Operasional SuperNOC._'
+            : '_Pengingat otomatis 5 menit sebelum jadwal._';
 
-        $sent = GoWAClient::sendText($recipients, implode("\n", $lines));
+        return implode("\n", $lines);
+    }
 
-        if ($sent) {
+    /**
+     * @return array{sent: int, total: int, errors: list<string>}
+     */
+    public function sendWhatsappNotification(bool $isTest = false): array
+    {
+        $recipients = $this->normalizedRecipients();
+        if ($recipients === []) {
+            return ['sent' => 0, 'total' => 0, 'errors' => []];
+        }
+
+        $message = $this->buildWhatsappMessage($isTest);
+        $sent = 0;
+        $errors = [];
+
+        foreach ($recipients as $phone) {
+            if (GoWAClient::sendText($phone, $message)) {
+                $sent++;
+                continue;
+            }
+
+            $detail = WhatsappGatewayService::$lastError;
+            $errors[] = $detail ? "{$phone}: {$detail}" : $phone;
+        }
+
+        if (! $isTest && $sent > 0) {
             $this->forceFill(['reminder_sent_at' => now()])->saveQuietly();
         }
 
-        return (bool) $sent;
+        return [
+            'sent' => $sent,
+            'total' => count($recipients),
+            'errors' => $errors,
+        ];
+    }
+
+    public function sendReminderNotification(): bool
+    {
+        return $this->sendWhatsappNotification(false)['sent'] > 0;
     }
 }
