@@ -88,6 +88,11 @@ class SystemHealthController extends Controller
                     : 'Belum ada aktivitas',
             ],
             [
+                'command' => 'calendar:send-reminders',
+                'schedule' => 'Setiap menit',
+                'last_activity' => 'Aktif (5 mnt sebelum event)',
+            ],
+            [
                 'command' => 'resellers:sync',
                 'schedule' => 'Harian pukul 02:00 WIB',
                 'last_activity' => $lastResellerSync

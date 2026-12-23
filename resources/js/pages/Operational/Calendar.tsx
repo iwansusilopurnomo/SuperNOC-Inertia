@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
     ArrowRight,
+    BellRing,
     Calendar as CalendarIcon,
     ChevronLeft,
     ChevronRight,
@@ -8,6 +9,7 @@ import {
     Pencil,
     Plus,
     Trash2,
+    X,
 } from '@/components/icons';
 import { confirmAction } from '@/components/ConfirmDialog';
 import { useMemo, useState, type FormEvent } from 'react';
@@ -17,6 +19,12 @@ import Modal from '@/components/Modal';
 import Select from '@/components/Select';
 
 type EventSource = 'manual' | 'dc_visit' | 'company_visit' | 'activation' | 'end_user_install' | 'metro_reminder';
+
+interface PresetContact {
+    label: string;
+    phone: string;
+    display: string;
+}
 
 interface CalendarEvent {
     id: string;
@@ -29,6 +37,9 @@ interface CalendarEvent {
     status: string | null;
     subtitle: string | null;
     detail: string | null;
+    send_wa_reminder?: boolean;
+    wa_recipients?: string[];
+    reminder_sent_at?: string | null;
     url: string | null;
     editable?: boolean;
 }
@@ -39,6 +50,7 @@ interface Props {
     counts: Partial<Record<EventSource, number>>;
     sources: EventSource[];
     categories: string[];
+    presetContacts: PresetContact[];
 }
 
 const SOURCE_META: Record<
@@ -91,11 +103,21 @@ const DAY_HEADERS = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-export default function Calendar({ month, events, counts, sources, categories }: Props) {
+function normalizePhone(raw: string): string {
+    let digits = raw.replace(/\D+/g, '');
+    if (!digits) return '';
+    if (digits.startsWith('0')) {
+        digits = `62${digits.slice(1)}`;
+    }
+    return digits;
+}
+
+export default function Calendar({ month, events, counts, sources, categories, presetContacts }: Props) {
     const [activeFilter, setActiveFilter] = useState<'all' | EventSource>('all');
     const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
     const [formOpen, setFormOpen] = useState(false);
     const [editingId, setEditingId] = useState<number | null>(null);
+    const [manualPhone, setManualPhone] = useState('');
 
     const form = useForm({
         title: '',
@@ -103,6 +125,8 @@ export default function Calendar({ month, events, counts, sources, categories }:
         event_date: '',
         event_time: '',
         description: '',
+        send_wa_reminder: false,
+        wa_recipients: [] as string[],
     });
 
     const [year, monthIdx] = useMemo(() => {
@@ -131,12 +155,15 @@ export default function Calendar({ month, events, counts, sources, categories }:
 
     const openCreateForDate = (dateStr: string) => {
         setEditingId(null);
+        setManualPhone('');
         form.setData({
             title: '',
             category: categories[0] ?? 'Umum',
             event_date: dateStr,
             event_time: '',
             description: '',
+            send_wa_reminder: false,
+            wa_recipients: [],
         });
         form.clearErrors();
         setFormOpen(true);
@@ -146,15 +173,42 @@ export default function Calendar({ month, events, counts, sources, categories }:
         if (!ev.raw_id) return;
         setSelectedEvent(null);
         setEditingId(ev.raw_id);
+        setManualPhone('');
         form.setData({
             title: ev.title,
             category: ev.category || categories[0] || 'Umum',
             event_date: ev.date,
             event_time: ev.time || '',
             description: ev.detail || '',
+            send_wa_reminder: Boolean(ev.send_wa_reminder),
+            wa_recipients: ev.wa_recipients ?? [],
         });
         form.clearErrors();
         setFormOpen(true);
+    };
+
+    const toggleRecipient = (phone: string) => {
+        const exists = form.data.wa_recipients.includes(phone);
+        form.setData(
+            'wa_recipients',
+            exists
+                ? form.data.wa_recipients.filter((p) => p !== phone)
+                : [...form.data.wa_recipients, phone]
+        );
+    };
+
+    const addManualRecipient = () => {
+        const normalized = normalizePhone(manualPhone);
+        if (!normalized) return;
+        if (!form.data.wa_recipients.includes(normalized)) {
+            form.setData('wa_recipients', [...form.data.wa_recipients, normalized]);
+        }
+        setManualPhone('');
+    };
+
+    const formatRecipientLabel = (phone: string): string => {
+        const preset = presetContacts.find((c) => c.phone === phone);
+        return preset ? `${preset.label} (${preset.display})` : `+${phone}`;
     };
 
     const submitForm = (e: FormEvent) => {
@@ -518,6 +572,108 @@ export default function Calendar({ month, events, counts, sources, categories }:
                             className="w-full rounded-[12px] border border-[#e5e7eb] bg-white p-3 text-xs text-[#111827] outline-none focus:border-[#2142e7]"
                         />
                     </div>
+
+                    {/* WhatsApp Reminder (5 minutes before) */}
+                    <div className="rounded-[12px] border border-[#e5e7eb] bg-[#f9fafb]/80 p-3.5 space-y-3">
+                        <label className="flex items-center justify-between gap-3 cursor-pointer select-none">
+                            <span className="inline-flex items-center gap-2 font-semibold text-[#111827]">
+                                <BellRing className="h-4 w-4 text-[#2142e7]" />
+                                Kirim Reminder WA (5 menit sebelum jam event)
+                            </span>
+                            <input
+                                type="checkbox"
+                                checked={form.data.send_wa_reminder}
+                                onChange={(e) => form.setData('send_wa_reminder', e.target.checked)}
+                                className="h-4 w-4 rounded border-[#d1d5db] text-[#2142e7]"
+                            />
+                        </label>
+
+                        {form.data.send_wa_reminder && (
+                            <div className="space-y-3 pt-2 border-t border-[#e5e7eb]">
+                                {!form.data.event_time && (
+                                    <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-[8px] px-2.5 py-1.5">
+                                        Isi kolom <strong>Jam (WIB)</strong> di atas agar reminder bisa dikirim 5 menit sebelumnya.
+                                    </p>
+                                )}
+
+                                <div className="space-y-1.5">
+                                    <span className="block text-[11px] font-medium text-[#4b5563]">Pilih Kontak Cepat</span>
+                                    <div className="flex flex-wrap gap-1.5">
+                                        {presetContacts.map((contact) => {
+                                            const active = form.data.wa_recipients.includes(contact.phone);
+                                            return (
+                                                <button
+                                                    key={contact.phone}
+                                                    type="button"
+                                                    onClick={() => toggleRecipient(contact.phone)}
+                                                    className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                                                        active
+                                                            ? 'border-[#2142e7] bg-[#2142e7] text-white'
+                                                            : 'border-[#e5e7eb] bg-white text-[#374151] hover:bg-[#f3f4f6]'
+                                                    }`}
+                                                    title={contact.display}
+                                                >
+                                                    {contact.label}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+
+                                <div className="space-y-1.5">
+                                    <span className="block text-[11px] font-medium text-[#4b5563]">Tambah Nomor Manual</span>
+                                    <div className="flex items-center gap-2">
+                                        <input
+                                            type="text"
+                                            inputMode="tel"
+                                            value={manualPhone}
+                                            onChange={(e) => setManualPhone(e.target.value)}
+                                            onKeyDown={(e) => {
+                                                if (e.key === 'Enter') {
+                                                    e.preventDefault();
+                                                    addManualRecipient();
+                                                }
+                                            }}
+                                            placeholder="cth. 08123456789 atau +62812..."
+                                            className="h-9 flex-1 rounded-[10px] border border-[#e5e7eb] bg-white px-3 font-mono text-xs text-[#111827] outline-none focus:border-[#2142e7]"
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={addManualRecipient}
+                                            className="arcade-btn-dark h-9 px-3 rounded-[10px] text-xs shrink-0"
+                                        >
+                                            Tambah
+                                        </button>
+                                    </div>
+                                </div>
+
+                                {form.data.wa_recipients.length > 0 && (
+                                    <div className="flex flex-wrap gap-1.5">
+                                        {form.data.wa_recipients.map((phone) => (
+                                            <span
+                                                key={phone}
+                                                className="inline-flex items-center gap-1 rounded-full bg-white border border-[#e5e7eb] px-2.5 py-0.5 text-[10px] font-medium text-[#374151]"
+                                            >
+                                                {formatRecipientLabel(phone)}
+                                                <button
+                                                    type="button"
+                                                    onClick={() => toggleRecipient(phone)}
+                                                    className="text-[#70747d] hover:text-rose-600"
+                                                    title="Hapus penerima"
+                                                >
+                                                    <X className="h-3 w-3" />
+                                                </button>
+                                            </span>
+                                        ))}
+                                    </div>
+                                )}
+
+                                {form.errors.wa_recipients && (
+                                    <p className="text-[11px] text-rose-600">{form.errors.wa_recipients}</p>
+                                )}
+                            </div>
+                        )}
+                    </div>
                 </form>
             </Modal>
 
@@ -596,6 +752,28 @@ export default function Calendar({ month, events, counts, sources, categories }:
                             <div className="grid grid-cols-3 px-4 py-2.5">
                                 <dt className="text-[#70747d]">Keterangan</dt>
                                 <dd className="col-span-2 text-[#4b5563] whitespace-pre-wrap">{selectedEvent.detail}</dd>
+                            </div>
+                        )}
+                        {selectedEvent.send_wa_reminder && (
+                            <div className="grid grid-cols-3 px-4 py-2.5">
+                                <dt className="text-[#70747d]">Reminder WA</dt>
+                                <dd className="col-span-2 space-y-1 text-[#111827]">
+                                    <div className="font-medium">
+                                        {selectedEvent.reminder_sent_at
+                                            ? `Terkirim (${selectedEvent.reminder_sent_at})`
+                                            : 'Aktif (5 menit sebelum jam event)'}
+                                    </div>
+                                    <div className="flex flex-wrap gap-1">
+                                        {(selectedEvent.wa_recipients ?? []).map((phone) => (
+                                            <span
+                                                key={phone}
+                                                className="rounded-full bg-[#f3f4f6] px-2 py-0.5 text-[10px] text-[#374151]"
+                                            >
+                                                {formatRecipientLabel(phone)}
+                                            </span>
+                                        ))}
+                                    </div>
+                                </dd>
                             </div>
                         )}
                     </dl>

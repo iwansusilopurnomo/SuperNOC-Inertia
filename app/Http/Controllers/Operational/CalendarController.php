@@ -8,6 +8,7 @@ use App\Services\OperationalCalendarService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -20,6 +21,7 @@ class CalendarController extends Controller
         return Inertia::render('Operational/Calendar', [
             ...$calendar->build($month, $request->user()),
             'categories' => CalendarEvent::CATEGORIES,
+            'presetContacts' => CalendarEvent::PRESET_CONTACTS,
         ]);
     }
 
@@ -35,7 +37,19 @@ class CalendarController extends Controller
 
     public function update(Request $request, CalendarEvent $calendarEvent): RedirectResponse
     {
-        $calendarEvent->update($this->validateEvent($request));
+        $data = $this->validateEvent($request);
+
+        $scheduleChanged =
+            $calendarEvent->event_date?->format('Y-m-d') !== $data['event_date']
+            || $calendarEvent->event_time !== $data['event_time']
+            || (bool) $calendarEvent->send_wa_reminder !== (bool) $data['send_wa_reminder']
+            || (array) ($calendarEvent->wa_recipients ?? []) !== (array) ($data['wa_recipients'] ?? []);
+
+        if ($scheduleChanged) {
+            $data['reminder_sent_at'] = null;
+        }
+
+        $calendarEvent->update($data);
 
         return back()->with('success', 'Event kalender berhasil diperbarui.');
     }
@@ -55,9 +69,35 @@ class CalendarController extends Controller
             'event_date' => ['required', 'date'],
             'event_time' => ['nullable', 'regex:/^\d{2}:\d{2}$/'],
             'description' => ['nullable', 'string', 'max:2000'],
+            'send_wa_reminder' => ['nullable', 'boolean'],
+            'wa_recipients' => ['nullable', 'array'],
+            'wa_recipients.*' => ['string', 'max:32'],
         ]);
 
         $data['event_time'] = ($data['event_time'] ?? '') !== '' ? $data['event_time'] : null;
+        $data['send_wa_reminder'] = (bool) ($data['send_wa_reminder'] ?? false);
+
+        $normalizedRecipients = collect($data['wa_recipients'] ?? [])
+            ->map(fn ($p) => CalendarEvent::normalizePhone((string) $p))
+            ->filter(fn ($p) => $p !== '')
+            ->unique()
+            ->values()
+            ->all();
+
+        if ($data['send_wa_reminder']) {
+            if ($data['event_time'] === null) {
+                throw ValidationException::withMessages([
+                    'event_time' => 'Jam event wajib diisi jika reminder WhatsApp diaktifkan.',
+                ]);
+            }
+            if ($normalizedRecipients === []) {
+                throw ValidationException::withMessages([
+                    'wa_recipients' => 'Pilih minimal satu nomor WhatsApp tujuan reminder.',
+                ]);
+            }
+        }
+
+        $data['wa_recipients'] = $data['send_wa_reminder'] ? $normalizedRecipients : null;
 
         return $data;
     }

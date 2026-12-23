@@ -13,6 +13,10 @@ Schedule::command('metro:send-reminders')
     ->everyMinute()
     ->withoutOverlapping(5);
 
+Schedule::command('calendar:send-reminders')
+    ->everyMinute()
+    ->withoutOverlapping(5);
+
 Schedule::command('resellers:sync')
     ->dailyAt('02:00')
     ->timezone('Asia/Jakarta')

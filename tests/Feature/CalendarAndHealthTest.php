@@ -37,7 +37,7 @@ test('super_admin dapat melihat event di Kalender Operasional dan mengakses Syst
         ->assertInertia(fn (Assert $page) => $page
             ->component('Admin/SystemHealth')
             ->where('database.connected', true)
-            ->has('schedulers', 2)
+            ->has('schedulers', 3)
         );
 });
 
@@ -69,11 +69,15 @@ test('user dapat menambah, mengedit, dan menghapus event manual di kalender', fu
         'event_date' => '2026-12-28',
         'event_time' => '23:00',
         'description' => 'Upgrade firmware',
+        'send_wa_reminder' => true,
+        'wa_recipients' => ['0812-7272-7953', '+62 856-4311-1309'],
     ])->assertRedirect();
 
     $event = CalendarEvent::first();
     expect($event)->not->toBeNull();
     expect($event->title)->toBe('Maintenance Core Solo');
+    expect($event->send_wa_reminder)->toBeTrue();
+    expect($event->wa_recipients)->toBe(['6281272727953', '6285643111309']);
 
     actingAs($user)->put("/calendar/events/{$event->id}", [
         'title' => 'Maintenance Core Solo (Reschedule)',

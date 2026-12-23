@@ -91,7 +91,7 @@ class OperationalCalendarService
         return CalendarEvent::query()
             ->with('creator:id,name')
             ->whereBetween('event_date', [$start->toDateString(), $end->toDateString()])
-            ->get(['id', 'title', 'category', 'event_date', 'event_time', 'description', 'created_by'])
+            ->get(['id', 'title', 'category', 'event_date', 'event_time', 'description', 'send_wa_reminder', 'wa_recipients', 'reminder_sent_at', 'created_by'])
             ->map(function (CalendarEvent $row) {
                 $creator = $row->creator?->name;
                 return [
@@ -105,6 +105,9 @@ class OperationalCalendarService
                     'status' => $row->category ?: 'Umum',
                     'subtitle' => $creator ? "Dibuat oleh: {$creator}" : null,
                     'detail' => $row->description,
+                    'send_wa_reminder' => (bool) $row->send_wa_reminder,
+                    'wa_recipients' => array_values((array) ($row->wa_recipients ?? [])),
+                    'reminder_sent_at' => $row->reminder_sent_at?->timezone('Asia/Jakarta')->format('d M Y, H:i') . ($row->reminder_sent_at ? ' WIB' : ''),
                     'url' => null,
                     'editable' => true,
                 ];
