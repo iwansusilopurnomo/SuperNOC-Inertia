@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\DaftarAktivasiClient;
 use App\Models\DaftarMetro;
 use App\Models\Reseller;
 use App\Models\User;
@@ -69,4 +70,34 @@ test('user tanpa permission reseller ditolak mengakses profil 360', function () 
     $reseller = createProfileReseller();
 
     actingAs($user)->get("/data-reseller/{$reseller->id}")->assertForbidden();
+});
+
+test('profil 360 mengecualikan baris PO dari tabel aktivasi layanan', function () {
+    $admin = User::factory()->create(['is_active' => true]);
+    $admin->assignRole(Role::firstOrCreate(['name' => 'super_admin', 'guard_name' => 'web']));
+
+    $reseller = createProfileReseller();
+    DaftarAktivasiClient::create([
+        'nama_pelanggan' => 'PT Nusantara Link Media',
+        'nama_layanan' => 'Internet',
+        'kapasitas_layanan' => '1000',
+        'vlan_id' => '602',
+    ]);
+    foreach (['PO Layanan Baru', 'PO Upgrade', 'PO Downgrade'] as $poType) {
+        DaftarAktivasiClient::create([
+            'nama_pelanggan' => 'PT Nusantara Link Media',
+            'nama_layanan' => $poType,
+            'kapasitas_layanan' => '16000',
+            'vlan_id' => '-',
+        ]);
+    }
+
+    actingAs($admin)
+        ->get("/data-reseller/{$reseller->id}")
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('profile.summary.aktivasi', 1)
+            ->where('profile.sections.aktivasi.total', 1)
+            ->where('profile.sections.aktivasi.rows.0.nama_layanan', 'Internet')
+        );
 });

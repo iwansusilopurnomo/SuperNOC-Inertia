@@ -30,6 +30,13 @@ class CustomerProfileService
 
     private const MIN_TERM_LENGTH = 3;
 
+    /** Legacy PO rows stored in daftar_aktivasi_clients are shown under Purchase Order instead. */
+    private const EXCLUDED_AKTIVASI_SERVICES = [
+        'po layanan baru',
+        'po upgrade',
+        'po downgrade',
+    ];
+
     /** Section key => Spatie permission subject used to authorize it. */
     private const SECTION_PERMISSIONS = [
         'metros' => 'DaftarMetro',
@@ -157,7 +164,14 @@ class CustomerProfileService
 
     private function aktivasi(array $terms): array
     {
+        $excluded = self::EXCLUDED_AKTIVASI_SERVICES;
+        $placeholders = implode(', ', array_fill(0, count($excluded), '?'));
+
         $query = $this->whereMatches(DaftarAktivasiClient::query(), ['nama_pelanggan'], $terms)
+            ->where(function (Builder $q) use ($placeholders, $excluded) {
+                $q->whereNull('nama_layanan')
+                    ->orWhereRaw("LOWER(TRIM(nama_layanan)) NOT IN ({$placeholders})", $excluded);
+            })
             ->select(['id', 'slug', 'nama_pelanggan', 'nama_layanan', 'kapasitas_layanan', 'vlan_id', 'nama_metro', 'site_metro', 'activation_date']);
 
         return $this->paginateSection($query, 'id', fn (DaftarAktivasiClient $row) => [
