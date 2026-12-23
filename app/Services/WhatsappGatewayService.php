@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\Log;
 
 class WhatsappGatewayService
 {
+    public static ?string $lastError = null;
+
     public static function baseUrl(): string
     {
         return rtrim((string) config('services.wa_gateway.url', 'http://127.0.0.1:3005'), '/');
@@ -199,10 +201,12 @@ class WhatsappGatewayService
      */
     public static function sendText(string $to, string $message, ?string $sessionId = null, ?string $sentBy = null): bool
     {
+        self::$lastError = null;
         $to = trim($to);
         $message = trim($message);
 
         if ($to === '' || $message === '') {
+            self::$lastError = 'Nomor tujuan dan isi pesan wajib diisi.';
             return false;
         }
 
@@ -220,6 +224,12 @@ class WhatsappGatewayService
             $devicePhone = $res->json('device_phone');
 
             if (! $ok) {
+                $firstError = collect((array) $res->json('results', []))
+                    ->first(fn ($row) => empty($row['ok']) && ! empty($row['error']))['error'] ?? null;
+                self::$lastError = $firstError
+                    ? (string) $firstError
+                    : ((string) ($res->json('message') ?? ('HTTP ' . $res->status())));
+
                 Log::warning('WA Gateway sendText failed', [
                     'to' => $to,
                     'session_id' => $usedSession,
@@ -274,6 +284,7 @@ class WhatsappGatewayService
 
             return $ok;
         } catch (\Throwable $e) {
+            self::$lastError = $e->getMessage();
             Log::error('WA Gateway sendText exception', [
                 'to' => $to,
                 'session_id' => $resolvedSession,

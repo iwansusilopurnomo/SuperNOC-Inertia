@@ -803,13 +803,54 @@ app.post('/send', async (req, res) => {
 
     for (const jid of targets) {
         try {
-            const sent = await entry.sock.sendMessage(jid, { text: message });
+            let targetJid = jid;
+            let lidFallback = null;
+            const isGroup = jid.endsWith('@g.us');
+
+            if (!isGroup && jid.endsWith('@s.whatsapp.net') && typeof entry.sock.onWhatsApp === 'function') {
+                try {
+                    const barePhone = extractPhoneFromJid(jid);
+                    const checks = await entry.sock.onWhatsApp(barePhone || jid);
+                    const found = Array.isArray(checks) ? checks[0] : null;
+                    if (found) {
+                        if (found.exists === false) {
+                            throw new Error(`Nomor ${barePhone || jid} tidak terdaftar di WhatsApp.`);
+                        }
+                        if (found.jid) {
+                            targetJid = found.jid;
+                        }
+                        if (found.lid && found.lid !== targetJid) {
+                            lidFallback = found.lid;
+                        }
+                    }
+                } catch (lookupErr) {
+                    if (String(lookupErr?.message || '').includes('tidak terdaftar')) {
+                        throw lookupErr;
+                    }
+                    console.warn('[WA-GW] onWhatsApp lookup skipped:', jid, lookupErr?.message || lookupErr);
+                }
+            }
+
+            let sent;
+            try {
+                sent = await entry.sock.sendMessage(targetJid, { text: message });
+            } catch (sendErr) {
+                const msg = String(sendErr?.message || sendErr);
+                if (lidFallback && /bad-request/i.test(msg)) {
+                    console.warn('[WA-GW] Retrying send via LID:', lidFallback);
+                    targetJid = lidFallback;
+                    sent = await entry.sock.sendMessage(targetJid, { text: message });
+                } else {
+                    throw sendErr;
+                }
+            }
+
             const sentId = sent?.key?.id || null;
             rememberApiMessageId(sentId);
-            const isGroup = jid.endsWith('@g.us');
-            const chatName = await resolveChatName(activeId, entry.sock, jid);
+            const chatName = await resolveChatName(activeId, entry.sock, targetJid, jid);
             results.push({
                 to: jid,
+                resolved_to: targetJid,
                 ok: true,
                 message_id: sentId,
                 is_group: isGroup,
@@ -819,7 +860,15 @@ app.post('/send', async (req, res) => {
             });
         } catch (err) {
             allOk = false;
-            results.push({ to: jid, ok: false, error: String(err?.message || err) });
+            const errMsg = String(err?.message || err);
+            console.error('[WA-GW] sendMessage failed:', {
+                session: activeId,
+                to: jid,
+                error: errMsg,
+                data: err?.data || null,
+                statusCode: err?.output?.statusCode || null,
+            });
+            results.push({ to: jid, ok: false, error: errMsg });
         }
     }
 

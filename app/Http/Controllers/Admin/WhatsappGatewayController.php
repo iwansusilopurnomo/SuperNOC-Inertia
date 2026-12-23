@@ -285,7 +285,12 @@ class WhatsappGatewayController extends Controller
         );
 
         if (! $sent) {
-            return back()->with('error', 'Gagal mengirim pesan WhatsApp. Pastikan minimal 1 device berstatus Terhubung di WA Gateway.');
+            $detail = WhatsappGatewayService::$lastError;
+            $msg = $detail
+                ? "Gagal mengirim pesan WhatsApp: {$detail}"
+                : 'Gagal mengirim pesan WhatsApp. Pastikan minimal 1 device berstatus Terhubung di WA Gateway.';
+
+            return back()->with('error', $msg);
         }
 
         return back()->with('success', 'Pesan WhatsApp berhasil dikirim via device WA Gateway.');
