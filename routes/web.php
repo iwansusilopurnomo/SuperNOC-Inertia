@@ -284,6 +284,9 @@ Route::middleware(['auth', EnforceRoutePermission::class])->group(function () {
 
     // Operational: Kalender Operasional & Direktori Eskalasi / SOP Gangguan
     Route::get('/calendar', [CalendarController::class, 'index'])->name('calendar.index');
+    Route::post('/calendar/events', [CalendarController::class, 'store'])->name('calendar.events.store');
+    Route::put('/calendar/events/{calendarEvent}', [CalendarController::class, 'update'])->name('calendar.events.update');
+    Route::delete('/calendar/events/{calendarEvent}', [CalendarController::class, 'destroy'])->name('calendar.events.destroy');
     Route::get('/trouble-directory', [TroubleDirectoryController::class, 'index'])->name('trouble-directory.index');
     Route::post('/trouble-directory/companies', [TroubleDirectoryController::class, 'storeCompany'])->name('trouble-directory.companies.store');
     Route::put('/trouble-directory/companies/{troubleCompany}', [TroubleDirectoryController::class, 'updateCompany'])->name('trouble-directory.companies.update');

@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\CalendarEvent;
 use App\Models\DataCenterVisit;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -52,9 +53,39 @@ test('kalender hanya menampilkan sumber yang diizinkan dan system health ditolak
         ->get('/calendar?month=2026-12')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->where('sources', ['dc_visit'])
+            ->where('sources', ['manual', 'dc_visit'])
         );
 
     actingAs($user)->get('/admin/system-health')->assertForbidden();
     actingAs($user)->post('/admin/system-health/clear-cache')->assertForbidden();
+});
+
+test('user dapat menambah, mengedit, dan menghapus event manual di kalender', function () {
+    $user = User::factory()->create(['is_active' => true]);
+
+    actingAs($user)->post('/calendar/events', [
+        'title' => 'Maintenance Core Solo',
+        'category' => 'Maintenance',
+        'event_date' => '2026-12-28',
+        'event_time' => '23:00',
+        'description' => 'Upgrade firmware',
+    ])->assertRedirect();
+
+    $event = CalendarEvent::first();
+    expect($event)->not->toBeNull();
+    expect($event->title)->toBe('Maintenance Core Solo');
+
+    actingAs($user)->put("/calendar/events/{$event->id}", [
+        'title' => 'Maintenance Core Solo (Reschedule)',
+        'category' => 'Maintenance',
+        'event_date' => '2026-12-29',
+        'event_time' => '01:00',
+        'description' => 'Ditunda 2 jam',
+    ])->assertRedirect();
+
+    $event->refresh();
+    expect($event->title)->toBe('Maintenance Core Solo (Reschedule)');
+
+    actingAs($user)->delete("/calendar/events/{$event->id}")->assertRedirect();
+    expect(CalendarEvent::count())->toBe(0);
 });

@@ -1,27 +1,36 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
     ArrowRight,
     Calendar as CalendarIcon,
     ChevronLeft,
     ChevronRight,
     Clock,
+    Pencil,
+    Plus,
+    Trash2,
 } from '@/components/icons';
-import { useMemo, useState } from 'react';
+import { confirmAction } from '@/components/ConfirmDialog';
+import { useMemo, useState, type FormEvent } from 'react';
 import AppLayout from '@/layouts/AppLayout';
+import DatePicker from '@/components/DatePicker';
 import Modal from '@/components/Modal';
+import Select from '@/components/Select';
 
-type EventSource = 'dc_visit' | 'company_visit' | 'activation' | 'end_user_install' | 'metro_reminder';
+type EventSource = 'manual' | 'dc_visit' | 'company_visit' | 'activation' | 'end_user_install' | 'metro_reminder';
 
 interface CalendarEvent {
     id: string;
+    raw_id?: number;
     source: EventSource;
     title: string;
+    category?: string;
     date: string;
     time: string | null;
     status: string | null;
     subtitle: string | null;
     detail: string | null;
-    url: string;
+    url: string | null;
+    editable?: boolean;
 }
 
 interface Props {
@@ -29,12 +38,19 @@ interface Props {
     events: CalendarEvent[];
     counts: Partial<Record<EventSource, number>>;
     sources: EventSource[];
+    categories: string[];
 }
 
 const SOURCE_META: Record<
     EventSource,
     { label: string; chip: string; dot: string; badge: string }
 > = {
+    manual: {
+        label: 'Event Manual',
+        chip: 'bg-teal-50 text-teal-800 border-teal-200 hover:bg-teal-100',
+        dot: 'bg-teal-500',
+        badge: 'bg-teal-50 text-teal-800 border-teal-200',
+    },
     dc_visit: {
         label: 'Kunjungan DC',
         chip: 'bg-[#2142e7]/10 text-[#2142e7] border-[#2142e7]/20 hover:bg-[#2142e7]/20',
@@ -75,9 +91,19 @@ const DAY_HEADERS = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-export default function Calendar({ month, events, counts, sources }: Props) {
+export default function Calendar({ month, events, counts, sources, categories }: Props) {
     const [activeFilter, setActiveFilter] = useState<'all' | EventSource>('all');
     const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
+    const [formOpen, setFormOpen] = useState(false);
+    const [editingId, setEditingId] = useState<number | null>(null);
+
+    const form = useForm({
+        title: '',
+        category: categories[0] ?? 'Umum',
+        event_date: '',
+        event_time: '',
+        description: '',
+    });
 
     const [year, monthIdx] = useMemo(() => {
         const [y, m] = month.split('-').map(Number);
@@ -101,6 +127,58 @@ export default function Calendar({ month, events, counts, sources }: Props) {
     const goToday = () => {
         const now = new Date();
         router.get('/calendar', { month: `${now.getFullYear()}-${pad(now.getMonth() + 1)}` }, { preserveScroll: true });
+    };
+
+    const openCreateForDate = (dateStr: string) => {
+        setEditingId(null);
+        form.setData({
+            title: '',
+            category: categories[0] ?? 'Umum',
+            event_date: dateStr,
+            event_time: '',
+            description: '',
+        });
+        form.clearErrors();
+        setFormOpen(true);
+    };
+
+    const openEdit = (ev: CalendarEvent) => {
+        if (!ev.raw_id) return;
+        setSelectedEvent(null);
+        setEditingId(ev.raw_id);
+        form.setData({
+            title: ev.title,
+            category: ev.category || categories[0] || 'Umum',
+            event_date: ev.date,
+            event_time: ev.time || '',
+            description: ev.detail || '',
+        });
+        form.clearErrors();
+        setFormOpen(true);
+    };
+
+    const submitForm = (e: FormEvent) => {
+        e.preventDefault();
+        if (editingId) {
+            form.put(`/calendar/events/${editingId}`, {
+                preserveScroll: true,
+                onSuccess: () => setFormOpen(false),
+            });
+        } else {
+            form.post('/calendar/events', {
+                preserveScroll: true,
+                onSuccess: () => setFormOpen(false),
+            });
+        }
+    };
+
+    const handleDelete = async (ev: CalendarEvent) => {
+        if (!ev.raw_id) return;
+        if (!(await confirmAction(`Hapus event "${ev.title}"?`))) return;
+        router.delete(`/calendar/events/${ev.raw_id}`, {
+            preserveScroll: true,
+            onSuccess: () => setSelectedEvent(null),
+        });
     };
 
     const filteredEvents = useMemo(
@@ -167,12 +245,12 @@ export default function Calendar({ month, events, counts, sources }: Props) {
                                     {MONTH_NAMES[monthIdx]} {year}
                                 </h2>
                                 <p className="text-xs text-[#70747d]">
-                                    Agenda terpadu kunjungan DC, perusahaan, aktivasi, pemasangan, dan reminder Metro.
+                                    Klik tanggal mana saja untuk menambah event manual, atau pantau agenda otomatis lintas modul.
                                 </p>
                             </div>
                         </div>
 
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
                             <button
                                 type="button"
                                 onClick={() => goMonth(-1)}
@@ -195,6 +273,14 @@ export default function Calendar({ month, events, counts, sources }: Props) {
                                 className="arcade-btn-ghost h-9 w-9 p-0 inline-flex items-center justify-center"
                             >
                                 <ChevronRight className="h-4 w-4" />
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => openCreateForDate(todayStr)}
+                                className="arcade-btn-primary h-9 px-3.5 text-xs inline-flex items-center gap-1.5 ml-1"
+                            >
+                                <Plus className="h-4 w-4" />
+                                Tambah Event
                             </button>
                         </div>
                     </div>
@@ -246,11 +332,18 @@ export default function Calendar({ month, events, counts, sources }: Props) {
                             return (
                                 <div
                                     key={cell.date}
-                                    className={`min-h-[108px] p-1.5 space-y-1 ${
-                                        cell.outside ? 'bg-[#f9fafb]/70 text-[#9ca3af]' : 'bg-white'
+                                    onClick={() => openCreateForDate(cell.date)}
+                                    title={`Klik untuk tambah event pada ${cell.date}`}
+                                    className={`group min-h-[108px] p-1.5 space-y-1 cursor-pointer transition-colors ${
+                                        cell.outside
+                                            ? 'bg-[#f9fafb]/70 text-[#9ca3af] hover:bg-[#f3f4f6]'
+                                            : 'bg-white hover:bg-[#f9fafb]'
                                     }`}
                                 >
-                                    <div className="flex items-center justify-end">
+                                    <div className="flex items-center justify-between">
+                                        <span className="opacity-0 group-hover:opacity-100 transition-opacity inline-flex h-5 w-5 items-center justify-center rounded-md text-[#2142e7] bg-[#2142e7]/10">
+                                            <Plus className="h-3 w-3" />
+                                        </span>
                                         <span
                                             className={`inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold ${
                                                 isToday ? 'bg-[#2142e7] text-white' : cell.outside ? 'text-[#9ca3af]' : 'text-[#374151]'
@@ -264,7 +357,10 @@ export default function Calendar({ month, events, counts, sources }: Props) {
                                             <button
                                                 key={ev.id}
                                                 type="button"
-                                                onClick={() => setSelectedEvent(ev)}
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    setSelectedEvent(ev);
+                                                }}
                                                 className={`w-full rounded-[6px] border px-1.5 py-0.5 text-left text-[10px] font-medium truncate block transition-colors ${SOURCE_META[ev.source].chip}`}
                                                 title={ev.title}
                                             >
@@ -275,7 +371,10 @@ export default function Calendar({ month, events, counts, sources }: Props) {
                                         {dayEvents.length > 3 && (
                                             <button
                                                 type="button"
-                                                onClick={() => setSelectedEvent(dayEvents[3])}
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    setSelectedEvent(dayEvents[3]);
+                                                }}
                                                 className="w-full px-1 text-left text-[10px] font-semibold text-[#70747d] hover:text-[#2142e7]"
                                             >
                                                 +{dayEvents.length - 3} lainnya
@@ -297,7 +396,7 @@ export default function Calendar({ month, events, counts, sources }: Props) {
                     </div>
                     {filteredEvents.length === 0 ? (
                         <p className="px-5 py-10 text-center text-xs text-[#70747d]">
-                            Tidak ada jadwal pada bulan ini.
+                            Tidak ada jadwal pada bulan ini. Klik tanggal di kalender untuk menambah event.
                         </p>
                     ) : (
                         <div className="divide-y divide-[#e5e7eb]">
@@ -329,6 +428,99 @@ export default function Calendar({ month, events, counts, sources }: Props) {
                 </div>
             </div>
 
+            {/* Create / Edit Manual Event Modal */}
+            <Modal
+                open={formOpen}
+                onClose={() => setFormOpen(false)}
+                title={editingId ? 'Edit Event Kalender' : 'Tambah Event Kalender'}
+                subtitle="Tambahkan jadwal maintenance, meeting, instalasi, atau catatan tim."
+                maxWidth="md"
+                footer={
+                    <div className="flex items-center justify-end gap-2">
+                        <button
+                            type="button"
+                            onClick={() => setFormOpen(false)}
+                            className="arcade-btn-ghost h-9 px-4 text-xs"
+                        >
+                            Batal
+                        </button>
+                        <button
+                            type="submit"
+                            form="calendar-event-form"
+                            disabled={form.processing}
+                            className="arcade-btn-primary h-9 px-4 text-xs"
+                        >
+                            {form.processing ? 'Menyimpan...' : editingId ? 'Simpan Perubahan' : 'Simpan Event'}
+                        </button>
+                    </div>
+                }
+            >
+                <form id="calendar-event-form" onSubmit={submitForm} className="space-y-3.5 text-xs">
+                    <div>
+                        <label className="block font-medium text-[#374151] mb-1">Judul Event *</label>
+                        <input
+                            type="text"
+                            required
+                            value={form.data.title}
+                            onChange={(e) => form.setData('title', e.target.value)}
+                            placeholder="cth. Maintenance Core Router Solo"
+                            className="h-10 w-full rounded-[12px] border border-[#e5e7eb] bg-white px-3 text-xs text-[#111827] outline-none focus:border-[#2142e7]"
+                        />
+                        {form.errors.title && <p className="mt-1 text-[11px] text-rose-600">{form.errors.title}</p>}
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3">
+                        <div>
+                            <label className="block font-medium text-[#374151] mb-1">Tanggal *</label>
+                            <DatePicker
+                                required
+                                value={form.data.event_date}
+                                onChange={(v) => form.setData('event_date', v)}
+                            />
+                            {form.errors.event_date && (
+                                <p className="mt-1 text-[11px] text-rose-600">{form.errors.event_date}</p>
+                            )}
+                        </div>
+                        <div>
+                            <label className="block font-medium text-[#374151] mb-1">Jam (WIB, Opsional)</label>
+                            <input
+                                type="text"
+                                inputMode="numeric"
+                                maxLength={5}
+                                value={form.data.event_time}
+                                onChange={(e) => form.setData('event_time', e.target.value)}
+                                placeholder="cth. 23:00"
+                                className="h-10 w-full rounded-[12px] border border-[#e5e7eb] bg-white px-3 font-mono text-xs text-[#111827] outline-none focus:border-[#2142e7]"
+                            />
+                            {form.errors.event_time && (
+                                <p className="mt-1 text-[11px] text-rose-600">{form.errors.event_time}</p>
+                            )}
+                        </div>
+                    </div>
+
+                    <div>
+                        <label className="block font-medium text-[#374151] mb-1">Kategori *</label>
+                        <Select
+                            searchable={false}
+                            value={form.data.category}
+                            onChange={(v) => form.setData('category', v)}
+                            options={categories.map((c) => ({ value: c, label: c }))}
+                        />
+                    </div>
+
+                    <div>
+                        <label className="block font-medium text-[#374151] mb-1">Keterangan</label>
+                        <textarea
+                            rows={3}
+                            value={form.data.description}
+                            onChange={(e) => form.setData('description', e.target.value)}
+                            placeholder="Detail lokasi, PIC, atau catatan tambahan..."
+                            className="w-full rounded-[12px] border border-[#e5e7eb] bg-white p-3 text-xs text-[#111827] outline-none focus:border-[#2142e7]"
+                        />
+                    </div>
+                </form>
+            </Modal>
+
             {/* Event Detail Modal */}
             <Modal
                 open={Boolean(selectedEvent)}
@@ -345,20 +537,43 @@ export default function Calendar({ month, events, counts, sources }: Props) {
                 maxWidth="md"
                 footer={
                     selectedEvent && (
-                        <div className="flex items-center justify-end gap-2">
-                            <Link
-                                href={selectedEvent.url}
-                                className="arcade-btn-primary h-9 px-4 text-xs inline-flex items-center gap-1.5"
-                            >
-                                Buka Modul <ArrowRight className="h-3.5 w-3.5" />
-                            </Link>
-                            <button
-                                type="button"
-                                onClick={() => setSelectedEvent(null)}
-                                className="arcade-btn-ghost h-9 px-4 text-xs"
-                            >
-                                Tutup
-                            </button>
+                        <div className="flex items-center justify-between gap-2 w-full">
+                            <div>
+                                {selectedEvent.editable && (
+                                    <button
+                                        type="button"
+                                        onClick={() => handleDelete(selectedEvent)}
+                                        className="h-9 px-3 rounded-[10px] border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-semibold inline-flex items-center gap-1.5"
+                                    >
+                                        <Trash2 className="h-3.5 w-3.5" /> Hapus
+                                    </button>
+                                )}
+                            </div>
+                            <div className="flex items-center gap-2">
+                                {selectedEvent.editable ? (
+                                    <button
+                                        type="button"
+                                        onClick={() => openEdit(selectedEvent)}
+                                        className="arcade-btn-primary h-9 px-4 text-xs inline-flex items-center gap-1.5"
+                                    >
+                                        <Pencil className="h-3.5 w-3.5" /> Edit
+                                    </button>
+                                ) : selectedEvent.url ? (
+                                    <Link
+                                        href={selectedEvent.url}
+                                        className="arcade-btn-primary h-9 px-4 text-xs inline-flex items-center gap-1.5"
+                                    >
+                                        Buka Modul <ArrowRight className="h-3.5 w-3.5" />
+                                    </Link>
+                                ) : null}
+                                <button
+                                    type="button"
+                                    onClick={() => setSelectedEvent(null)}
+                                    className="arcade-btn-ghost h-9 px-4 text-xs"
+                                >
+                                    Tutup
+                                </button>
+                            </div>
                         </div>
                     )
                 }

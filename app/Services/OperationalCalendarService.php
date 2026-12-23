@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\CalendarEvent;
 use App\Models\DaftarAktivasiClient;
 use App\Models\DataCenterVisit;
 use App\Models\KunjunganPerusahaan;
@@ -37,8 +38,8 @@ class OperationalCalendarService
         $start = $monthDate->copy()->startOfMonth();
         $end = $monthDate->copy()->endOfMonth();
 
-        $events = [];
-        $allowedSources = [];
+        $events = $this->loadManualEvents($start, $end);
+        $allowedSources = ['manual'];
 
         foreach (array_keys(self::SOURCE_PERMISSIONS) as $source) {
             if (! $this->canView($viewer, $source)) {
@@ -83,6 +84,32 @@ class OperationalCalendarService
             'end_user_install' => $this->loadEndUserInstalls($start, $end, $tz),
             'metro_reminder' => $this->loadMetroReminders($start, $end, $tz),
         };
+    }
+
+    private function loadManualEvents(Carbon $start, Carbon $end): array
+    {
+        return CalendarEvent::query()
+            ->with('creator:id,name')
+            ->whereBetween('event_date', [$start->toDateString(), $end->toDateString()])
+            ->get(['id', 'title', 'category', 'event_date', 'event_time', 'description', 'created_by'])
+            ->map(function (CalendarEvent $row) {
+                $creator = $row->creator?->name;
+                return [
+                    'id' => "manual-{$row->id}",
+                    'raw_id' => $row->id,
+                    'source' => 'manual',
+                    'title' => $row->title,
+                    'category' => $row->category ?: 'Umum',
+                    'date' => Carbon::parse($row->event_date)->format('Y-m-d'),
+                    'time' => $row->event_time,
+                    'status' => $row->category ?: 'Umum',
+                    'subtitle' => $creator ? "Dibuat oleh: {$creator}" : null,
+                    'detail' => $row->description,
+                    'url' => null,
+                    'editable' => true,
+                ];
+            })
+            ->all();
     }
 
     private function loadDcVisits(Carbon $start, Carbon $end): array
