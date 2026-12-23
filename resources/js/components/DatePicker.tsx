@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Calendar, ChevronLeft, ChevronRight, X } from '@/components/icons';
+import { Calendar, ChevronDown, ChevronLeft, ChevronRight, X } from '@/components/icons';
 
 interface DatePickerProps {
     value: string | null | undefined;
@@ -61,6 +61,91 @@ function formatDisplay(p: ParsedValue | null, mode: 'date' | 'datetime'): string
     return mode === 'datetime' ? `${base}, ${pad(p.hour)}:${pad(p.minute)}` : base;
 }
 
+interface CompactOption {
+    value: number;
+    label: string;
+}
+
+function CompactDropdown({
+    value,
+    options,
+    onChange,
+    open,
+    onToggle,
+    onClose,
+    placement = 'down',
+    widthClass = 'w-auto',
+    menuWidthClass = 'min-w-[110px]',
+    mono = false,
+}: {
+    value: number;
+    options: CompactOption[];
+    onChange: (val: number) => void;
+    open: boolean;
+    onToggle: () => void;
+    onClose: () => void;
+    placement?: 'down' | 'up';
+    widthClass?: string;
+    menuWidthClass?: string;
+    mono?: boolean;
+}) {
+    const activeRef = useRef<HTMLButtonElement>(null);
+    const selectedLabel = options.find((o) => o.value === value)?.label ?? String(value);
+
+    useEffect(() => {
+        if (open && activeRef.current) {
+            activeRef.current.scrollIntoView({ block: 'center' });
+        }
+    }, [open]);
+
+    return (
+        <div className={`relative ${widthClass}`}>
+            <button
+                type="button"
+                onClick={onToggle}
+                className={`h-7 w-full rounded-[8px] border bg-white px-2 text-[11px] font-semibold text-[#111827] inline-flex items-center justify-between gap-1 outline-none transition-colors ${
+                    open ? 'border-[#2142e7] ring-2 ring-[#2142e7]/10' : 'border-[#e5e7eb] hover:border-[#d9dadc]'
+                } ${mono ? 'font-mono' : ''}`}
+            >
+                <span className="truncate">{selectedLabel}</span>
+                <ChevronDown className={`h-3 w-3 shrink-0 text-[#70747d] transition-transform ${open ? 'rotate-180 text-[#2142e7]' : ''}`} />
+            </button>
+
+            {open && (
+                <div
+                    className={`arcade-floating absolute z-[90] max-h-44 overflow-y-auto p-1 ${menuWidthClass} ${
+                        placement === 'up' ? 'bottom-full mb-1 right-0' : 'top-full mt-1 left-0'
+                    }`}
+                >
+                    {options.map((opt) => {
+                        const isActive = opt.value === value;
+                        return (
+                            <button
+                                key={opt.value}
+                                ref={isActive ? activeRef : undefined}
+                                type="button"
+                                onClick={() => {
+                                    onChange(opt.value);
+                                    onClose();
+                                }}
+                                className={`w-full rounded-[7px] px-2 py-1.5 text-left text-[11px] transition-colors ${
+                                    mono ? 'font-mono text-center' : ''
+                                } ${
+                                    isActive
+                                        ? 'bg-[#2142e7] text-white font-semibold'
+                                        : 'text-[#374151] hover:bg-[#f3f4f6] hover:text-[#111827]'
+                                }`}
+                            >
+                                {opt.label}
+                            </button>
+                        );
+                    })}
+                </div>
+            )}
+        </div>
+    );
+}
+
 export default function DatePicker({
     value,
     onChange,
@@ -75,6 +160,7 @@ export default function DatePicker({
     const today = useMemo(() => new Date(), []);
 
     const [open, setOpen] = useState(false);
+    const [openMenu, setOpenMenu] = useState<null | 'month' | 'year' | 'hour' | 'minute'>(null);
     const [viewYear, setViewYear] = useState(parsed?.year ?? today.getFullYear());
     const [viewMonth, setViewMonth] = useState(parsed?.month ?? today.getMonth());
     const [menuPos, setMenuPos] = useState<MenuPos | null>(null);
@@ -83,7 +169,11 @@ export default function DatePicker({
     const menuRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
-        if (open && parsed) {
+        if (!open) {
+            setOpenMenu(null);
+            return;
+        }
+        if (parsed) {
             setViewYear(parsed.year);
             setViewMonth(parsed.month);
         }
@@ -147,7 +237,11 @@ export default function DatePicker({
         const onKey = (e: KeyboardEvent) => {
             if (e.key === 'Escape') {
                 e.stopPropagation();
-                setOpen(false);
+                if (openMenu) {
+                    setOpenMenu(null);
+                } else {
+                    setOpen(false);
+                }
             }
         };
         document.addEventListener('mousedown', onDown);
@@ -156,7 +250,7 @@ export default function DatePicker({
             document.removeEventListener('mousedown', onDown);
             window.removeEventListener('keydown', onKey, true);
         };
-    }, [open]);
+    }, [open, openMenu]);
 
     const days = useMemo(() => {
         const firstDay = new Date(viewYear, viewMonth, 1);
@@ -267,28 +361,25 @@ export default function DatePicker({
                       {/* Month / Year Header */}
                       <div className="flex items-center justify-between gap-1.5 mb-2.5">
                           <div className="flex items-center gap-1 min-w-0">
-                              <select
+                              <CompactDropdown
                                   value={viewMonth}
-                                  onChange={(e) => setViewMonth(Number(e.target.value))}
-                                  className="h-7 rounded-[8px] border border-[#e5e7eb] bg-white px-1.5 text-[11px] font-semibold text-[#111827] outline-none focus:border-[#2142e7]"
-                              >
-                                  {MONTH_NAMES.map((m, idx) => (
-                                      <option key={m} value={idx}>
-                                          {m}
-                                      </option>
-                                  ))}
-                              </select>
-                              <select
+                                  options={MONTH_NAMES.map((m, idx) => ({ value: idx, label: m }))}
+                                  onChange={setViewMonth}
+                                  open={openMenu === 'month'}
+                                  onToggle={() => setOpenMenu((m) => (m === 'month' ? null : 'month'))}
+                                  onClose={() => setOpenMenu(null)}
+                                  menuWidthClass="w-32"
+                              />
+                              <CompactDropdown
                                   value={viewYear}
-                                  onChange={(e) => setViewYear(Number(e.target.value))}
-                                  className="h-7 rounded-[8px] border border-[#e5e7eb] bg-white px-1.5 text-[11px] font-semibold text-[#111827] outline-none focus:border-[#2142e7]"
-                              >
-                                  {years.map((y) => (
-                                      <option key={y} value={y}>
-                                          {y}
-                                      </option>
-                                  ))}
-                              </select>
+                                  options={years.map((y) => ({ value: y, label: String(y) }))}
+                                  onChange={setViewYear}
+                                  open={openMenu === 'year'}
+                                  onToggle={() => setOpenMenu((m) => (m === 'year' ? null : 'year'))}
+                                  onClose={() => setOpenMenu(null)}
+                                  menuWidthClass="w-20"
+                                  mono
+                              />
                           </div>
                           <div className="flex items-center gap-0.5 shrink-0">
                               <button
@@ -358,29 +449,31 @@ export default function DatePicker({
                           <div className="mt-2.5 pt-2.5 border-t border-[#e5e7eb] flex items-center justify-between gap-2">
                               <span className="text-[11px] font-medium text-[#4b5563]">Waktu (WIB)</span>
                               <div className="flex items-center gap-1">
-                                  <select
+                                  <CompactDropdown
                                       value={currentHour}
-                                      onChange={(e) => pickTime(Number(e.target.value), currentMinute)}
-                                      className="h-7 w-14 rounded-[8px] border border-[#e5e7eb] bg-white px-1.5 font-mono text-[11px] text-[#111827] outline-none focus:border-[#2142e7]"
-                                  >
-                                      {Array.from({ length: 24 }, (_, h) => (
-                                          <option key={h} value={h}>
-                                              {pad(h)}
-                                          </option>
-                                      ))}
-                                  </select>
+                                      options={Array.from({ length: 24 }, (_, h) => ({ value: h, label: pad(h) }))}
+                                      onChange={(h) => pickTime(h, currentMinute)}
+                                      open={openMenu === 'hour'}
+                                      onToggle={() => setOpenMenu((m) => (m === 'hour' ? null : 'hour'))}
+                                      onClose={() => setOpenMenu(null)}
+                                      placement="up"
+                                      widthClass="w-14"
+                                      menuWidthClass="w-16"
+                                      mono
+                                  />
                                   <span className="text-xs font-bold text-[#4b5563]">:</span>
-                                  <select
+                                  <CompactDropdown
                                       value={currentMinute}
-                                      onChange={(e) => pickTime(currentHour, Number(e.target.value))}
-                                      className="h-7 w-14 rounded-[8px] border border-[#e5e7eb] bg-white px-1.5 font-mono text-[11px] text-[#111827] outline-none focus:border-[#2142e7]"
-                                  >
-                                      {Array.from({ length: 60 }, (_, m) => (
-                                          <option key={m} value={m}>
-                                              {pad(m)}
-                                          </option>
-                                      ))}
-                                  </select>
+                                      options={Array.from({ length: 60 }, (_, m) => ({ value: m, label: pad(m) }))}
+                                      onChange={(m) => pickTime(currentHour, m)}
+                                      open={openMenu === 'minute'}
+                                      onToggle={() => setOpenMenu((m) => (m === 'minute' ? null : 'minute'))}
+                                      onClose={() => setOpenMenu(null)}
+                                      placement="up"
+                                      widthClass="w-14"
+                                      menuWidthClass="w-16"
+                                      mono
+                                  />
                               </div>
                           </div>
                       )}
