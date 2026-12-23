@@ -102,6 +102,10 @@ class ActivityLogs extends Model
                 'regex'  => '/\bseax\b|^seax$/i',
                 'search' => ['%seax%', '%SEAX%'],
             ],
+            'CBN' => [
+                'regex'  => '/\bcbn\b|cyberindo/i',
+                'search' => ['%cbn%', '%CBN%', '%cyberindo%'],
+            ],
         ];
     }
 

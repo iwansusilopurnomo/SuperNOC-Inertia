@@ -108,6 +108,7 @@ const metroNormalizers: Array<[RegExp, string]> = [
     [/ekamas|mora\s*republik|moratel/i, 'Moratel'],
     [/nap\s*info|lintas\s*nusa|matrix/i, 'Matrix'],
     [/\bseax\b|^seax$/i, 'SEAX'],
+    [/\bcbn\b|cyberindo/i, 'CBN'],
 ];
 
 function normalizeMetro(val: string): string {

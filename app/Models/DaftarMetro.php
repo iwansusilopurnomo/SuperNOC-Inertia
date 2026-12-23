@@ -90,6 +90,11 @@ class DaftarMetro extends Model
                 'regex'  => '/seax/i',
                 'search' => ['%seax%'],
             ],
+            'CBN' => [
+                'short'  => 'CBN',
+                'regex'  => '/\bcbn\b|cyberindo/i',
+                'search' => ['%cbn%', '%cyberindo%'],
+            ],
         ];
     }
 
