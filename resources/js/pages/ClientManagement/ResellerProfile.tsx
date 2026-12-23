@@ -123,7 +123,7 @@ const statusTone = (status: string | number | null | undefined): string => {
 function StatusBadge({ value }: { value: string | number | null | undefined }) {
     if (value === null || value === undefined || value === '') return <span className="text-[#70747d]">-</span>;
     return (
-        <span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-semibold ${statusTone(value)}`}>
+        <span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-semibold capitalize ${statusTone(value)}`}>
             {value}
         </span>
     );
