@@ -122,6 +122,7 @@ const navGroups: NavGroup[] = [
             { label: 'Users', href: '/users', icon: Users, permissions: ['ViewAny:User', 'View:User'] },
             { label: 'Roles', href: '/roles', icon: Shield, permissions: ['ViewAny:Role', 'View:Role'] },
             { label: 'Audit Logs', href: '/audit-logs', icon: Clock, permissions: ['ViewAny:Activity', 'View:Activity'] },
+            { label: 'Pengumuman / Update', href: '/admin/announcements', icon: BellRing, superAdminOnly: true },
             { label: 'System Health', href: '/admin/system-health', icon: Activity, superAdminOnly: true },
             { label: 'Settings', href: '/settings', icon: Settings, superAdminOnly: true },
         ],

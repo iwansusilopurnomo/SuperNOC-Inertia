@@ -214,6 +214,12 @@ class EnforceRoutePermission
         'whatsapp-gateway.devices.destroy' => [self::SUPER_ADMIN_ONLY],
         'whatsapp-gateway.send' => [self::SUPER_ADMIN_ONLY],
 
+        'announcements.index' => [self::SUPER_ADMIN_ONLY],
+        'announcements.store' => [self::SUPER_ADMIN_ONLY],
+        'announcements.update' => [self::SUPER_ADMIN_ONLY],
+        'announcements.toggle' => [self::SUPER_ADMIN_ONLY],
+        'announcements.destroy' => [self::SUPER_ADMIN_ONLY],
+
         // Operational
         'trouble-directory.index' => ['ViewAny:TroubleCompany', 'View:TroubleCompany'],
         'trouble-directory.companies.store' => ['Create:TroubleCompany'],

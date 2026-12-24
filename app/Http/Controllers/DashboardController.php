@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ActivityLogs;
+use App\Models\Announcement;
 use App\Models\DaftarMetro;
 use App\Models\DataInventory;
 use App\Models\EndUserLog;
@@ -217,6 +218,27 @@ class DashboardController extends Controller
             ];
         });
 
+        $userId = $request->user()?->id;
+        $unreadAnnouncements = $userId
+            ? Announcement::query()
+                ->visiblePopup()
+                ->unreadBy($userId)
+                ->latest('published_at')
+                ->latest('id')
+                ->limit(5)
+                ->get(['id', 'title', 'version', 'type', 'content', 'published_at'])
+                ->map(fn (Announcement $row) => [
+                    'id' => $row->id,
+                    'title' => $row->title,
+                    'version' => $row->version,
+                    'type' => $row->type,
+                    'content' => $row->content,
+                    'published_at' => $row->published_at?->translatedFormat('d F Y'),
+                ])
+                ->values()
+                ->all()
+            : [];
+
         return Inertia::render('Dashboard', [
             'inventory' => $inventory,
             'metroOutageChart' => $metroOutageChart,
@@ -226,6 +248,7 @@ class DashboardController extends Controller
             'summary' => $summary,
             'currentYear' => $year,
             'refreshedAt' => $now->format('H:i:s') . ' WIB',
+            'unreadAnnouncements' => $unreadAnnouncements,
         ]);
     }
 }

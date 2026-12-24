@@ -27,6 +27,9 @@ import {
     YAxis,
 } from 'recharts';
 import AppLayout from '@/layouts/AppLayout';
+import DashboardAnnouncementModal, {
+    type DashboardAnnouncement,
+} from '@/components/DashboardAnnouncementModal';
 import Select from '@/components/Select';
 import type { SharedPageProps } from '@/types';
 import { useState } from 'react';
@@ -65,6 +68,7 @@ interface DashboardProps {
     };
     currentYear: string;
     refreshedAt: string;
+    unreadAnnouncements?: DashboardAnnouncement[];
 }
 
 const inventoryIconMap: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -99,6 +103,7 @@ export default function Dashboard({
     summary,
     currentYear,
     refreshedAt,
+    unreadAnnouncements = [],
 }: DashboardProps) {
     const { props } = usePage<SharedPageProps>();
     const user = props.auth?.user;
@@ -369,6 +374,8 @@ export default function Dashboard({
                     </div>
                 </div>
             </div>
+
+            <DashboardAnnouncementModal announcements={unreadAnnouncements} />
         </AppLayout>
     );
 }

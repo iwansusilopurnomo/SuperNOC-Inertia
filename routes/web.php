@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AnnouncementController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SettingController;
@@ -267,6 +268,14 @@ Route::middleware(['auth', EnforceRoutePermission::class])->group(function () {
 
     Route::get('/admin/system-health', [SystemHealthController::class, 'index'])->name('system-health.index');
     Route::post('/admin/system-health/clear-cache', [SystemHealthController::class, 'clearCache'])->name('system-health.clear-cache');
+
+    Route::get('/admin/announcements', [AnnouncementController::class, 'index'])->name('announcements.index');
+    Route::post('/admin/announcements', [AnnouncementController::class, 'store'])->name('announcements.store');
+    Route::put('/admin/announcements/{announcement}', [AnnouncementController::class, 'update'])->name('announcements.update');
+    Route::post('/admin/announcements/{announcement}/toggle', [AnnouncementController::class, 'toggleActive'])->name('announcements.toggle');
+    Route::delete('/admin/announcements/{announcement}', [AnnouncementController::class, 'destroy'])->name('announcements.destroy');
+    Route::post('/announcements/read-all', [AnnouncementController::class, 'markAllRead'])->name('announcements.read-all');
+    Route::post('/announcements/{announcement}/read', [AnnouncementController::class, 'markRead'])->name('announcements.read');
 
     Route::get('/whatsapp-messages', [WhatsappMessageController::class, 'index'])->name('whatsapp-messages.index');
     Route::post('/whatsapp-messages/bulk-delete', [WhatsappMessageController::class, 'bulkDestroy'])->name('whatsapp-messages.bulk-destroy');
