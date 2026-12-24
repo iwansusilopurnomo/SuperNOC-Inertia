@@ -433,7 +433,7 @@ function IdentityCard({ reseller }: { reseller: Props['reseller'] }) {
     const category = reseller.code?.toUpperCase().startsWith('COR') ? 'Corporate' : reseller.code?.toUpperCase().startsWith('SUB') ? 'Sub-Reseller' : null;
 
     return (
-        <div className="arcade-card p-5">
+        <div className="arcade-card p-4 sm:p-5">
             <div className="flex flex-col md:flex-row md:items-start gap-4">
                 <div className="h-14 w-14 shrink-0 rounded-2xl bg-[#2142e7] text-white flex items-center justify-center text-lg font-bold">
                     {initials || '?'}

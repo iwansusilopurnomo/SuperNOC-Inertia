@@ -569,7 +569,7 @@ export default function ActivityLogs({
                                     e.preventDefault();
                                     applyFilters({ search, page: 1 });
                                 }}
-                                className="flex items-center gap-2 flex-1 min-w-[260px] max-w-lg"
+                                className="flex items-center gap-2 w-full sm:flex-1 sm:min-w-[260px] sm:max-w-lg"
                             >
                                 <div className="relative flex-1">
                                     <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#70747d]" />

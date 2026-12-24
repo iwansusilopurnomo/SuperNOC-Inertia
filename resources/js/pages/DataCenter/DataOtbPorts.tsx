@@ -210,7 +210,7 @@ export default function DataOtbPorts({ otb, ports }: Props) {
                 </div>
 
                 {/* Device Header & Utilization */}
-                <div className="arcade-card p-5 space-y-4">
+                <div className="arcade-card p-4 sm:p-5 space-y-4">
                     <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
                         <div className="flex items-start gap-3">
                             <div className="h-11 w-11 shrink-0 rounded-xl bg-[#2142e7]/10 text-[#2142e7] flex items-center justify-center">
@@ -442,7 +442,7 @@ export default function DataOtbPorts({ otb, ports }: Props) {
                     </div>
 
                     {/* Sticky Port Editor Panel */}
-                    <div className="arcade-card p-5 xl:sticky xl:top-20 space-y-4">
+                    <div className="arcade-card p-4 sm:p-5 xl:sticky xl:top-20 space-y-4">
                         {!selectedPort ? (
                             <p className="text-xs text-[#70747d] text-center py-6">
                                 Pilih salah satu port pada visualisasi untuk mengedit detailnya.

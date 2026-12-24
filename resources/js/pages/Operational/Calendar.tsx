@@ -371,7 +371,7 @@ export default function Calendar({ month, events, counts, sources, categories, p
 
             <div className="space-y-4">
                 {/* Header Card */}
-                <div className="arcade-card p-5 space-y-4">
+                <div className="arcade-card p-4 sm:p-5 space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <div className="flex items-center gap-3">
                             <div className="h-10 w-10 rounded-xl bg-[#2142e7]/10 text-[#2142e7] flex items-center justify-center">

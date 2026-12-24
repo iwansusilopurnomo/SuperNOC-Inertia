@@ -81,18 +81,18 @@ export default function Resellers({ resellers, filters, stats, lastSyncedAt, api
             <div className="space-y-5">
                 {/* Stats */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div className="arcade-card p-5 flex items-center justify-between">
+                    <div className="arcade-card p-4 sm:p-5 flex items-center justify-between gap-3">
                         <div>
                             <p className="text-xs text-[#70747d]">Total Reseller</p>
                             <p className="mt-1 text-2xl font-bold text-[#111827]">{stats.total}</p>
                         </div>
                         <Users className="h-6 w-6 text-[#2142e7]" />
                     </div>
-                    <div className="arcade-card p-5">
+                    <div className="arcade-card p-4 sm:p-5">
                         <p className="text-xs text-[#70747d]">Sub-Reseller (SUB)</p>
                         <p className="mt-1 text-2xl font-bold text-emerald-600">{stats.sub}</p>
                     </div>
-                    <div className="arcade-card p-5">
+                    <div className="arcade-card p-4 sm:p-5">
                         <p className="text-xs text-[#70747d]">Corporate (COR)</p>
                         <p className="mt-1 text-2xl font-bold text-indigo-600">{stats.cor}</p>
                     </div>
@@ -142,13 +142,13 @@ export default function Resellers({ resellers, filters, stats, lastSyncedAt, api
                     </div>
 
                     {/* Search & Filter Toolbar */}
-                    <div className="px-5 py-3.5 bg-[#f9fafb]/60 border-b border-[#e5e7eb] flex flex-wrap items-center justify-between gap-2.5">
+                    <div className="px-4 sm:px-5 py-3.5 bg-[#f9fafb]/60 border-b border-[#e5e7eb] flex flex-wrap items-center justify-between gap-2.5">
                         <form
                             onSubmit={(e) => {
                                 e.preventDefault();
                                 applyFilters({ search, page: 1 });
                             }}
-                            className="flex items-center gap-2 flex-1 min-w-[240px] max-w-md"
+                            className="flex items-center gap-2 w-full sm:flex-1 sm:min-w-[240px] sm:max-w-md"
                         >
                             <div className="relative flex-1">
                                 <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#70747d]" />
@@ -168,7 +168,7 @@ export default function Resellers({ resellers, filters, stats, lastSyncedAt, api
                             </button>
                         </form>
 
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                             <Select
                                 size="sm"
                                 align="right"
@@ -179,7 +179,7 @@ export default function Resellers({ resellers, filters, stats, lastSyncedAt, api
                                     { value: 'SUB', label: 'Sub-Reseller (SUB)' },
                                     { value: 'COR', label: 'Corporate (COR)' },
                                 ]}
-                                className="w-44"
+                                className="flex-1 sm:flex-none sm:w-44"
                             />
                             {(filters.category || filters.search) && (
                                 <button

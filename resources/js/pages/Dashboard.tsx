@@ -190,7 +190,7 @@ export default function Dashboard({
                             <Link
                                 key={stat.label}
                                 href={stat.href}
-                                className="arcade-card p-5 group hover:-translate-y-0.5 transition-all flex items-start justify-between"
+                                    className="arcade-card p-4 sm:p-5 group hover:-translate-y-0.5 transition-all flex items-start justify-between gap-3"
                             >
                                 <div>
                                     <p className="text-[12px] font-medium text-[#70747d]">
@@ -232,7 +232,7 @@ export default function Dashboard({
                             return (
                                 <div
                                     key={item.key}
-                                    className="arcade-card p-5 flex items-center justify-between gap-4"
+                                className="arcade-card p-4 sm:p-5 flex items-center justify-between gap-3 sm:gap-4"
                                 >
                                     <div>
                                         <p className="text-[13px] font-medium text-[#4b5563]">
@@ -260,7 +260,7 @@ export default function Dashboard({
                 {/* Charts Row */}
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                     {/* Metro-E Outages Bar Chart */}
-                    <div className="lg:col-span-2 arcade-card p-6">
+                    <div className="lg:col-span-2 arcade-card p-4 sm:p-6">
                         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
                             <div>
                                 <h3 className="text-[16px] font-semibold text-[#111827] tracking-[-0.015em]">
@@ -317,7 +317,7 @@ export default function Dashboard({
                     </div>
 
                     {/* Log Distribution Donut Chart */}
-                    <div className="arcade-card p-6">
+                    <div className="arcade-card p-4 sm:p-6">
                         <div className="mb-5">
                             <h3 className="text-[16px] font-semibold text-[#111827] tracking-[-0.015em]">
                                 Distribusi Kategori & Status

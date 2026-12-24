@@ -839,6 +839,38 @@ html.dark .login-glass-card {
     }
 }
 
+/* Global Mobile UI/UX Polish (zero auto-zoom, clean touch scrolling, no horizontal wobble) */
+@media (max-width: 639px) {
+    html,
+    body {
+        overflow-x: clip;
+    }
+
+    input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
+    textarea,
+    select {
+        font-size: 16px !important;
+    }
+
+    .arcade-card {
+        border-radius: 14px;
+    }
+
+    .overflow-x-auto {
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .overflow-x-auto > table th,
+    .overflow-x-auto > table td {
+        padding-left: 0.625rem;
+        padding-right: 0.625rem;
+    }
+
+    .overflow-x-auto > table th {
+        white-space: nowrap;
+    }
+}
+
 html.dark .mobile-bottom-nav {
     background-color: rgba(9, 9, 11, 0.94) !important;
     border-color: rgba(255, 255, 255, 0.08) !important;

@@ -562,7 +562,7 @@ export default function KonfirmasiCrossConnect({ pdfLibUrl }: Props) {
                     {/* Left Column: Upload & Form */}
                     <div className="xl:col-span-7 space-y-4">
                         {/* 1. Upload PDF */}
-                        <div className="arcade-card p-5 space-y-3">
+                        <div className="arcade-card p-4 sm:p-5 space-y-3">
                             <div className="flex items-center gap-2">
                                 <FileText className="h-4 w-4 text-[#2142e7]" />
                                 <h3 className="text-sm font-semibold text-[#111827]">1. Lampirkan File PDF</h3>
@@ -628,7 +628,7 @@ export default function KonfirmasiCrossConnect({ pdfLibUrl }: Props) {
                         </div>
 
                         {/* Upload TTD */}
-                        <div className="arcade-card p-5 space-y-3">
+                        <div className="arcade-card p-4 sm:p-5 space-y-3">
                             <div className="flex items-center gap-2">
                                 <Pencil className="h-4 w-4 text-[#2142e7]" />
                                 <h3 className="text-sm font-semibold text-[#111827]">Upload Gambar Tanda Tangan (Opsional)</h3>
@@ -689,7 +689,7 @@ export default function KonfirmasiCrossConnect({ pdfLibUrl }: Props) {
                         </div>
 
                         {/* Penyedia Layanan */}
-                        <div className="arcade-card p-5 space-y-3.5">
+                        <div className="arcade-card p-4 sm:p-5 space-y-3.5">
                             <div className="flex items-center gap-2">
                                 <Building2 className="h-4 w-4 text-[#2142e7]" />
                                 <h3 className="text-sm font-semibold text-[#111827]">Penyedia Layanan (Services Provider)</h3>
@@ -731,7 +731,7 @@ export default function KonfirmasiCrossConnect({ pdfLibUrl }: Props) {
                         </div>
 
                         {/* Pelanggan Penyedia Layanan */}
-                        <div className="arcade-card p-5 space-y-3.5">
+                        <div className="arcade-card p-4 sm:p-5 space-y-3.5">
                             <div className="flex items-center gap-2">
                                 <Users className="h-4 w-4 text-[#2142e7]" />
                                 <h3 className="text-sm font-semibold text-[#111827]">Pelanggan Penyedia Layanan (Services Provider Client&apos;s)</h3>
@@ -773,7 +773,7 @@ export default function KonfirmasiCrossConnect({ pdfLibUrl }: Props) {
                         </div>
 
                         {/* Data Teknis */}
-                        <div className="arcade-card p-5 space-y-3.5">
+                        <div className="arcade-card p-4 sm:p-5 space-y-3.5">
                             <div className="flex items-center gap-2">
                                 <Cpu className="h-4 w-4 text-[#2142e7]" />
                                 <h3 className="text-sm font-semibold text-[#111827]">Data Teknis (Technical Data)</h3>
@@ -847,7 +847,7 @@ export default function KonfirmasiCrossConnect({ pdfLibUrl }: Props) {
                         </div>
 
                         {/* Penanda Tangan */}
-                        <div className="arcade-card p-5 space-y-3.5">
+                        <div className="arcade-card p-4 sm:p-5 space-y-3.5">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                                 <div className="flex items-center gap-2">
                                     <Pencil className="h-4 w-4 text-[#2142e7]" />
@@ -878,7 +878,7 @@ export default function KonfirmasiCrossConnect({ pdfLibUrl }: Props) {
                         </div>
 
                         {/* Kalibrasi (Collapsible) */}
-                        <div className="arcade-card p-5">
+                        <div className="arcade-card p-4 sm:p-5">
                             <button
                                 type="button"
                                 onClick={() => setShowCalibration((v) => !v)}
@@ -926,7 +926,7 @@ export default function KonfirmasiCrossConnect({ pdfLibUrl }: Props) {
 
                     {/* Right Column: Sticky Live Preview */}
                     <div className="xl:col-span-5 xl:sticky xl:top-20">
-                        <div className="arcade-card p-5 space-y-3">
+                        <div className="arcade-card p-4 sm:p-5 space-y-3">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                                 <div>
                                     <h3 className="text-sm font-semibold text-[#111827]">2. Preview &amp; Generate PDF</h3>

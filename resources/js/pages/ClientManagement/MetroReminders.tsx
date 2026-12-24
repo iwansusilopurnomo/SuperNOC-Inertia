@@ -239,7 +239,7 @@ export default function MetroReminders({
 
                 {/* Search & Filter Toolbar */}
                 <div className="px-5 py-3.5 bg-[#f9fafb]/60 border-b border-[#e5e7eb] flex flex-wrap items-center justify-between gap-2.5">
-                    <form onSubmit={(e) => { e.preventDefault(); applyFilters({ search, page: 1 }); }} className="flex items-center gap-2 flex-1 min-w-[240px] max-w-md">
+                    <form onSubmit={(e) => { e.preventDefault(); applyFilters({ search, page: 1 }); }} className="flex items-center gap-2 w-full sm:flex-1 sm:min-w-[240px] sm:max-w-md">
                         <div className="relative flex-1">
                             <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#70747d]" />
                             <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Cari pelanggan, metro, tiket, kendala..." className="h-9 w-full rounded-[10px] border border-[#e5e7eb] bg-white pl-9 pr-3 text-xs text-[#111827] placeholder:text-[#70747d] outline-none focus:border-[#2142e7]" />

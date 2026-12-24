@@ -321,7 +321,7 @@ export default function GoodsIns({ records, filters, filterOptions }: Props) {
                                     e.preventDefault();
                                     applyFilters({ search });
                                 }}
-                                className="flex items-center gap-2 flex-1 min-w-[240px] max-w-md"
+                                className="flex items-center gap-2 w-full sm:flex-1 sm:min-w-[240px] sm:max-w-md"
                             >
                                 <div className="relative flex-1">
                                     <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#70747d]" />

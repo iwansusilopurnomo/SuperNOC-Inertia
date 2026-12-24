@@ -411,7 +411,7 @@ export default function TroubleDirectory({ companies, categories, totalCompanies
 
                     {/* Search Bar */}
                     <div className="px-5 py-3.5 bg-[#f9fafb]/60 rounded-b-[16px] flex flex-wrap items-center justify-between gap-2.5">
-                        <form onSubmit={handleSearchSubmit} className="flex items-center gap-2 flex-1 min-w-[240px] max-w-lg">
+                        <form onSubmit={handleSearchSubmit} className="flex items-center gap-2 w-full sm:flex-1 sm:min-w-[240px] sm:max-w-lg">
                             <div className="relative flex-1">
                                 <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#70747d]" />
                                 <input
