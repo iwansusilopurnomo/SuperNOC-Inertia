@@ -508,7 +508,17 @@ export default function AppLayout({
                         )}
                     </div>
 
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+                        <button
+                            type="button"
+                            onClick={() => setSearchOpen(true)}
+                            aria-label="Cari cepat"
+                            title="Cari cepat"
+                            className="flex lg:hidden h-9 w-9 items-center justify-center rounded-full border border-[#e5e7eb] bg-[#f9fafb] text-[#374151] hover:border-[#2142e7] hover:bg-white hover:text-[#2142e7] transition-colors"
+                        >
+                            <Search className="h-4 w-4" />
+                        </button>
+
                         <button
                             type="button"
                             onClick={() => setSearchOpen(true)}
@@ -699,7 +709,7 @@ export default function AppLayout({
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 placeholder="Cari pelanggan, tiket, metro, vendor..."
-                                className="flex-1 text-sm outline-none bg-transparent text-[#111827] placeholder:text-[#70747d]"
+                                className="flex-1 text-base sm:text-sm outline-none bg-transparent text-[#111827] placeholder:text-[#70747d]"
                             />
                             <button
                                 type="button"
