@@ -22,7 +22,6 @@ import {
     LayoutDashboard,
     LogOut,
     Mail,
-    Menu,
     MessageSquare,
     Moon,
     Network,
@@ -39,6 +38,7 @@ import {
     Wrench,
     X,
 } from '@/components/icons';
+import MobileBottomNav from '@/components/MobileBottomNav';
 import Modal from '@/components/Modal';
 import type { AuthUser, SharedPageProps } from '@/types';
 
@@ -189,7 +189,6 @@ export default function AppLayout({
         }
     }, [brandName, brandFaviconUrl]);
 
-    const [sidebarOpen, setSidebarOpen] = useState(false);
     const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>(() => {
         const defaults: Record<string, boolean> = {
             'Data Center': true,
@@ -356,19 +355,8 @@ export default function AppLayout({
 
     return (
         <div className="min-h-screen bg-[#f9fafb] flex">
-            {sidebarOpen && (
-                <div
-                    className="fixed inset-0 z-40 bg-[#111827]/35 backdrop-blur-[1px] lg:hidden"
-                    onClick={() => setSidebarOpen(false)}
-                />
-            )}
-
-            {/* Sidebar (Sticky 100vh on desktop — never scrolls away with page) */}
-            <aside
-                className={`fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-[#e5e7eb] flex flex-col transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:shrink-0 lg:translate-x-0 ${
-                    sidebarOpen ? 'translate-x-0' : '-translate-x-full'
-                }`}
-            >
+            {/* Desktop Sidebar (Sticky 100vh — mobile uses bottom navigation & sheet) */}
+            <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:sticky lg:top-0 lg:h-screen lg:shrink-0 bg-white border-r border-[#e5e7eb]">
                 <div className="h-16 flex items-center justify-between px-5 border-b border-[#e5e7eb]">
                     <Link href="/" className="flex items-center gap-2.5 min-w-0">
                         {brandLogoUrl ? (
@@ -391,13 +379,6 @@ export default function AppLayout({
                             </div>
                         </div>
                     </Link>
-                    <button
-                        type="button"
-                        onClick={() => setSidebarOpen(false)}
-                        className="lg:hidden rounded-lg p-1.5 text-[#70747d] hover:bg-[#f3f4f6] hover:text-[#111827]"
-                    >
-                        <X className="h-4 w-4" />
-                    </button>
                 </div>
 
                 <nav
@@ -467,7 +448,7 @@ export default function AppLayout({
                                                 <Link
                                                     key={item.href}
                                                     href={item.href}
-                                                    onClick={() => setSidebarOpen(false)}
+                                                    aria-current={active ? 'page' : undefined}
                                                     className={`flex items-center gap-3 rounded-[10px] px-3 py-2 text-[13.5px] transition-colors ${
                                                         active
                                                             ? 'sidebar-nav-active bg-[#2142e7]/[0.08] text-[#2142e7] font-semibold'
@@ -495,18 +476,33 @@ export default function AppLayout({
 
             {/* Main content */}
             <div className="flex-1 flex flex-col min-w-0">
-                {/* Quiet 64px Top Nav Bar */}
-                <header className="sticky top-0 z-30 h-16 bg-white border-b border-[#e5e7eb] px-4 lg:px-8 flex items-center justify-between gap-4">
-                    <div className="flex items-center gap-3 min-w-0">
-                        <button
-                            type="button"
-                            onClick={() => setSidebarOpen(true)}
-                            className="lg:hidden rounded-[12px] p-2 text-[#4b5563] hover:bg-[#f3f4f6]"
+                {/* Quiet Top Nav Bar (compact app header on mobile) */}
+                <header
+                    className="sticky top-0 z-30 min-h-14 lg:h-16 bg-white border-b border-[#e5e7eb] px-4 lg:px-8 flex items-center justify-between gap-3"
+                    style={{
+                        paddingTop: 'env(safe-area-inset-top, 0px)',
+                    }}
+                >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                        <Link
+                            href="/"
+                            aria-label={brandName}
+                            className="lg:hidden shrink-0"
                         >
-                            <Menu className="h-5 w-5" />
-                        </button>
+                            {brandLogoUrl ? (
+                                <img
+                                    src={brandLogoUrl}
+                                    alt={brandName}
+                                    className="h-8 w-8 rounded-[10px] object-contain"
+                                />
+                            ) : (
+                                <div className="h-8 w-8 rounded-[10px] bg-[#2142e7] flex items-center justify-center font-bold text-white text-xs tracking-tight shadow-[inset_0_0_0_1px_#182fa5]">
+                                    {brandInitials}
+                                </div>
+                            )}
+                        </Link>
                         {title && (
-                            <h1 className="text-[18px] font-semibold text-[#111827] tracking-[-0.015em] truncate">
+                            <h1 className="text-[16px] lg:text-[18px] font-semibold text-[#111827] tracking-[-0.015em] truncate">
                                 {title}
                             </h1>
                         )}
@@ -516,11 +512,11 @@ export default function AppLayout({
                         <button
                             type="button"
                             onClick={() => setSearchOpen(true)}
-                            className="h-9 flex items-center gap-2.5 rounded-[12px] border border-[#e5e7eb] bg-[#f9fafb] px-3.5 text-[13px] text-[#70747d] hover:border-[#d9dadc] hover:bg-white hover:text-[#374151] transition-colors"
+                            className="hidden lg:flex h-9 items-center gap-2.5 rounded-[12px] border border-[#e5e7eb] bg-[#f9fafb] px-3.5 text-[13px] text-[#70747d] hover:border-[#d9dadc] hover:bg-white hover:text-[#374151] transition-colors"
                         >
                             <Search className="h-3.5 w-3.5" />
-                            <span className="hidden sm:inline">Cari cepat...</span>
-                            <kbd className="hidden sm:inline rounded-md bg-white border border-[#e5e7eb] px-1.5 py-0.5 text-[10px] font-mono text-[#70747d]">
+                            <span>Cari cepat...</span>
+                            <kbd className="rounded-md bg-white border border-[#e5e7eb] px-1.5 py-0.5 text-[10px] font-mono text-[#70747d]">
                                 Ctrl K
                             </kbd>
                         </button>
@@ -651,6 +647,7 @@ export default function AppLayout({
                 {/* Global Sonner Toast Notifications */}
                 <Toaster
                     position="bottom-right"
+                    mobileOffset={{ bottom: 84, left: 16, right: 16 }}
                     theme={theme}
                     richColors
                     closeButton
@@ -659,10 +656,32 @@ export default function AppLayout({
                     }}
                 />
 
-                <main className="flex-1 p-3.5 sm:p-5 lg:p-8 max-w-[1400px] w-full mx-auto">
+                <main className="flex-1 p-3.5 pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] sm:p-5 sm:pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] lg:p-8 lg:pb-8 max-w-[1400px] w-full mx-auto">
                     {children}
                 </main>
             </div>
+
+            <MobileBottomNav
+                navGroups={visibleNavGroups}
+                isActive={isActive}
+                brandName={brandName}
+                brandSubtitle={brandSubtitle}
+                brandLogoUrl={brandLogoUrl}
+                brandInitials={brandInitials}
+                user={user}
+                userInitials={initials}
+                theme={theme}
+                onApplyTheme={applyTheme}
+                onOpenSearch={() => setSearchOpen(true)}
+                onOpenAvatarModal={() => {
+                    setAvatarPreview(null);
+                    setAvatarModalOpen(true);
+                }}
+                onOpenPasswordModal={() => {
+                    passwordForm.reset();
+                    setPasswordModalOpen(true);
+                }}
+            />
 
             {/* Global Search Modal */}
             {searchOpen && (

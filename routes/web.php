@@ -950,4 +950,75 @@ Route::get('/order-barang/{record}/approval/{approver}/quick/{action}', [\App\Ht
     ->name('order-barang.approval.quick')
     ->middleware('signed');
 
+Route::get('/manifest.webmanifest', function () {
+    $branding = \App\Models\AppSetting::branding();
+    $name = $branding['brand_name'] ?: 'SuperNOC';
+    $subtitle = $branding['brand_subtitle'] ?: 'GMDP Operations';
+
+    $manifest = [
+        'name' => "{$name} — {$subtitle}",
+        'short_name' => $name,
+        'description' => "Aplikasi operasional {$name} ({$subtitle})",
+        'id' => '/',
+        'start_url' => '/',
+        'scope' => '/',
+        'display' => 'standalone',
+        'orientation' => 'portrait-primary',
+        'background_color' => '#f9fafb',
+        'theme_color' => '#2142e7',
+        'lang' => 'id',
+        'icons' => [
+            [
+                'src' => '/icons/icon-192.png',
+                'sizes' => '192x192',
+                'type' => 'image/png',
+                'purpose' => 'any',
+            ],
+            [
+                'src' => '/icons/icon-512.png',
+                'sizes' => '512x512',
+                'type' => 'image/png',
+                'purpose' => 'any',
+            ],
+            [
+                'src' => '/icons/icon-maskable-512.png',
+                'sizes' => '512x512',
+                'type' => 'image/png',
+                'purpose' => 'maskable',
+            ],
+        ],
+        'shortcuts' => [
+            [
+                'name' => 'Dashboard',
+                'short_name' => 'Dashboard',
+                'url' => '/',
+                'icons' => [['src' => '/icons/icon-192.png', 'sizes' => '192x192']],
+            ],
+            [
+                'name' => 'Reseller Logs',
+                'short_name' => 'Reseller',
+                'url' => '/activity-logs',
+                'icons' => [['src' => '/icons/icon-192.png', 'sizes' => '192x192']],
+            ],
+            [
+                'name' => 'End User Logs',
+                'short_name' => 'End User',
+                'url' => '/end-user-logs',
+                'icons' => [['src' => '/icons/icon-192.png', 'sizes' => '192x192']],
+            ],
+            [
+                'name' => 'Kalender',
+                'short_name' => 'Kalender',
+                'url' => '/calendar',
+                'icons' => [['src' => '/icons/icon-192.png', 'sizes' => '192x192']],
+            ],
+        ],
+    ];
+
+    return response()
+        ->json($manifest)
+        ->header('Content-Type', 'application/manifest+json; charset=utf-8')
+        ->header('Cache-Control', 'public, max-age=3600');
+})->name('pwa.manifest');
+
 

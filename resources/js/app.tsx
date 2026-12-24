@@ -32,3 +32,11 @@ createInertiaApp({
         showSpinner: false,
     },
 });
+
+if (typeof window !== 'undefined' && 'serviceWorker' in navigator && window.isSecureContext) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {
+            // ignore registration failures in restricted environments
+        });
+    });
+}

@@ -820,11 +820,41 @@ html.dark .login-glass-card {
     display: none;
 }
 
+@keyframes sheetSlideUp {
+    from {
+        transform: translateY(100%);
+    }
+    to {
+        transform: translateY(0);
+    }
+}
+
+.mobile-menu-sheet {
+    animation: sheetSlideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (max-width: 1023px) {
+    html {
+        scroll-padding-bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+    }
+}
+
+html.dark .mobile-bottom-nav {
+    background-color: rgba(9, 9, 11, 0.94) !important;
+    border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+html.dark .mobile-menu-sheet {
+    background-color: #18181b !important;
+    border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
     .animate-fade-up,
     .animate-float-slow,
     .animate-float-slow-alt,
-    .animate-orb-drift {
+    .animate-orb-drift,
+    .mobile-menu-sheet {
         animation: none !important;
     }
 }
