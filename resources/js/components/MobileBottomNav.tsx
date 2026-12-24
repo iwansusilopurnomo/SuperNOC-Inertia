@@ -7,7 +7,6 @@ import {
     LogOut,
     Menu,
     Moon,
-    Search,
     Sun,
     X,
 } from '@/components/icons';
@@ -43,7 +42,6 @@ interface MobileBottomNavProps {
     userInitials: string;
     theme: 'light' | 'dark';
     onApplyTheme: (theme: 'light' | 'dark') => void;
-    onOpenSearch: () => void;
     onOpenAvatarModal: () => void;
     onOpenPasswordModal: () => void;
 }
@@ -166,7 +164,6 @@ export default function MobileBottomNav({
     userInitials,
     theme,
     onApplyTheme,
-    onOpenSearch,
     onOpenAvatarModal,
     onOpenPasswordModal,
 }: MobileBottomNavProps) {
@@ -216,7 +213,7 @@ export default function MobileBottomNav({
                     paddingRight: 'max(0.25rem, env(safe-area-inset-right, 0px))',
                 }}
             >
-                <div className="mx-auto grid max-w-lg grid-cols-5 items-stretch gap-0.5 px-1 pt-1.5">
+                <div className="mx-auto grid max-w-lg grid-cols-4 items-stretch gap-0.5 px-1 pt-1.5">
                     {quickItems.map((item) => {
                         const Icon = item.icon;
                         const active = isActive(item.href) && !menuOpen;
@@ -243,21 +240,6 @@ export default function MobileBottomNav({
                             </Link>
                         );
                     })}
-
-                    <button
-                        type="button"
-                        onClick={() => {
-                            setMenuOpen(false);
-                            onOpenSearch();
-                        }}
-                        aria-label="Cari cepat"
-                        className="flex min-h-[50px] min-w-[44px] flex-col items-center justify-center gap-0.5 rounded-[14px] px-1 py-1 text-[10.5px] font-medium leading-tight text-[#70747d] transition-colors hover:text-[#111827]"
-                    >
-                        <span className="flex h-7 w-12 items-center justify-center rounded-full">
-                            <Search aria-hidden="true" className="h-[19px] w-[19px]" />
-                        </span>
-                        <span className="max-w-full truncate">Cari</span>
-                    </button>
 
                     <button
                         type="button"

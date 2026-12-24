@@ -682,7 +682,6 @@ export default function AppLayout({
                 userInitials={initials}
                 theme={theme}
                 onApplyTheme={applyTheme}
-                onOpenSearch={() => setSearchOpen(true)}
                 onOpenAvatarModal={() => {
                     setAvatarPreview(null);
                     setAvatarModalOpen(true);
