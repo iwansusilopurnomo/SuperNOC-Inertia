@@ -161,6 +161,7 @@ class WhatsappMessageController extends Controller
         $log = ActivityLogs::create([
             'nama_pelanggan' => trim($data['nama_pelanggan']),
             'time_start' => Carbon::parse($data['time_start'], 'Asia/Jakarta'),
+            'nama_noc' => ['Iwan'],
             'status_report' => 'Open',
         ]);
 

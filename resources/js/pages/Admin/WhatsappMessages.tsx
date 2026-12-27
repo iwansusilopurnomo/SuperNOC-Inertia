@@ -558,7 +558,7 @@ export default function WhatsappMessages({ records, devices, greetingStats, filt
                 open={Boolean(loggingRow)}
                 onClose={() => setLoggingRow(null)}
                 title="Input ke Activity Log"
-                subtitle="Hanya Tujuan (Nama Pelanggan) dan Waktu Mulai yang dimasukkan terlebih dahulu. Detail lain bisa dilengkapi di Reseller Logs."
+                subtitle="Tujuan & Waktu Mulai diisi dari pesan WA, Nama NOC otomatis Iwan. Detail lain bisa dilengkapi di Reseller Logs."
                 maxWidth="md"
                 footer={
                     <div className="flex items-center justify-end gap-2 w-full">
