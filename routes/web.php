@@ -279,6 +279,7 @@ Route::middleware(['auth', EnforceRoutePermission::class])->group(function () {
 
     Route::get('/whatsapp-messages', [WhatsappMessageController::class, 'index'])->name('whatsapp-messages.index');
     Route::post('/whatsapp-messages/bulk-delete', [WhatsappMessageController::class, 'bulkDestroy'])->name('whatsapp-messages.bulk-destroy');
+    Route::post('/whatsapp-messages/{whatsappMessage}/to-activity-log', [WhatsappMessageController::class, 'toActivityLog'])->name('whatsapp-messages.to-activity-log');
     Route::delete('/whatsapp-messages/{whatsappMessage}', [WhatsappMessageController::class, 'destroy'])->name('whatsapp-messages.destroy');
 
     Route::get('/whatsapp-gateway', [WhatsappGatewayController::class, 'index'])->name('whatsapp-gateway.index');

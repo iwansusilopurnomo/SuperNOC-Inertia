@@ -3,12 +3,15 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\ActivityLogs;
 use App\Models\WhatsappDevice;
 use App\Models\WhatsappMessage;
 use App\Services\WhatsappGatewayService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -146,6 +149,24 @@ class WhatsappMessageController extends Controller
                 'per_page' => $perPage,
             ],
         ]);
+    }
+
+    public function toActivityLog(Request $request, WhatsappMessage $whatsappMessage): RedirectResponse
+    {
+        $data = $request->validate([
+            'nama_pelanggan' => ['required', 'string', 'max:255'],
+            'time_start' => ['required', 'date'],
+        ]);
+
+        $log = ActivityLogs::create([
+            'nama_pelanggan' => trim($data['nama_pelanggan']),
+            'time_start' => Carbon::parse($data['time_start'], 'Asia/Jakarta'),
+            'status_report' => 'Open',
+        ]);
+
+        Cache::forget('react_dashboard_summary');
+
+        return back()->with('success', "Berhasil dimasukkan ke Activity Log (#{$log->id}).");
     }
 
     public function destroy(WhatsappMessage $whatsappMessage): RedirectResponse

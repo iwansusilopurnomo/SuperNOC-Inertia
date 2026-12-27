@@ -1,7 +1,8 @@
-import { Head, router } from '@inertiajs/react';
-import { Eye, MessageSquare, Moon, Search, Send, Sun, Trash2, User, Users, X } from '@/components/icons';
-import { useState } from 'react';
+import { Head, router, useForm } from '@inertiajs/react';
+import { Activity, Eye, MessageSquare, Moon, Search, Send, Sun, Trash2, User, Users, X } from '@/components/icons';
+import { useState, type FormEvent } from 'react';
 import AppLayout from '@/layouts/AppLayout';
+import DatePicker, { toLocalDateTimeInput } from '@/components/DatePicker';
 import Modal from '@/components/Modal';
 import { confirmAction } from '@/components/ConfirmDialog';
 import Pagination from '@/components/Pagination';
@@ -93,6 +94,34 @@ export default function WhatsappMessages({ records, devices, greetingStats, filt
     const [search, setSearch] = useState(filters.search);
     const [selectedIds, setSelectedIds] = useState<number[]>([]);
     const [viewing, setViewing] = useState<WaRow | null>(null);
+    const [loggingRow, setLoggingRow] = useState<WaRow | null>(null);
+    const activityForm = useForm({
+        nama_pelanggan: '',
+        time_start: '',
+    });
+
+    const openActivityModal = (row: WaRow) => {
+        const targetName = row.is_group
+            ? (row.group_name || row.sender_name || '')
+            : (row.contact_name || row.sender_name || '');
+        activityForm.setData({
+            nama_pelanggan: targetName.trim(),
+            time_start: toLocalDateTimeInput(row.created_at),
+        });
+        activityForm.clearErrors();
+        setViewing(null);
+        setLoggingRow(row);
+    };
+
+    const submitActivityLog = (e: FormEvent) => {
+        e.preventDefault();
+        if (!loggingRow) return;
+        activityForm.post(`/whatsapp-messages/${loggingRow.id}/to-activity-log`, {
+            preserveScroll: true,
+            preserveState: true,
+            onSuccess: () => setLoggingRow(null),
+        });
+    };
 
     const applyFilters = (overrides: Record<string, string | number>) => {
         router.get(
@@ -430,6 +459,14 @@ export default function WhatsappMessages({ records, devices, greetingStats, filt
                                                 <div className="inline-flex items-center justify-center gap-1">
                                                     <button
                                                         type="button"
+                                                        onClick={() => openActivityModal(row)}
+                                                        title="Input ke Activity Log"
+                                                        className="rounded-lg p-1.5 text-[#2142e7] hover:bg-[#2142e7]/10"
+                                                    >
+                                                        <Activity className="h-3.5 w-3.5" />
+                                                    </button>
+                                                    <button
+                                                        type="button"
                                                         onClick={() => setViewing(row)}
                                                         title="Lihat Detail"
                                                         className="rounded-lg p-1.5 text-[#4b5563] hover:bg-[#f3f4f6] hover:text-[#111827]"
@@ -484,7 +521,17 @@ export default function WhatsappMessages({ records, devices, greetingStats, filt
                 }
                 maxWidth="xl"
                 footer={
-                    <div className="flex justify-end">
+                    <div className="flex flex-wrap items-center justify-end gap-2 w-full">
+                        {viewing && (
+                            <button
+                                type="button"
+                                onClick={() => openActivityModal(viewing)}
+                                className="arcade-btn-primary h-9 px-3.5 text-xs inline-flex items-center gap-1.5"
+                            >
+                                <Activity className="h-3.5 w-3.5" />
+                                Input ke Activity Log
+                            </button>
+                        )}
                         <button type="button" onClick={() => setViewing(null)} className="arcade-btn-ghost h-9 px-4 text-xs">
                             Tutup
                         </button>
@@ -504,6 +551,68 @@ export default function WhatsappMessages({ records, devices, greetingStats, filt
                         </div>
                     </div>
                 )}
+            </Modal>
+
+            {/* Quick Input to Activity Log Modal */}
+            <Modal
+                open={Boolean(loggingRow)}
+                onClose={() => setLoggingRow(null)}
+                title="Input ke Activity Log"
+                subtitle="Hanya Tujuan (Nama Pelanggan) dan Waktu Mulai yang dimasukkan terlebih dahulu. Detail lain bisa dilengkapi di Reseller Logs."
+                maxWidth="md"
+                footer={
+                    <div className="flex items-center justify-end gap-2 w-full">
+                        <button
+                            type="button"
+                            onClick={() => setLoggingRow(null)}
+                            className="arcade-btn-ghost h-9 px-4 text-xs"
+                        >
+                            Batal
+                        </button>
+                        <button
+                            type="submit"
+                            form="wa-to-activity-log-form"
+                            disabled={activityForm.processing}
+                            className="arcade-btn-primary h-9 px-4 text-xs inline-flex items-center gap-1.5 disabled:opacity-60"
+                        >
+                            <Activity className="h-3.5 w-3.5" />
+                            {activityForm.processing ? 'Menyimpan...' : 'Simpan ke Activity Log'}
+                        </button>
+                    </div>
+                }
+            >
+                <form id="wa-to-activity-log-form" onSubmit={submitActivityLog} className="space-y-3.5 text-xs">
+                    <div>
+                        <label className="block font-medium text-[#374151] mb-1">
+                            Tujuan / Nama Pelanggan *
+                        </label>
+                        <input
+                            type="text"
+                            required
+                            value={activityForm.data.nama_pelanggan}
+                            onChange={(e) => activityForm.setData('nama_pelanggan', e.target.value)}
+                            placeholder="Nama grup / kontak tujuan"
+                            className="h-10 w-full rounded-[12px] border border-[#e5e7eb] bg-white px-3 text-xs text-[#111827] outline-none focus:border-[#2142e7]"
+                        />
+                        {activityForm.errors.nama_pelanggan && (
+                            <p className="mt-1 text-[11px] text-rose-600">{activityForm.errors.nama_pelanggan}</p>
+                        )}
+                    </div>
+                    <div>
+                        <label className="block font-medium text-[#374151] mb-1">
+                            Waktu Mulai (WIB) *
+                        </label>
+                        <DatePicker
+                            required
+                            mode="datetime"
+                            value={activityForm.data.time_start}
+                            onChange={(val) => activityForm.setData('time_start', val)}
+                        />
+                        {activityForm.errors.time_start && (
+                            <p className="mt-1 text-[11px] text-rose-600">{activityForm.errors.time_start}</p>
+                        )}
+                    </div>
+                </form>
             </Modal>
         </AppLayout>
     );

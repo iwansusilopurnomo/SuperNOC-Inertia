@@ -203,6 +203,7 @@ class EnforceRoutePermission
         'whatsapp-messages.index' => ['ViewAny:WhatsappMessage', 'View:WhatsappMessage'],
         'whatsapp-messages.destroy' => ['Delete:WhatsappMessage'],
         'whatsapp-messages.bulk-destroy' => ['DeleteAny:WhatsappMessage', 'Delete:WhatsappMessage'],
+        'whatsapp-messages.to-activity-log' => ['Create:ActivityLogs'],
 
         'whatsapp-gateway.index' => [self::SUPER_ADMIN_ONLY],
         'whatsapp-gateway.devices.store' => [self::SUPER_ADMIN_ONLY],
