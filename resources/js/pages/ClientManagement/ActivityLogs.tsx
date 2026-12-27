@@ -360,6 +360,33 @@ export default function ActivityLogs({
         setModalOpen(true);
     };
 
+    const openDuplicate = (row: ActivityLogRow) => {
+        setEditing(null);
+        form.setData({
+            nama_pelanggan: '',
+            issue_category: row.issue_category ?? 'Metro-E',
+            issue_description: row.issue_description ?? '',
+            time_start: toInputDateTime(row.time_start),
+            time_resolved: toInputDateTime(row.time_resolved),
+            rfo_sent_at: '',
+            has_change: Boolean(row.has_change),
+            nama_router: extractRepeaterStrings(row.nama_router, 'nama_router'),
+            ip_router: extractRepeaterStrings(row.ip_router, 'ip_router'),
+            detail_perubahan: extractRepeaterStrings(row.detail_perubahan, 'detail_perubahan'),
+            nama_noc: Array.isArray(row.nama_noc) ? row.nama_noc.join(', ') : (row.nama_noc ?? ''),
+            action_repair: row.action_repair ?? '',
+            analysis: Array.isArray(row.analysis) ? row.analysis.join(', ') : (row.analysis ?? ''),
+            nama_metro: row.nama_metro ?? '',
+            site_metro: row.site_metro ?? '',
+            status_report: row.status_report === 'Closed' ? 'Closed' : 'Open',
+            nomor_ticket: '',
+        });
+        setResellerQuery('');
+        setNewCustomerMode(false);
+        setModalOpen(true);
+        toast.info('Log disalin. Silakan ganti Nama Pelanggan & Jam lalu simpan.');
+    };
+
     const resetFormForNew = () => {
         form.reset();
         form.setData({
@@ -848,6 +875,14 @@ export default function ActivityLogs({
                                                             className="h-4 w-4 object-contain"
                                                         />
                                                     </a>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => openDuplicate(row)}
+                                                        title="Copy Log (Duplikat untuk pelanggan lain)"
+                                                        className="rounded-md p-1.5 text-[#2142e7] hover:bg-[#2142e7]/10"
+                                                    >
+                                                        <Plus className="h-3.5 w-3.5" />
+                                                    </button>
                                                     <button
                                                         type="button"
                                                         onClick={() => openEdit(row)}
@@ -1440,6 +1475,18 @@ export default function ActivityLogs({
                                 </button>
                             </div>
                             <div className="flex items-center gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        const target = viewing;
+                                        setViewing(null);
+                                        openDuplicate(target);
+                                    }}
+                                    className="arcade-btn-ghost h-9 px-3.5 text-xs inline-flex items-center gap-1.5 text-[#2142e7] border-[#2142e7]/30 hover:bg-[#2142e7]/5"
+                                >
+                                    <Plus className="h-3.5 w-3.5" />
+                                    Copy Log
+                                </button>
                                 <button
                                     type="button"
                                     onClick={() => {
