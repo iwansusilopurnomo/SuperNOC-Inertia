@@ -167,23 +167,59 @@ class CustomerProfileService
         $excluded = self::EXCLUDED_AKTIVASI_SERVICES;
         $placeholders = implode(', ', array_fill(0, count($excluded), '?'));
 
-        $query = $this->whereMatches(DaftarAktivasiClient::query(), ['nama_pelanggan'], $terms)
+        $aktivasiQuery = $this->whereMatches(DaftarAktivasiClient::query(), ['nama_pelanggan'], $terms)
             ->where(function (Builder $q) use ($placeholders, $excluded) {
                 $q->whereNull('nama_layanan')
                     ->orWhereRaw("LOWER(TRIM(nama_layanan)) NOT IN ({$placeholders})", $excluded);
             })
             ->select(['id', 'slug', 'nama_pelanggan', 'nama_layanan', 'kapasitas_layanan', 'vlan_id', 'nama_metro', 'site_metro', 'activation_date']);
 
-        return $this->paginateSection($query, 'id', fn (DaftarAktivasiClient $row) => [
-            'id' => $row->id,
-            'nama_pelanggan' => $row->nama_pelanggan,
-            'nama_layanan' => $row->nama_layanan,
-            'kapasitas_layanan' => $row->kapasitas_layanan,
-            'vlan_id' => $row->vlan_id,
-            'nama_metro' => $row->nama_metro,
-            'site_metro' => $row->site_metro,
-            'date' => $this->formatDate($row->activation_date),
-        ]);
+        $upgradeQuery = $this->whereMatches(ActivityLogs::query(), ['nama_pelanggan'], $terms)
+            ->whereRaw("LOWER(TRIM(issue_category)) = 'upgrade'")
+            ->select(['id', 'nama_pelanggan', 'issue_category', 'issue_description', 'nama_metro', 'site_metro', 'time_start']);
+
+        $total = (clone $aktivasiQuery)->count() + (clone $upgradeQuery)->count();
+
+        $aktivasiRows = $aktivasiQuery
+            ->orderByDesc('activation_date')
+            ->orderByDesc('id')
+            ->limit(self::ROW_LIMIT)
+            ->get()
+            ->map(fn (DaftarAktivasiClient $row) => [
+                'id' => $row->id,
+                'nama_pelanggan' => $row->nama_pelanggan,
+                'nama_layanan' => $row->nama_layanan,
+                'kapasitas_layanan' => $row->kapasitas_layanan,
+                'vlan_id' => $row->vlan_id,
+                'nama_metro' => $row->nama_metro,
+                'site_metro' => $row->site_metro,
+                'date' => $this->formatDate($row->activation_date),
+            ]);
+
+        $upgradeRows = $upgradeQuery
+            ->orderByDesc('time_start')
+            ->orderByDesc('id')
+            ->limit(self::ROW_LIMIT)
+            ->get()
+            ->map(fn (ActivityLogs $row) => [
+                'id' => "upgrade-{$row->id}",
+                'nama_pelanggan' => $row->nama_pelanggan,
+                'nama_layanan' => $row->issue_category ?: 'Upgrade',
+                'kapasitas_layanan' => $row->issue_description ?: null,
+                'vlan_id' => null,
+                'nama_metro' => $row->nama_metro,
+                'site_metro' => $row->site_metro,
+                'date' => $this->formatDate($row->time_start),
+            ]);
+
+        $rows = $aktivasiRows
+            ->concat($upgradeRows)
+            ->sortByDesc(fn (array $row) => $row['date'] ?? '')
+            ->take(self::ROW_LIMIT)
+            ->values()
+            ->all();
+
+        return ['total' => $total, 'rows' => $rows];
     }
 
     private function interkoneksi(array $terms): array
