@@ -536,12 +536,29 @@ class ActivityLogController extends Controller
         }
 
         if ($search !== '') {
-            $query->where(function ($q) use ($search) {
-                $q->where('nama_pelanggan', 'like', "%{$search}%")
-                    ->orWhere('issue_description', 'like', "%{$search}%")
-                    ->orWhere('nama_metro', 'like', "%{$search}%")
-                    ->orWhere('site_metro', 'like', "%{$search}%")
-                    ->orWhere('nomor_ticket', 'like', "%{$search}%");
+            $like = "%{$search}%";
+            $query->where(function ($q) use ($search, $like) {
+                $q->where('nama_pelanggan', 'like', $like)
+                    ->orWhere('issue_category', 'like', $like)
+                    ->orWhere('issue_description', 'like', $like)
+                    ->orWhere('nama_metro', 'like', $like)
+                    ->orWhere('site_metro', 'like', $like)
+                    ->orWhere('nomor_ticket', 'like', $like)
+                    ->orWhere('status_report', 'like', $like)
+                    ->orWhere('type', 'like', $like)
+                    ->orWhere('nama_noc', 'like', $like)
+                    ->orWhere('nama_router', 'like', $like)
+                    ->orWhere('ip_router', 'like', $like)
+                    ->orWhere('detail_perubahan', 'like', $like)
+                    ->orWhere('action_repair', 'like', $like)
+                    ->orWhere('analysis', 'like', $like)
+                    ->orWhere('time_start', 'like', $like)
+                    ->orWhere('time_resolved', 'like', $like)
+                    ->orWhere('rfo_sent_at', 'like', $like);
+
+                if (ctype_digit($search)) {
+                    $q->orWhere('id', (int) $search);
+                }
             });
         }
 

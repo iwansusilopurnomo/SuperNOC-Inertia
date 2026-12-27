@@ -577,7 +577,7 @@ export default function ActivityLogs({
                                         type="text"
                                         value={search}
                                         onChange={(e) => setSearch(e.target.value)}
-                                        placeholder="Cari pelanggan, deskripsi, metro, atau nomor tiket..."
+                                        placeholder="Cari pelanggan, NOC, deskripsi, metro, router, IP, tiket, status..."
                                         className="h-9 w-full rounded-[10px] border border-[#e5e7eb] bg-white pl-9 pr-3 text-xs text-[#111827] placeholder:text-[#70747d] outline-none focus:border-[#2142e7]"
                                     />
                                 </div>
