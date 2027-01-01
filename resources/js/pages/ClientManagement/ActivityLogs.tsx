@@ -832,12 +832,12 @@ export default function ActivityLogs({
                                                 </span>
                                             </td>
                                             <td className="px-4 py-3 text-center whitespace-nowrap">
-                                                <div className="inline-flex items-center gap-1">
+                                                <div className="inline-flex items-center gap-1 whitespace-nowrap">
                                                     <button
                                                         type="button"
                                                         onClick={() => setViewing(row)}
                                                         title="Lihat Detail"
-                                                        className="rounded-md p-1.5 text-[#70747d] hover:bg-[#f3f4f6] hover:text-[#111827]"
+                                                        className="shrink-0 rounded-md p-1.5 text-[#70747d] hover:bg-[#f3f4f6] hover:text-[#111827]"
                                                     >
                                                         <Eye className="h-3.5 w-3.5" />
                                                     </button>
@@ -845,7 +845,7 @@ export default function ActivityLogs({
                                                         type="button"
                                                         onClick={() => handleCopyWa(row)}
                                                         title="Copy Laporan WA"
-                                                        className="rounded-md p-1.5 text-[#70747d] hover:bg-emerald-50 hover:text-emerald-700"
+                                                        className="shrink-0 rounded-md p-1.5 text-[#70747d] hover:bg-emerald-50 hover:text-emerald-700"
                                                     >
                                                         <Copy className="h-3.5 w-3.5" />
                                                     </button>
@@ -854,12 +854,14 @@ export default function ActivityLogs({
                                                         target="_blank"
                                                         rel="noreferrer"
                                                         title="Preview RFO GMDP"
-                                                        className="inline-flex items-center justify-center rounded-md p-1.5 hover:bg-[#f3f4f6]"
+                                                        className="shrink-0 inline-flex items-center justify-center rounded-md p-1.5 hover:bg-[#f3f4f6]"
                                                     >
                                                         <img
                                                             src="/images/icon-gmdp.png"
                                                             alt="GMDP"
-                                                            className="h-4 w-4 object-contain"
+                                                            width={16}
+                                                            height={16}
+                                                            className="h-4 w-4 min-h-4 min-w-4 shrink-0 max-w-none object-contain"
                                                         />
                                                     </a>
                                                     <a
@@ -867,19 +869,21 @@ export default function ActivityLogs({
                                                         target="_blank"
                                                         rel="noreferrer"
                                                         title="Preview RFO Datakom"
-                                                        className="inline-flex items-center justify-center rounded-md p-1.5 hover:bg-[#f3f4f6]"
+                                                        className="shrink-0 inline-flex items-center justify-center rounded-md p-1.5 hover:bg-[#f3f4f6]"
                                                     >
                                                         <img
                                                             src="/images/icon-datakom.png"
                                                             alt="Datakom"
-                                                            className="h-4 w-4 object-contain"
+                                                            width={16}
+                                                            height={16}
+                                                            className="h-4 w-4 min-h-4 min-w-4 shrink-0 max-w-none object-contain"
                                                         />
                                                     </a>
                                                     <button
                                                         type="button"
                                                         onClick={() => openDuplicate(row)}
                                                         title="Copy Log (Duplikat untuk pelanggan lain)"
-                                                        className="rounded-md p-1.5 text-[#2142e7] hover:bg-[#2142e7]/10"
+                                                        className="shrink-0 rounded-md p-1.5 text-[#2142e7] hover:bg-[#2142e7]/10"
                                                     >
                                                         <Plus className="h-3.5 w-3.5" />
                                                     </button>
@@ -887,7 +891,7 @@ export default function ActivityLogs({
                                                         type="button"
                                                         onClick={() => openEdit(row)}
                                                         title="Edit"
-                                                        className="rounded-md p-1.5 text-[#70747d] hover:bg-[#f3f4f6] hover:text-[#111827]"
+                                                        className="shrink-0 rounded-md p-1.5 text-[#70747d] hover:bg-[#f3f4f6] hover:text-[#111827]"
                                                     >
                                                         <Pencil className="h-3.5 w-3.5" />
                                                     </button>
@@ -895,7 +899,7 @@ export default function ActivityLogs({
                                                         type="button"
                                                         onClick={() => handleDelete(row)}
                                                         title="Hapus"
-                                                        className="rounded-md p-1.5 text-[#70747d] hover:bg-[#f3f4f6] hover:text-[#111827]"
+                                                        className="shrink-0 rounded-md p-1.5 text-[#70747d] hover:bg-[#f3f4f6] hover:text-[#111827]"
                                                     >
                                                         <Trash2 className="h-3.5 w-3.5" />
                                                     </button>
@@ -1448,7 +1452,9 @@ export default function ActivityLogs({
                                     <img
                                         src="/images/icon-gmdp.png"
                                         alt="GMDP"
-                                        className="h-4 w-4 object-contain"
+                                        width={16}
+                                        height={16}
+                                        className="h-4 w-4 shrink-0 object-contain"
                                     />
                                     Preview RFO GMDP
                                 </a>
@@ -1461,7 +1467,9 @@ export default function ActivityLogs({
                                     <img
                                         src="/images/icon-datakom.png"
                                         alt="Datakom"
-                                        className="h-4 w-4 object-contain"
+                                        width={16}
+                                        height={16}
+                                        className="h-4 w-4 shrink-0 object-contain"
                                     />
                                     Preview RFO Datakom
                                 </a>
