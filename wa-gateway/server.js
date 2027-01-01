@@ -380,7 +380,7 @@ async function startSession(sessionId, options = {}) {
         logger,
         printQRInTerminal: false,
         browser: Browsers.ubuntu('SuperNOC Gateway'),
-        syncFullHistory: false,
+        syncFullHistory: true,
         markOnlineOnConnect: false,
         generateHighQualityLinkPreview: false,
     });
@@ -390,7 +390,10 @@ async function startSession(sessionId, options = {}) {
 
     sock.ev.on('creds.update', saveCreds);
 
-    sock.ev.on('messaging-history.set', ({ contacts = [], chats = [] }) => {
+    const historySinceTs = Math.floor(new Date('2026-12-27T00:00:00+07:00').getTime() / 1000);
+    const greetingRegex = /selamat\s+(pagi|siang|sore|malam)/i;
+
+    sock.ev.on('messaging-history.set', async ({ contacts = [], chats = [], messages = [] }) => {
         for (const c of contacts) recordContact(cleanId, c);
         for (const ch of chats) {
             if (ch?.id?.endsWith('@g.us') && (ch.name || ch.subject)) {
@@ -398,6 +401,58 @@ async function startSession(sessionId, options = {}) {
             } else if (ch?.id && ch.name) {
                 recordContact(cleanId, { id: ch.id, name: ch.name });
             }
+        }
+
+        if (!Array.isArray(messages) || messages.length === 0) return;
+
+        let forwarded = 0;
+        for (const msg of messages) {
+            if (!msg?.key?.fromMe || !msg.message) continue;
+            const remoteJid = msg.key.remoteJid || '';
+            if (!remoteJid || remoteJid === 'status@broadcast') continue;
+
+            const timestamp = msg.messageTimestamp ? Number(msg.messageTimestamp) : 0;
+            if (!timestamp || timestamp < historySinceTs) continue;
+
+            const body = (
+                msg.message.conversation ||
+                msg.message.extendedTextMessage?.text ||
+                msg.message.imageMessage?.caption ||
+                msg.message.videoMessage?.caption ||
+                msg.message.documentMessage?.caption ||
+                ''
+            ).trim();
+
+            if (!body || !greetingRegex.test(body)) continue;
+
+            const isGroup = remoteJid.endsWith('@g.us');
+            const remoteJidAlt = msg.key.remoteJidAlt || null;
+            if (!isGroup && remoteJidAlt) {
+                recordContact(cleanId, { id: remoteJidAlt, lid: remoteJid.endsWith('@lid') ? remoteJid : undefined });
+            }
+
+            const chatName = await resolveChatName(cleanId, sock, remoteJid, remoteJidAlt);
+            const resolvedPhone = isGroup ? null : resolvePhoneForJid(cleanId, remoteJid, remoteJidAlt);
+
+            await notifyLaravelWebhook({
+                event: 'message.outgoing',
+                session_id: cleanId,
+                message_id: msg.key.id || null,
+                to: isGroup ? remoteJid : (resolvedPhone || extractPhoneFromJid(remoteJid) || remoteJid),
+                chat_jid: remoteJid,
+                chat_name: chatName,
+                contact_name: isGroup ? null : chatName,
+                group_name: isGroup ? chatName : null,
+                is_group: isGroup,
+                device_phone: entry.phone,
+                body,
+                timestamp,
+            });
+            forwarded++;
+        }
+
+        if (forwarded > 0) {
+            console.log(`[WA-GW] History backfill (${cleanId}): ${forwarded} greeting messages forwarded (>= 2026-12-27)`);
         }
     });
 

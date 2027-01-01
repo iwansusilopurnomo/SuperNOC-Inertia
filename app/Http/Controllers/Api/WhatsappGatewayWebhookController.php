@@ -58,7 +58,7 @@ class WhatsappGatewayWebhookController extends Controller
                 $sentAt = is_numeric($ts) ? Carbon::createFromTimestamp((int) $ts) : now();
                 $greetingType = WhatsappGatewayService::detectGreeting($body);
 
-                WhatsappMessage::create([
+                $message = new WhatsappMessage([
                     'event' => 'message.outgoing',
                     'device_id' => $sessionId !== '' ? $sessionId : null,
                     'from' => (string) ($request->input('to') ?: $request->input('chat_jid') ?: 'unknown'),
@@ -81,6 +81,9 @@ class WhatsappGatewayWebhookController extends Controller
                     ],
                     'received_at' => $sentAt,
                 ]);
+                $message->created_at = $sentAt;
+                $message->updated_at = $sentAt;
+                $message->save();
             }
 
             return response()->json(['ok' => true]);
