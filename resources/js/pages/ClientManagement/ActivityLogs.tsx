@@ -19,6 +19,7 @@ import {
     X,
 } from '@/components/icons';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { toast } from 'sonner';
 import { copyTextToClipboard, formatResellerWaReport } from '@/lib/waReportTemplate';
 import AppLayout from '@/layouts/AppLayout';
@@ -333,6 +334,40 @@ export default function ActivityLogs({
         setNewCustomerMode(false);
         setModalOpen(true);
     };
+
+    const [menuState, setMenuState] = useState<{
+        row: ActivityLogRow;
+        top: number;
+        left: number;
+    } | null>(null);
+    const menuRef = useRef<HTMLDivElement>(null);
+
+    const openActionMenu = (e: React.MouseEvent<HTMLButtonElement>, row: ActivityLogRow) => {
+        const rect = e.currentTarget.getBoundingClientRect();
+        const menuW = 192;
+        const left = Math.max(8, Math.min(window.innerWidth - menuW - 8, rect.right - menuW));
+        const spaceBelow = window.innerHeight - rect.bottom;
+        const top = spaceBelow < 180 ? Math.max(8, rect.top - 172) : rect.bottom + 6;
+        setMenuState((prev) => (prev?.row.id === row.id ? null : { row, top, left }));
+    };
+
+    useEffect(() => {
+        if (!menuState) return;
+        const onDown = (ev: MouseEvent) => {
+            if (menuRef.current && !menuRef.current.contains(ev.target as Node)) {
+                setMenuState(null);
+            }
+        };
+        const onScroll = () => setMenuState(null);
+        document.addEventListener('mousedown', onDown);
+        window.addEventListener('scroll', onScroll, true);
+        window.addEventListener('resize', onScroll);
+        return () => {
+            document.removeEventListener('mousedown', onDown);
+            window.removeEventListener('scroll', onScroll, true);
+            window.removeEventListener('resize', onScroll);
+        };
+    }, [menuState]);
 
     const openEdit = (row: ActivityLogRow) => {
         setEditing(row);
@@ -732,7 +767,7 @@ export default function ActivityLogs({
                         )}
                     </div>
 
-                    <div className="overflow-x-auto">
+                    <div className="overflow-x-auto no-scrollbar">
                         <table className="w-full text-center text-xs">
                             <thead className="bg-[#f9fafb] text-[#4b5563] border-b border-[#e5e7eb]">
                                 <tr>
@@ -832,7 +867,7 @@ export default function ActivityLogs({
                                                 </span>
                                             </td>
                                             <td className="px-4 py-3 text-center whitespace-nowrap">
-                                                <div className="inline-flex items-center gap-1 whitespace-nowrap">
+                                                <div className="inline-flex items-center gap-0.5 whitespace-nowrap">
                                                     <button
                                                         type="button"
                                                         onClick={() => setViewing(row)}
@@ -840,52 +875,6 @@ export default function ActivityLogs({
                                                         className="shrink-0 rounded-md p-1.5 text-[#70747d] hover:bg-[#f3f4f6] hover:text-[#111827]"
                                                     >
                                                         <Eye className="h-3.5 w-3.5" />
-                                                    </button>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => handleCopyWa(row)}
-                                                        title="Copy Laporan WA"
-                                                        className="shrink-0 rounded-md p-1.5 text-[#70747d] hover:bg-emerald-50 hover:text-emerald-700"
-                                                    >
-                                                        <Copy className="h-3.5 w-3.5" />
-                                                    </button>
-                                                    <a
-                                                        href={`/print-gmdp/${row.id}`}
-                                                        target="_blank"
-                                                        rel="noreferrer"
-                                                        title="Preview RFO GMDP"
-                                                        className="shrink-0 inline-flex items-center justify-center rounded-md p-1.5 hover:bg-[#f3f4f6]"
-                                                    >
-                                                        <img
-                                                            src="/images/icon-gmdp.png"
-                                                            alt="GMDP"
-                                                            width={16}
-                                                            height={16}
-                                                            className="h-4 w-4 min-h-4 min-w-4 shrink-0 max-w-none object-contain"
-                                                        />
-                                                    </a>
-                                                    <a
-                                                        href={`/print-datakom/${row.id}`}
-                                                        target="_blank"
-                                                        rel="noreferrer"
-                                                        title="Preview RFO Datakom"
-                                                        className="shrink-0 inline-flex items-center justify-center rounded-md p-1.5 hover:bg-[#f3f4f6]"
-                                                    >
-                                                        <img
-                                                            src="/images/icon-datakom.png"
-                                                            alt="Datakom"
-                                                            width={16}
-                                                            height={16}
-                                                            className="h-4 w-4 min-h-4 min-w-4 shrink-0 max-w-none object-contain"
-                                                        />
-                                                    </a>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => openDuplicate(row)}
-                                                        title="Copy Log (Duplikat untuk pelanggan lain)"
-                                                        className="shrink-0 rounded-md p-1.5 text-[#2142e7] hover:bg-[#2142e7]/10"
-                                                    >
-                                                        <Plus className="h-3.5 w-3.5" />
                                                     </button>
                                                     <button
                                                         type="button"
@@ -899,9 +888,18 @@ export default function ActivityLogs({
                                                         type="button"
                                                         onClick={() => handleDelete(row)}
                                                         title="Hapus"
-                                                        className="shrink-0 rounded-md p-1.5 text-[#70747d] hover:bg-[#f3f4f6] hover:text-[#111827]"
+                                                        className="shrink-0 rounded-md p-1.5 text-[#70747d] hover:bg-rose-50 hover:text-rose-600"
                                                     >
                                                         <Trash2 className="h-3.5 w-3.5" />
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={(e) => openActionMenu(e, row)}
+                                                        title="Aksi Lainnya"
+                                                        aria-label="Aksi Lainnya"
+                                                        className="shrink-0 rounded-md px-1.5 py-1 text-[#4b5563] hover:bg-[#f3f4f6] hover:text-[#111827] text-sm font-bold leading-none"
+                                                    >
+                                                        ⋮
                                                     </button>
                                                 </div>
                                             </td>
@@ -1795,6 +1793,63 @@ export default function ActivityLogs({
                     </div>
                 </div>
             </Modal>
+
+            {menuState &&
+                typeof document !== 'undefined' &&
+                createPortal(
+                    <div
+                        ref={menuRef}
+                        style={{ position: 'fixed', top: menuState.top, left: menuState.left, width: 192, zIndex: 80 }}
+                        className="arcade-floating p-1.5 text-xs space-y-0.5"
+                    >
+                        <button
+                            type="button"
+                            onClick={() => {
+                                const target = menuState.row;
+                                setMenuState(null);
+                                handleCopyWa(target);
+                            }}
+                            className="w-full flex items-center gap-2.5 rounded-[8px] px-2.5 py-2 text-left text-[#374151] hover:bg-emerald-50 hover:text-emerald-700 transition-colors"
+                        >
+                            <Copy className="h-3.5 w-3.5 shrink-0" />
+                            <span>Copy Laporan WA</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                const target = menuState.row;
+                                setMenuState(null);
+                                openDuplicate(target);
+                            }}
+                            className="w-full flex items-center gap-2.5 rounded-[8px] px-2.5 py-2 text-left text-[#374151] hover:bg-[#2142e7]/10 hover:text-[#2142e7] transition-colors"
+                        >
+                            <Plus className="h-3.5 w-3.5 shrink-0" />
+                            <span>Copy Log (Duplikat)</span>
+                        </button>
+                        <div className="my-1 border-t border-[#e5e7eb]" />
+                        <a
+                            href={`/print-gmdp/${menuState.row.id}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            onClick={() => setMenuState(null)}
+                            className="w-full flex items-center gap-2.5 rounded-[8px] px-2.5 py-2 text-left text-[#374151] hover:bg-[#f3f4f6] transition-colors"
+                        >
+                            <img src="/images/icon-gmdp.png" alt="GMDP" width={16} height={16} className="h-4 w-4 shrink-0 object-contain" />
+                            <span>Preview RFO GMDP</span>
+                        </a>
+                        <a
+                            href={`/print-datakom/${menuState.row.id}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            onClick={() => setMenuState(null)}
+                            className="w-full flex items-center gap-2.5 rounded-[8px] px-2.5 py-2 text-left text-[#374151] hover:bg-[#f3f4f6] transition-colors"
+                        >
+                            <img src="/images/icon-datakom.png" alt="Datakom" width={16} height={16} className="h-4 w-4 shrink-0 object-contain" />
+                            <span>Preview RFO Datakom</span>
+                        </a>
+                    </div>,
+                    document.body
+                )}
         </AppLayout>
     );
 }
